@@ -19,7 +19,12 @@ import java.util.function.Consumer;
 @SuppressWarnings("serial")
 public final class StoryOptionsPanel extends JPanel {
     public static final int CODE = 111;
-    public enum Choice { CONTINUE, NEW_GAME, BACK }
+    public static final class Choice {
+        public static final Choice CONTINUE = new Choice(0), NEW_GAME = new Choice(0), BACK = new Choice(0);
+        public final int replayLevel;
+        private Choice(int replayLevel) { this.replayLevel = replayLevel; }
+        private static Choice replay(int level) { return new Choice(level); }
+    }
     enum Page { HOME, NEW_GAME_CONFIRM, LEVELS }
     private static final int WIDTH = 448, HEIGHT = 520;
     private static final Color GREEN = Color.GREEN;
@@ -27,7 +32,7 @@ public final class StoryOptionsPanel extends JPanel {
     private static final Color LOCKED = new Color(100, 105, 120);
     private static final String[] HOME = {"Continue", "New Game", "Level"};
     private final int checkpoint;
-    private final boolean completed, hasProfile, live;
+    private final boolean completed, hasProfile, started, live;
     private final Consumer<Choice> done;
     private final Starfield stars;
     private final Timer timer;
@@ -37,15 +42,16 @@ public final class StoryOptionsPanel extends JPanel {
 
     private StoryOptionsPanel(StorySaveManager.Slot slot, Consumer<Choice> done) {
         this(slot != null, slot == null ? 1 : slot.level,
-                slot != null && slot.completed, done, true);
+                slot != null && slot.completed, slot != null && slot.started, done, true);
     }
 
     // No audio, timer or asset loading in headless regression tests.
-    StoryOptionsPanel(boolean hasProfile, int checkpoint, boolean completed,
+    StoryOptionsPanel(boolean hasProfile, int checkpoint, boolean completed, boolean started,
                       Consumer<Choice> done, boolean live) {
         this.hasProfile = hasProfile;
         this.checkpoint = checkpoint;
         this.completed = completed;
+        this.started = started;
         this.done = done;
         this.live = live;
         selected = canContinue() ? 0 : hasProfile ? 1 : 2;
@@ -60,6 +66,8 @@ public final class StoryOptionsPanel extends JPanel {
         bind("UP", "up", () -> move(-1));
         bind("W", "upW", () -> move(-1));
         bind("DOWN", "down", () -> move(1));
+        bind("LEFT", "left", () -> moveLevel(-1, 0));
+        bind("RIGHT", "right", () -> moveLevel(1, 0));
         bind("S", "downS", () -> move(1));
         bind("pressed ENTER", "enterPress", () -> enterPressedHere = true);
         bind("released ENTER", "enter", () -> {
@@ -132,7 +140,7 @@ public final class StoryOptionsPanel extends JPanel {
         });
     }
 
-    boolean canContinue() { return hasProfile && !completed && checkpoint >= 1
+    boolean canContinue() { return hasProfile && started && !completed && checkpoint >= 1
             && checkpoint <= StoryMode.TOTAL_LEVELS + 1; }
     int clearedLevels() { return !hasProfile ? 0 : completed ? StoryMode.TOTAL_LEVELS
             : Math.min(StoryMode.TOTAL_LEVELS, Math.max(0, checkpoint - 1)); }
@@ -150,7 +158,7 @@ public final class StoryOptionsPanel extends JPanel {
         }
     }
     private void move(int delta) {
-        if (page == Page.LEVELS) return;
+        if (page == Page.LEVELS) { moveLevel(0, delta); return; }
         int count = page == Page.HOME ? HOME.length : 2;
         int next = selected;
         for (int i = 0; i < count; i++) {
@@ -158,9 +166,19 @@ public final class StoryOptionsPanel extends JPanel {
             if (enabled(next)) { changeSelection(next); return; }
         }
     }
+    private void moveLevel(int dx, int dy) {
+        if (page != Page.LEVELS || selected < 0) return;
+        int col = selected % 8 + dx, row = selected / 8 + dy;
+        if (col < 0 || col >= 8 || row < 0) return;
+        int next = row * 8 + col;
+        if (next < clearedLevels()) changeSelection(next);
+    }
     private void confirm() {
         if (finished) return;
-        if (page == Page.LEVELS) { back(); return; }
+        if (page == Page.LEVELS) {
+            if (selected >= 0 && selected < clearedLevels()) finish(Choice.replay(selected + 1));
+            return;
+        }
         if (!enabled(selected)) return;
         if (page == Page.NEW_GAME_CONFIRM) {
             if (selected == 1) finish(Choice.NEW_GAME);
@@ -170,7 +188,7 @@ public final class StoryOptionsPanel extends JPanel {
         switch (selected) {
             case 0: finish(Choice.CONTINUE); break;
             case 1: page = Page.NEW_GAME_CONFIRM; selected = 0; repaint(); break;
-            case 2: page = Page.LEVELS; selected = 0; repaint(); break;
+            case 2: page = Page.LEVELS; selected = clearedLevels() > 0 ? 0 : -1; repaint(); break;
             default: break;
         }
     }
@@ -193,9 +211,21 @@ public final class StoryOptionsPanel extends JPanel {
         if (finished || getWidth() <= 0 || getHeight() <= 0) return;
         int x = e.getX() * WIDTH / getWidth();
         int y = e.getY() * HEIGHT / getHeight();
+        if (x >= 55 && x <= WIDTH - 55 && y >= 452 && y <= 490) {
+            if (click) back(); return;
+        }
+        if (page == Page.LEVELS) {
+            int col = (x - 39) / 47, row = (y - 175) / 42;
+            if (x < 39 || y < 175 || col >= 8 || row >= 5
+                    || (x - 39) % 47 >= 40 || (y - 175) % 42 >= 32) return;
+            int index = row * 8 + col;
+            if (index < clearedLevels()) {
+                changeSelection(index);
+                if (click) confirm();
+            }
+            return;
+        }
         if (x < 55 || x > WIDTH - 55) return;
-        if (y >= 452 && y <= 490) { if (click) back(); return; }
-        if (page == Page.LEVELS) return;
         int count = page == Page.HOME ? HOME.length : 2;
         int first = page == Page.HOME ? 215 : 282;
         for (int i = 0; i < count; i++) {
@@ -225,6 +255,7 @@ public final class StoryOptionsPanel extends JPanel {
                 centered(g, "SELECT AN OPTION", 147, 12, MUTED);
                 for (int i = 0; i < HOME.length; i++) row(g, HOME[i], 215 + i * 52, i);
                 String progress = !hasProfile ? "NO ACTIVE PROFILE" : completed ? "STORY COMPLETE"
+                        : !started ? "NO STORY STARTED"
                         : checkpoint > StoryMode.TOTAL_LEVELS ? "RESUME SAVED ENDING"
                         : "SAVED CHECKPOINT: LEVEL " + checkpoint;
                 centered(g, progress, 394, 11, MUTED);
@@ -235,12 +266,13 @@ public final class StoryOptionsPanel extends JPanel {
                 row(g, "Cancel", 282, 0);
                 row(g, "Start New Game", 334, 1);
             } else {
-                centered(g, "STORY PROGRESS", 147, 13, MUTED);
+                centered(g, "SELECT A CLEARED LEVEL", 147, 13, MUTED);
                 drawLevels(g);
-                centered(g, "Level replay will be added next.", 430, 10, MUTED);
+                centered(g, clearedLevels() == 0 ? "Clear a level to unlock replay."
+                        : "Replay does not change your checkpoint.", 430, 10, MUTED);
             }
             centered(g, "< Back", 477, 14, GREEN);
-            centered(g, page == Page.LEVELS ? "ESC / SPACE TO GO BACK"
+            centered(g, page == Page.LEVELS ? "ARROWS MOVE   ENTER / SPACE PLAY   ESC BACK"
                     : "W/S OR ARROWS    SPACE SELECT    ESC BACK", 501, 9, MUTED);
         } finally { g.dispose(); }
     }
@@ -248,17 +280,18 @@ public final class StoryOptionsPanel extends JPanel {
         int cleared = clearedLevels();
         for (int level = 1; level <= StoryMode.TOTAL_LEVELS; level++) {
             int x = 39 + ((level - 1) % 8) * 47, y = 175 + ((level - 1) / 8) * 42;
-            Color color = level <= cleared ? GREEN : hasProfile && !completed && level == checkpoint
-                    ? Color.WHITE : LOCKED;
-            g.setColor(new Color(8, 12, 22, 220));
+            boolean focused = level - 1 == selected && level <= cleared;
+            Color color = level <= cleared ? GREEN : LOCKED;
+            g.setColor(focused ? new Color(30, 95, 48) : new Color(8, 12, 22, 220));
             g.fillRect(x, y, 40, 32);
             g.setColor(color);
             g.drawRect(x, y, 40, 32);
+            if (focused) { g.setColor(Color.WHITE); g.drawRect(x - 2, y - 2, 44, 36); }
             Font f = StoryFont.regular(12); g.setFont(f);
             String number = String.valueOf(level);
             g.drawString(number, x + (40 - g.getFontMetrics().stringWidth(number)) / 2, y + 20);
         }
-        centered(g, "GREEN: CLEARED    WHITE: CURRENT", 400, 10, MUTED);
+        centered(g, "GREEN: PLAYABLE    GRAY: LOCKED", 400, 10, MUTED);
     }
     private void row(Graphics2D g, String label, int y, int i) {
         boolean focus = selected == i;

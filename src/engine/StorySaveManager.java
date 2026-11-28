@@ -14,16 +14,16 @@ public final class StorySaveManager {
     public static final class Slot {
         public final String id, name;
         public final int level, score, lives, bullets, kills, diamonds, cleared, coins;
-        public final boolean completed;
+        public final boolean completed, started;
         public final long updated;
 
         private Slot(String id, String name, int level, int score, int lives,
                      int bullets, int kills, int diamonds, int cleared, int coins,
-                     boolean completed, long updated) {
+                     boolean completed, boolean started, long updated) {
             this.id = id; this.name = name; this.level = level; this.score = score;
             this.lives = lives; this.bullets = bullets; this.kills = kills;
             this.diamonds = diamonds; this.cleared = cleared; this.coins = coins;
-            this.completed = completed; this.updated = updated;
+            this.completed = completed; this.started = started; this.updated = updated;
         }
         public GameState toGameState() {
             return new GameState(level, score, Math.max(1, lives), bullets, kills,
@@ -36,7 +36,7 @@ public final class StorySaveManager {
     public static Slot create(String name) throws IOException {
         String clean = name == null || name.trim().isEmpty() ? "Protagonist" : name.trim();
         Slot slot = new Slot(UUID.randomUUID().toString(), clean, 1, 0, 3,
-                0, 0, 0, 0, 0, false, System.currentTimeMillis());
+                0, 0, 0, 0, 0, false, false, System.currentTimeMillis());
         write(slot);
         return slot;
     }
@@ -48,9 +48,15 @@ public final class StorySaveManager {
                 Math.max(1, state.getLivesRemaining()), state.getBulletsShot(),
                 state.getShipsDestroyed(), state.getPendingDiamonds(),
                 state.getLevelsCompletedRun(), state.getCoinsCollected(),
-                completed, System.currentTimeMillis());
+                completed, true, System.currentTimeMillis());
         write(slot);
         return slot;
+    }
+
+    /** Replay never changes the saved checkpoint and may only target cleared levels. */
+    public static boolean canReplay(Slot slot, int level) {
+        return slot != null && level >= 1 && level <= StoryMode.TOTAL_LEVELS
+                && (slot.completed || level < slot.level);
     }
 
     public static List<Slot> list() throws IOException {
@@ -75,10 +81,14 @@ public final class StorySaveManager {
         int level = number(p, "level", 1);
         if (level < 1 || level > StoryMode.TOTAL_LEVELS + 1)
             throw new IOException("Invalid level");
+        boolean completed = Boolean.parseBoolean(p.getProperty("completed","false"));
+        // Older files have no started flag; a progressed checkpoint is unambiguous.
+        boolean started = completed || level > 1 || number(p,"cleared",0) > 0
+                || Boolean.parseBoolean(p.getProperty("started","false"));
         return new Slot(id, p.getProperty("name", "Protagonist"), level,
                 number(p,"score",0), number(p,"lives",3), number(p,"bullets",0),
                 number(p,"kills",0), number(p,"diamonds",0), number(p,"cleared",0),
-                number(p,"coins",0), Boolean.parseBoolean(p.getProperty("completed","false")),
+                number(p,"coins",0), completed, started,
                 Long.parseLong(p.getProperty("updated","0")));
     }
 
@@ -99,6 +109,7 @@ public final class StorySaveManager {
         p.setProperty("cleared",Integer.toString(s.cleared));
         p.setProperty("coins",Integer.toString(s.coins));
         p.setProperty("completed",Boolean.toString(s.completed));
+        p.setProperty("started",Boolean.toString(s.started));
         p.setProperty("updated",Long.toString(s.updated));
         Path target = DIR.resolve(s.id + ".properties");
         Path tmp = Files.createTempFile(DIR, "checkpoint-", ".tmp");

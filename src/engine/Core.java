@@ -147,6 +147,37 @@ public final class Core {
 						returnCode = frame.setScreen(currentScreen);
 						break;
 					}
+					if (choice.replayLevel > 0) {
+						// Validate again in Core, not just in the UI.
+						if (StorySaveManager.canReplay(slot, choice.replayLevel)) {
+							if (!StaminaManager.getInstance().tryConsumeForRun()) {
+								currentScreen = new TitleScreen(width, height, FPS, true);
+								returnCode = frame.setScreen(currentScreen);
+								break;
+							}
+							EndlessMode.setEnabled(false);
+							ItemSystem.setRunEquipment(ItemLoadout.getInstance()
+									.getEquipped(ItemLoadout.Mode.STORY));
+							StoryMode.setPlayerName(slot.name);
+							GameState replay = new GameState(choice.replayLevel, 0, MAX_LIVES, 0, 0, 0);
+							currentScreen = new GameScreen(replay, StoryMode.getSettings(choice.replayLevel),
+									false, width, height, FPS);
+							try {
+								frame.setScreen(currentScreen);
+								// A single-level replay: no checkpoint, ending panels, first-clear
+								// reward or diamond settlement. Normal in-level coins still apply.
+								GameState result = ((GameScreen) currentScreen).getGameState();
+								if (result.getLivesRemaining() > 0 && result.getLevelsCompletedRun() > 0)
+									JOptionPane.showMessageDialog(frame, "Level " + choice.replayLevel
+											+ " cleared! Your story checkpoint is unchanged.");
+							} finally {
+								StoryMusic.stop();
+								SoundManager.getInstance().stopBgm();
+							}
+						}
+						returnCode = StoryOptionsPanel.CODE;
+						break;
+					}
 					if (choice == StoryOptionsPanel.Choice.NEW_GAME) {
 						try {
 							// Reset only Story progression, retaining profile identity and any

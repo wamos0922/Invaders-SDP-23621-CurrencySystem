@@ -19,7 +19,7 @@ public final class StoryOptionsPanelTest {
     private static StoryOptionsPanel menu(int level, boolean complete,
             AtomicReference<StoryOptionsPanel.Choice> result) {
         result.set(null);
-        StoryOptionsPanel p = new StoryOptionsPanel(true, level, complete, result::set, false);
+        StoryOptionsPanel p = new StoryOptionsPanel(true, level, complete, complete || level > 1, result::set, false);
         p.setSize(672, 780);
         return p;
     }
@@ -66,6 +66,41 @@ public final class StoryOptionsPanelTest {
         check(p.canContinue(), "legacy unfinished ending remains eligible for repair");
         p = menu(1, false, result);
         check(p.clearedLevels() == 0, "new save shows zero clears");
+        check(!p.canContinue() && p.getSelected() == 1, "fresh profile locks Continue");
+        click(p, 224, 215);
+        check(result.get() == null, "fresh Continue click ignored");
+        press(p, "up");
+        check(p.getSelected() == 2, "fresh Continue skipped by keyboard");
+        press(p, "enter");
+        check(p.getSelected() == -1, "no playable levels");
+        press(p, "space"); click(p, 59, 191);
+        check(result.get() == null, "fresh profile cannot replay level one");
+        press(p, "back");
+        p = menu(17, false, result);
+        click(p, 224, 319);
+        press(p, "right"); press(p, "down");
+        check(p.getSelected() == 9, "arrows choose level ten");
+        press(p, "down");
+        check(p.getSelected() == 9, "locked row cannot be selected");
+        press(p, "enter");
+        check(result.get().replayLevel == 10, "Enter launches selected level");
+        p = menu(17, false, result); click(p, 224, 319);
+        click(p, 59, 275);
+        check(result.get() == null, "checkpoint level 17 is locked for replay");
+        click(p, 59, 233);
+        check(result.get().replayLevel == 9, "mouse selects unlocked level nine");
+        p = menu(41, true, result); click(p, 224, 319);
+        click(p, 388, 359);
+        check(result.get().replayLevel == 40, "completed story can replay final level");
+        p = new StoryOptionsPanel(true, 1, false, true, result::set, false);
+        p.setSize(672, 780); result.set(null);
+        check(p.canContinue(), "started level one can continue after relaunch");
+        p = menu(2, false, result); click(p, 224, 319);
+        press(p, "right"); press(p, "down");
+        check(p.getSelected() == 0, "only cleared level one selectable");
+        press(p, "space");
+        check(result.get().replayLevel == 1, "Space starts replay");
+        p = menu(1, false, result);
         p.dispatchEvent(new MouseEvent(p, MouseEvent.MOUSE_RELEASED, 0, 0, 336, 322, 1, false, MouseEvent.BUTTON1));
         check(result.get() == null, "mouse release from previous screen cannot activate Continue");
         p.getActionMap().get("space").actionPerformed(new ActionEvent(p, 0, "space"));
