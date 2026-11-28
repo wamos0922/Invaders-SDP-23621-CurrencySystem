@@ -108,6 +108,10 @@ public final class PurchaseManager {
 	/** Singleton instance. */
 	private static PurchaseManager instance;
 
+	static synchronized void clearProfileCache() {
+		instance = null;
+	}
+
 	/** Shop id mapped to how many the player has (upgrade level). */
 	private final Map<String, Integer> owned;
 	/**

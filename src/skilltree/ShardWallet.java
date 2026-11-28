@@ -24,6 +24,10 @@ public final class ShardWallet {
 	/** Shared instance. */
 	private static ShardWallet instance;
 
+	public static synchronized void clearProfileCache() {
+		instance = null;
+	}
+
 	/** Shards per rarity. */
 	private final Map<ShardType, Integer> counts =
 			new EnumMap<ShardType, Integer>(ShardType.class);

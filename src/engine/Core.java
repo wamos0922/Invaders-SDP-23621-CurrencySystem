@@ -135,6 +135,31 @@ public final class Core {
 					returnCode = frame.setScreen(currentScreen);
 					break;
 
+				case TitleScreen.PROFILE_BACK_CODE: {
+					StoryMusic.stop();
+					SoundManager.getInstance().stopBgm();
+					ProfileSession.leaveForSelection();
+					getInputManager().releaseAll();
+					selectedProfile = chooseOrCreateProfile();
+					if (selectedProfile == null) {
+						returnCode = 0;
+						break;
+					}
+					try {
+						ProfileSession.activate(selectedProfile);
+					} catch (IOException ex) {
+						showSaveError("Could not activate player profile", ex);
+						returnCode = TitleScreen.PROFILE_BACK_CODE;
+						break;
+					}
+					SoundManager.getInstance().setMuted(false);
+					SoundManager.getInstance().loadProfileVolumes();
+					StoryMode.setPlayerName(selectedProfile.name);
+					startLevel = 1;
+					returnCode = 1;
+					break;
+				}
+
 				case StoryOptionsPanel.CODE: {
 					StorySaveManager.Slot slot = ProfileSession.getActive();
 					StoryOptionsPanel.Choice choice = StoryOptionsPanel.showIn(frame, slot);
@@ -626,6 +651,15 @@ public final class Core {
 
 		shutdownAndClose();
 		System.exit(0);
+	}
+
+	/** Discard only in-memory player data; persisted progress remains intact. */
+	static void clearProfileCache() {
+		achievementManager = null;
+		currentShipType = Ship.ShipType.STANDARD;
+		currentScreen = null;
+		EndlessMode.setEnabled(false);
+		DailyChallenge.setRunning(false);
 	}
 
 	private static void shutdownAndClose() {

@@ -7,7 +7,7 @@ import java.nio.file.Paths;
 
 /**
  * Selects the active player before any persisted game managers are used.
- * The current game supports one profile per launch. Quit and restart to switch.
+ * A profile may be left from the title menu and another loaded in the same window.
  */
 public final class ProfileSession {
     private static StorySaveManager.Slot active;
@@ -50,8 +50,29 @@ public final class ProfileSession {
         active = updated;
     }
 
-    /** Intended for clean shutdown / tests; not for switching profiles in-game. */
+    /** Called only at the main menu, when no gameplay screen is running. */
+    public static synchronized void leaveForSelection() {
+        if (active == null) return;
+        // The managers save changes as they happen. Drop their cached instances
+        // before another profile directory becomes active; never reset balances on disk.
+        Core.clearProfileCache();
+        CurrencyManager.clearProfileCache();
+        DiamondManager.clearProfileCache();
+        StaminaManager.clearProfileCache();
+        PurchaseManager.clearProfileCache();
+        ItemLoadout.clearProfileCache();
+        LevelRewards.clearProfileCache();
+        ChallengeRewards.clearProfileCache();
+        ShardSpace.clearProfileCache();
+        skilltree.ShardWallet.clearProfileCache();
+        skilltree.SkillTreeProgress.clearProfileCache();
+        item.ItemSystem.clearProfileCache();
+        resetForShutdown();
+    }
+
+    /** Restore the pre-profile save directory on shutdown. */
     public static synchronized void resetForShutdown() {
+        if (active == null) return;
         if (priorSaveDirectory == null) System.clearProperty("game.saveDirectory");
         else System.setProperty("game.saveDirectory", priorSaveDirectory);
         active = null;

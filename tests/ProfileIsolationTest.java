@@ -43,7 +43,42 @@ public final class ProfileIsolationTest {
                 "saved volume " + category);
     }
 
+    private static List<Object> cachedManagers() {
+        return List.of(Core.getAchievementManager(), CurrencyManager.getInstance(),
+                DiamondManager.getInstance(), StaminaManager.getInstance(),
+                PurchaseManager.getInstance(), ItemLoadout.getInstance(),
+                ShardWallet.getInstance(), skilltree.SkillTreeProgress.getInstance(),
+                ChallengeRewards.getInstance(), ShardSpace.getInstance());
+    }
+
+    private static void checkNewManagers(List<Object> previous) {
+        List<Object> now = cachedManagers();
+        for (int i = 0; i < now.size(); i++)
+            check(now.get(i) != previous.get(i), "new profile manager: " + now.get(i).getClass().getSimpleName());
+    }
+
     private static void child(String phase) throws Exception {
+        if (phase.equals("switch")) {
+            exercise("write");
+            List<Object> alice = cachedManagers();
+            ProfileSession.leaveForSelection();
+            check(ProfileSession.getActive() == null, "back clears active profile");
+            exercise("fresh");
+            checkNewManagers(alice);
+            List<Object> bob = cachedManagers();
+            ProfileSession.leaveForSelection();
+            exercise("reload");
+            checkNewManagers(bob);
+            ProfileSession.leaveForSelection();
+            check(ProfileSession.getActive() == null, "can return to selector again");
+        } else {
+            exercise(phase);
+        }
+        SoundManager.getInstance().dispose();
+        System.out.println(phase + ": " + checks + " checks passed");
+    }
+
+    private static void exercise(String phase) throws Exception {
         StorySaveManager.Slot slot = phase.equals("reload") ? find("Alice")
                 : StorySaveManager.create(phase.equals("write") ? "Alice" : "Bob");
         ProfileSession.activate(slot);
@@ -126,8 +161,6 @@ public final class ProfileIsolationTest {
             volume(Sound.Category.BGM, .2f);
             volume(Sound.Category.SFX, .3f);
         }
-        SoundManager.getInstance().dispose();
-        System.out.println(phase + ": " + checks + " checks passed");
     }
 
     public static void main(String[] args) throws Exception {
@@ -150,9 +183,10 @@ public final class ProfileIsolationTest {
             for (String entry : System.getProperty("java.class.path").split(File.pathSeparator))
                 cp.append(File.pathSeparator).append(Paths.get(entry).toAbsolutePath());
             String java = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
-            for (String phase : List.of("write", "fresh", "reload")) {
+            for (String phase : List.of("write", "fresh", "reload", "switch")) {
+                Path working = phase.equals("switch") ? Files.createDirectory(root.resolve("switch")) : root;
                 Process p = new ProcessBuilder(java, "-Djava.awt.headless=true", "-cp", cp.toString(),
-                        ProfileIsolationTest.class.getName(), phase).directory(root.toFile()).inheritIO().start();
+                        ProfileIsolationTest.class.getName(), phase).directory(working.toFile()).inheritIO().start();
                 if (!p.waitFor(15, TimeUnit.SECONDS)) {
                     p.destroyForcibly();
                     throw new AssertionError("Timed out: " + phase);
@@ -161,7 +195,7 @@ public final class ProfileIsolationTest {
             }
             for (String name : List.of("shop-owned", "equipment", "player-profile", "scores"))
                 check(!Files.exists(root.resolve(name)), "no shared save: " + name);
-            System.out.println("ProfileIsolationTest passed: all three processes and " + checks + " parent checks");
+            System.out.println("ProfileIsolationTest passed: four processes (including same-JVM profile switching) and " + checks + " parent checks");
         } finally {
             try (Stream<Path> paths = Files.walk(root)) {
                 for (Path path : (Iterable<Path>) paths.sorted(Comparator.reverseOrder())::iterator)

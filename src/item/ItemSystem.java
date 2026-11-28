@@ -149,6 +149,15 @@ public final class ItemSystem {
     }
     private static Set<String> ownedEquipment;
     private static String equippedId;
+    /** Drop the old account's ownership and run objects, without writing any save. */
+    public static void clearProfileCache() {
+        current = null;
+        ownedEquipment = null;
+        equippedId = null;
+        runEquipment = null;
+        setRunBonuses(0, 0, 0);
+    }
+
     /** Item catalog for the equipment calls outside a run. Loaded on first use, refreshed when a run starts. */
     private static ItemDefinitions catalog;
 

@@ -50,6 +50,10 @@ public final class LevelRewards {
 	/** Levels already claimed; loaded from disk on first use. */
 	private static TreeSet<Integer> claimed;
 
+	static synchronized void clearProfileCache() {
+		claimed = null;
+	}
+
 	/** A bonus for one cleared level. */
 	public static final class Reward {
 		/** Heading shown on the reward screen. */

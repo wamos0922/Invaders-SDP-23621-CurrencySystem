@@ -18,6 +18,10 @@ public final class DiamondManager {
 	/** Singleton instance. */
 	private static DiamondManager instance;
 
+	static synchronized void clearProfileCache() {
+		instance = null;
+	}
+
 	/** Current diamond balance, persisted to disk. Never negative. */
 	private int diamonds;
 
