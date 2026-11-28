@@ -159,18 +159,36 @@ public final class Act3EnemyTest {
                 && !level31.isDropping(comet), "Comet still dives at the player");
 
         // Reflecting shield: first hit breaks it and reflects at the player.
-        EnemyShip hex = ofType(level28, H).get(0);
+        // The formation iterator uses a HashSet: choose a fixed central ship.
+        EnemyShip hex = ofType(level28, H).stream()
+                .min(java.util.Comparator.comparingInt((EnemyShip e) ->
+                                Math.abs(e.getPositionX() - 200))
+                        .thenComparingInt(EnemyShip::getPositionX))
+                .orElseThrow();
         check(hex.getShield() == 1 && hex.getColor().equals(EnemyType.SHIELD_COLOR), "Hex shield up");
         check(!hex.takeDamage(1) && hex.getShield() == 0 && !hex.isDestroyed(), "Shield takes the first hit");
         check(hex.getColor().equals(H.getColor()), "Back to saturn-hexagon once broken");
-        level28.setTarget(100, 480);
         Bullet incoming = new Bullet(hex.getPositionX() + 12, hex.getPositionY() + 8, -6);
-        bullets.clear();
-        level28.reflectShot(incoming, bullets);
-        Bullet back = bullets.iterator().next();
-        check(back.getSpeed() > 0, "Reflected bullet comes down (enemy bullet)");
-        check((back.getSpeedX() < 0) == (100 < incoming.getPositionX()), "Aimed at the player");
-        check(Math.abs(total(back) - EnemyType.REFLECT_BULLET_SPEED) <= 1, "Normal speed");
+        // Reflection starts at the centre/bottom of the incoming projectile.
+        // A small horizontal offset rounds to zero with integer velocities.
+        int fromX = incoming.getPositionX() + incoming.getWidth() / 2;
+        int fromY = incoming.getPositionY() + incoming.getHeight();
+        for (int dx : new int[] {-120, -1, 0, 1, 120}) {
+            level28.setTarget(fromX + dx, fromY + 120);
+            bullets.clear();
+            level28.reflectShot(incoming, bullets);
+            check(bullets.size() == 1, "One reflected bullet");
+            Bullet back = bullets.iterator().next();
+            check(back.getSpeed() > 0, "Reflected bullet comes down (enemy bullet)");
+            if (dx == -120) {
+                check(back.getSpeedX() < 0, "Aimed down-left at the player");
+            } else if (dx == 120) {
+                check(back.getSpeedX() > 0, "Aimed down-right at the player");
+            } else {
+                check(back.getSpeedX() == 0, "Near-vertical aim rounds to zero");
+            }
+            check(Math.abs(total(back) - EnemyType.REFLECT_BULLET_SPEED) <= 1, "Normal speed");
+        }
         check(hex.takeDamage(1), "Second hit kills the Hex");
 
         // In game (level 28): collisions go through GameScreen.
