@@ -257,15 +257,7 @@ public final class FileManager {
 		BufferedReader bufferedReader = null;
 
 		try {
-			String jarPath = FileManager.class.getProtectionDomain()
-					.getCodeSource().getLocation().getPath();
-			jarPath = URLDecoder.decode(jarPath, "UTF-8");
-
-			String scoresPath = new File(jarPath).getParent();
-			scoresPath += File.separator;
-			scoresPath += "scores";
-
-			File scoresFile = new File(scoresPath);
+			File scoresFile = getSaveFile("scores");
 			inputStream = new FileInputStream(scoresFile);
 			bufferedReader = new BufferedReader(new InputStreamReader(
 					inputStream, Charset.forName("UTF-8")));
@@ -284,9 +276,13 @@ public final class FileManager {
 			}
 
 		} catch (FileNotFoundException e) {
-			// loads default if there's no user scores.
-			logger.info("Loading default high scores.");
-			highScores = loadDefaultHighScores();
+			// A fresh account has no personal records. Standalone legacy
+			// launches still use the bundled default scores.
+			String directory = System.getProperty("game.saveDirectory");
+			if (directory == null || directory.trim().isEmpty()) {
+				logger.info("Loading default high scores.");
+				highScores = loadDefaultHighScores();
+			}
 		} finally {
 			if (bufferedReader != null)
 				bufferedReader.close();
@@ -310,15 +306,7 @@ public final class FileManager {
 		BufferedWriter bufferedWriter = null;
 
 		try {
-			String jarPath = FileManager.class.getProtectionDomain()
-					.getCodeSource().getLocation().getPath();
-			jarPath = URLDecoder.decode(jarPath, "UTF-8");
-
-			String scoresPath = new File(jarPath).getParent();
-			scoresPath += File.separator;
-			scoresPath += "scores";
-
-			File scoresFile = new File(scoresPath);
+			File scoresFile = getSaveFile("scores");
 
 			if (!scoresFile.exists())
 				scoresFile.createNewFile();
@@ -431,10 +419,7 @@ public final class FileManager {
 	 * @throws IOException In case the application directory cannot be decoded.
 	 */
 	private File getPlayerProfileFile() throws IOException {
-		String jarPath = FileManager.class.getProtectionDomain()
-				.getCodeSource().getLocation().getPath();
-		jarPath = URLDecoder.decode(jarPath, "UTF-8");
-		return new File(new File(jarPath).getParent(), PLAYER_PROFILE_FILE);
+		return getSaveFile(PLAYER_PROFILE_FILE);
 	}
 
 	/**

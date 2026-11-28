@@ -274,8 +274,11 @@ public final class ItemSystem {
         }
     }
 
-    /** Next to the game files, like the coin balance and player profile. */
+    /** Active profile's equipment; legacy location only without a profile. */
     private static File equipmentFile() throws IOException {
+        String saveDirectory = System.getProperty("game.saveDirectory");
+        if (saveDirectory != null && !saveDirectory.trim().isEmpty())
+            return new File(saveDirectory, EQUIPMENT_FILE);
         String path = ItemSystem.class.getProtectionDomain().getCodeSource().getLocation().getPath();
         return new File(new File(URLDecoder.decode(path, "UTF-8")).getParent(), EQUIPMENT_FILE);
     }

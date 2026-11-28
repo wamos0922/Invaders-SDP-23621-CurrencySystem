@@ -27,8 +27,8 @@ public final class ProfileSession {
         if (!folder.startsWith(root)) throw new IOException("Invalid profile path");
         Files.createDirectories(folder);
 
-        // FileManager (coins, diamonds, stamina) and LevelRewards already honor
-        // game.saveDirectory. Shop and item equipment require separate edits.
+        // All player-owned persistence uses this directory. Never import shared
+        // legacy purchases automatically: their original owner is unknown.
         priorSaveDirectory = System.getProperty("game.saveDirectory");
         System.setProperty("game.saveDirectory", folder.toString());
         saveDirectory = folder;

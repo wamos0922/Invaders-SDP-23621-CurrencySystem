@@ -105,6 +105,7 @@ public final class Core {
 			return;
 		}
 
+		SoundManager.getInstance().loadProfileVolumes();
 		StoryMode.setPlayerName(selectedProfile.name);
 
 		int startLevel = Integer.getInteger("game.startLevel", 1);

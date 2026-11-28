@@ -1,8 +1,11 @@
 package engine.soundEngine;
 
+import java.util.Properties;
 import java.util.logging.Logger;
 
 import engine.Core;
+import engine.ProfileSession;
+import skilltree.SaveFile;
 
 /**
  * Central entry point for all audio in the game.
@@ -174,12 +177,39 @@ public final class SoundManager {
 	 */
 	public synchronized void setVolume(final Sound.Category category,
 			final float volume) {
+		if (!Float.isFinite(volume)) return;
 		float clamped = Math.max(0.0f, Math.min(1.0f, volume));
+		if (getVolume(category) == clamped) return;
 		if (category == Sound.Category.BGM) {
 			bgmVolume = clamped;
 			backend.setBgmVolume(muted ? 0.0f : clamped);
 		} else {
 			sfxVolume = clamped;
+		}
+		if (ProfileSession.getActive() != null) {
+			Properties values = new Properties();
+			values.setProperty("bgm", Float.toString(bgmVolume));
+			values.setProperty("sfx", Float.toString(sfxVolume));
+			if (!SaveFile.write(SaveFile.locate("audio-settings"), values, "Profile audio settings"))
+				logger.warning("Could not save profile audio settings.");
+		}
+	}
+
+	/** Load after profile activation, including when audio was used by the startup menu. */
+	public synchronized void loadProfileVolumes() {
+		if (ProfileSession.getActive() == null) return;
+		Properties values = SaveFile.read(SaveFile.locate("audio-settings"));
+		bgmVolume = savedVolume(values, "bgm", DEFAULT_BGM_VOLUME);
+		sfxVolume = savedVolume(values, "sfx", DEFAULT_SFX_VOLUME);
+		backend.setBgmVolume(muted ? 0.0f : bgmVolume);
+	}
+
+	private static float savedVolume(Properties values, String key, float fallback) {
+		try {
+			float value = Float.parseFloat(values.getProperty(key, Float.toString(fallback)));
+			return Float.isFinite(value) ? Math.max(0f, Math.min(1f, value)) : fallback;
+		} catch (NumberFormatException e) {
+			return fallback;
 		}
 	}
 
