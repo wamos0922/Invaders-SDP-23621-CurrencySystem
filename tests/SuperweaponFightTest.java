@@ -10,7 +10,7 @@ public final class SuperweaponFightTest {
     private static int checks;
     private static void check(boolean ok,String message){checks++;if(!ok)throw new AssertionError(message);}
     private static SuperweaponFight fight(boolean invincible){
-        SuperweaponFight f=new SuperweaponFight(448,520,invincible,105L);f.setAutomatic(false);return f;
+        SuperweaponFight f=new SuperweaponFight(448,520,invincible,105L);f.setAutomatic(false);f.setAutomaticPickups(false);return f;
     }
     private static void advance(SuperweaponFight f,int frames,int direction,boolean fire){for(int i=0;i<frames;i++)f.tick(direction,fire);}
     private static SuperweaponFight phase2(){SuperweaponFight f=fight(true);f.skipShield();return f;}
@@ -60,10 +60,12 @@ public final class SuperweaponFightTest {
         advance(f,1,0,false);check(!f.isReflecting(),"barrier expires");
         check(f.hitBoss(224,200)&&f.getShield()==21,"shield damage resumes after reflection");
         f=new SuperweaponFight(448,520,true,105L);
+        f.setAutomaticPickups(false);
         int normal=0;
         for(int i=0;i<10000;i++)if(f.randomBullet()==Kind.NORMAL)normal++;
         check(normal>=9350&&normal<=9650,"early shield normal bullet probability ~95%");
         f=new SuperweaponFight(448,520,true,105L);
+        f.setAutomaticPickups(false);
         advance(f,45,0,false);
         check(f.getHostileShots().size()>=2,"opening volley has at least two guns");
         advance(f,38,0,false);
@@ -73,8 +75,8 @@ public final class SuperweaponFightTest {
         check(!f.trigger(Attack.MEGA_LASER),"no main cannon while wave is preparing");
         SuperweaponFight.SlowWave w=f.getSlowWave();
         int edge=w.gapCenter<224?420:1;
+        double startRadius=w.y;
         advance(f,59,edge==1?-1:1,false);
-        double startRadius=f.getSlowWave().y;
         check(!f.isSlowed()&&f.getHits()==0&&f.getSlowWave().y==startRadius,"warning does not launch the shockwave or slow the player");
         advance(f,150,edge==1?-1:1,false);
         check(f.isSlowed()&&f.getLives()==3&&f.getHits()==0&&!f.isRecovering(),"wave slows without damage or recovery state");
@@ -95,10 +97,30 @@ public final class SuperweaponFightTest {
         check(f.trigger(Attack.MEGA_LASER),"mega may start after wave has launched");
         check(!f.trigger(Attack.SLOW_WAVE),"no new wave during mega lock");
         advance(f,1,0,false);check(w.y>y,"existing circular wave still expands during mega");
-        check(render(f).getRGB(224,200)!=0 || true,"rendered circular wave and mega warning coexist");
+        // Compare the composite against independent, frame-matched renders of
+        // each effect. Use regions below the boss, so hull animation alone
+        // cannot make this assertion pass.
+        SuperweaponFight waveOnly=phase2(), megaOnly=phase2(), quiet=phase2();
+        check(waveOnly.trigger(Attack.SLOW_WAVE),"reference wave starts");
+        advance(waveOnly,60,0,false);advance(megaOnly,60,0,false);advance(quiet,60,0,false);
+        check(megaOnly.trigger(Attack.MEGA_LASER),"reference mega starts");
+        advance(f,39,0,false);advance(waveOnly,40,0,false);
+        advance(megaOnly,40,0,false);advance(quiet,40,0,false);
+        BufferedImage both=render(f), waveImage=render(waveOnly), megaImage=render(megaOnly), background=render(quiet);
+        int wavePixels=0, warningPixels=0;
+        for(int yy=f.getBossBottom()+12;yy<480;yy++)for(int xx=0;xx<448;xx++){
+            int base=background.getRGB(xx,yy), wp=waveImage.getRGB(xx,yy), mp=megaImage.getRGB(xx,yy), bp=both.getRGB(xx,yy);
+            // Outside the mega warning corridor: the actual ring pixels must remain.
+            if((xx<145||xx>303)&&wp!=base&&mp==base&&bp==wp)wavePixels++;
+            // Deep below the ring: the actual dashed warning must remain.
+            if(yy>=440&&xx>=148&&xx<=300&&mp!=base&&wp==base&&bp==mp)warningPixels++;
+        }
+        check(wavePixels>20,"circular wave pixels survive concurrent mega warning: "+wavePixels);
+        check(warningPixels>20,"mega warning pixels survive concurrent circular wave: "+warningPixels);
         // Automatic barriers in each phase, and wave rarity/cooldown under sustained play.
         for(int phase=1;phase<=2;phase++){
             f=new SuperweaponFight(448,520,true,105L);
+            f.setAutomaticPickups(false);
             if(phase==2)f.skipShield();
             int reflects=0,waves=0,lastWave=-SuperweaponFight.WAVE_AUTO_COOLDOWN;
             boolean reflected=false;SuperweaponFight.SlowWave last=null;
@@ -191,7 +213,7 @@ public final class SuperweaponFightTest {
         check(Superweapon.containsPixel(448,84,447,84),"full width right hull");
         check(!Superweapon.containsPixel(448,84,0,263),"transparent corner");
         for(int seed=0;seed<40;seed++){
-            f=new SuperweaponFight(448,520,true,seed);f.skipShield();
+            f=new SuperweaponFight(448,520,true,seed);f.setAutomaticPickups(false);f.skipShield();
             for(int i=0;i<2500;i++)f.tick((i/70)%2==0?1:-1,i%2==0);
             check(f.getLives()==3&&f.getDrones().size()<=5,"randomized run "+seed);
             BufferedImage image=new BufferedImage(448,520,BufferedImage.TYPE_INT_ARGB);
