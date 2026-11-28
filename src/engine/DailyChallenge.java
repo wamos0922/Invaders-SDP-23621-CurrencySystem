@@ -8,6 +8,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
+import item.ItemSystem;
+
 /**
  * Daily challenge (GOG-102, design in GOG-45): a short run that changes
  * every day at local midnight.
@@ -190,6 +192,21 @@ public final class DailyChallenge {
 	 */
 	public static void setRewardHandler(final RewardHandler handler) {
 		rewardHandler = handler;
+	}
+
+	/**
+	 * Starts a fresh item run for a challenge (GOG-110). Without this a
+	 * challenge reuses the previous run's items, because
+	 * {@link ItemSystem#forLevel} only starts a new run at level 1 and
+	 * challenge stages start higher. Items still carry over between the
+	 * stages of the same challenge.
+	 *
+	 * @param equipment
+	 *            Item ids equipped for the challenge.
+	 */
+	public static void startFreshItemRun(final List<String> equipment) {
+		ItemSystem.setRunEquipment(equipment);
+		ItemSystem.forLevel(1);
 	}
 
 	/**

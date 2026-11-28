@@ -927,7 +927,8 @@ public final class Core {
 
 		SoundManager.getInstance().stopBgm();
 		EndlessMode.setEnabled(false);
-		ItemSystem.setRunEquipment(ItemLoadout.getInstance()
+		// Fresh items, not the previous run's (GOG-110).
+		DailyChallenge.startFreshItemRun(ItemLoadout.getInstance()
 				.getEquipped(ItemLoadout.Mode.STORY));
 
 		LocalDate day = LocalDate.now();
