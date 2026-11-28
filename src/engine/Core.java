@@ -134,6 +134,38 @@ public final class Core {
 					returnCode = frame.setScreen(currentScreen);
 					break;
 
+				case StoryOptionsPanel.CODE: {
+					StorySaveManager.Slot slot = ProfileSession.getActive();
+					StoryOptionsPanel.Choice choice = StoryOptionsPanel.showIn(frame, slot);
+					if (choice == StoryOptionsPanel.Choice.BACK || slot == null) {
+						returnCode = 1;
+						break;
+					}
+					// Do not reset a checkpoint when there is insufficient stamina to play.
+					if (!StaminaManager.getInstance().canStartRun()) {
+						currentScreen = new TitleScreen(width, height, FPS, true);
+						returnCode = frame.setScreen(currentScreen);
+						break;
+					}
+					if (choice == StoryOptionsPanel.Choice.NEW_GAME) {
+						try {
+							// Reset only Story progression, retaining profile identity and any
+							// unbanked legacy diamonds. The wallet and reward ledger are separate.
+							GameState fresh = new GameState(1, 0, MAX_LIVES, 0, 0,
+									slot.diamonds, 0, 0);
+							ProfileSession.updateCheckpoint(StorySaveManager.checkpoint(slot, fresh, false));
+						} catch (IOException ex) {
+							showSaveError("Could not start a new Story game", ex);
+							returnCode = 1;
+							break;
+						}
+					}
+					// An explicit menu selection uses the active checkpoint, not a launch override.
+					startLevel = 1;
+					returnCode = 2;
+					break;
+				}
+
 				case 2:
 				case 8:
 

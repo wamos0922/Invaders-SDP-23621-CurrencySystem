@@ -440,9 +440,8 @@ public class TitleScreen extends Screen {
 			return;
 		}
 
-		// Give immediate feedback before Core's backend safety check.
-		if ((this.selected == MenuItem.MAIN_STORY
-				|| this.selected == MenuItem.ENDLESS)
+		// Story opens its submenu even without stamina; Core checks before play.
+		if (this.selected == MenuItem.ENDLESS
 				&& !StaminaManager.getInstance().canStartRun()) {
 			this.showingStaminaInfo = true;
 			this.ignoreMouseUntilRelease = this.inputManager.isMousePressed();
