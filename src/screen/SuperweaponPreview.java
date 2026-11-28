@@ -14,6 +14,7 @@ import entity.Ship;
 import entity.SuperweaponFight;
 import entity.SuperweaponFight.Attack;
 import entity.SuperweaponFight.Kind;
+import story.StoryMusic;
 
 /**
  * GOG-105 temporary branch: end-to-end cinematic preview.
@@ -47,6 +48,7 @@ public final class SuperweaponPreview extends Screen {
             frame.setScreen(
                     new SuperweaponPreview(frame.getWidth(), frame.getHeight(), FPS));
         } finally {
+            StoryMusic.stop();
             frame.dispose();
         }
     }
@@ -56,7 +58,7 @@ public final class SuperweaponPreview extends Screen {
         background = StoryBackgrounds.forLevel(40);
         reset();
         System.out.println("Superweapon cinematic preview:");
-        System.out.println("A/D move, Space shoot, Enter skip cinematic, R restart, Esc exit");
+        System.out.println("A/D move, Space shoot, Space/Enter/click continues disassembly, R restart, Esc exit");
         System.out.println("During the fight: F2 skip shield | F9 defeat boss | T toggle auto | Q cycle projectile");
         System.out.println("1 single laser, 2 all lasers, 3 mega laser, 4 bomb, 5 escorts,");
         System.out.println("6 homing, 7 left->right lasers, 8 right->left lasers,");
@@ -64,6 +66,7 @@ public final class SuperweaponPreview extends Screen {
     }
 
     private void reset() {
+        StoryMusic.stop();
         sequence = new SuperweaponSequence(width, height, invincible,
                 System.nanoTime());
         ship = new Ship(sequence.getFight().getPlayerX(),
@@ -81,28 +84,38 @@ public final class SuperweaponPreview extends Screen {
     @Override
     protected void update() {
         if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
+            StoryMusic.stop();
             isRunning = false;
             return;
         }
         if (pressed(KeyEvent.VK_R))
             reset();
 
-        if (sequence.getPhase() == SuperweaponSequence.Phase.INTRO) {
-            if (pressed(KeyEvent.VK_ENTER))
-                sequence.skipIntro();
-        } else if (sequence.getPhase() == SuperweaponSequence.Phase.OUTRO) {
-            if (pressed(KeyEvent.VK_ENTER))
-                sequence.skipOutro();
-        }
+        boolean confirm = inputManager.isKeyDown(KeyEvent.VK_SPACE)
+                || inputManager.isKeyDown(KeyEvent.VK_ENTER) || inputManager.isLeftMousePressed();
+        if (sequence.getPhase() == SuperweaponSequence.Phase.OUTRO && pressed(KeyEvent.VK_ENTER))
+            sequence.skipOutro();
+        else if (sequence.getPhase() != SuperweaponSequence.Phase.OUTRO)
+            pressed(KeyEvent.VK_ENTER); // consume held confirmation before any later skip
 
-        int direction = 0;
+        SuperweaponSequence.Phase previousPhase = sequence.getPhase();
+        boolean wasLost = sequence.getFight().isLost();
         if (sequence.isFightActive()) {
-            direction = handleFightDebugAndControls();
+            int direction = handleFightDebugAndControls();
             sequence.tick(direction, inputManager.isKeyDown(KeyEvent.VK_SPACE));
         } else {
-            sequence.tick(0, false);
+            sequence.tick(0, false, confirm);
         }
 
+        if (previousPhase == SuperweaponSequence.Phase.WAITING
+                && sequence.getPhase() == SuperweaponSequence.Phase.ASSEMBLY) {
+            StoryMusic.playForSuperweapon();
+        }
+        if ((!wasLost && sequence.getFight().isLost())
+                || (previousPhase == SuperweaponSequence.Phase.FIGHT
+                && sequence.getPhase() == SuperweaponSequence.Phase.OUTRO)) {
+            StoryMusic.stop();
+        }
         updateShipVisual();
         draw();
     }
@@ -170,9 +183,7 @@ public final class SuperweaponPreview extends Screen {
     private void drawShip(final Graphics2D g) {
         SuperweaponFight fight = sequence.getFight();
         boolean blink = !fight.isRecovering() || (fight.getFrame() / 6) % 2 == 0;
-        if ((sequence.isFightActive() || sequence.getPhase() == SuperweaponSequence.Phase.OUTRO
-                || sequence.getPhase() == SuperweaponSequence.Phase.FINISHED)
-                && !fight.isLost() && blink)
+        if (!fight.isLost() && blink)
             drawManager.drawEntity(ship, ship.getPositionX(), ship.getPositionY());
     }
 
@@ -183,8 +194,7 @@ public final class SuperweaponPreview extends Screen {
             hud.setFont(new java.awt.Font(java.awt.Font.MONOSPACED,
                     java.awt.Font.PLAIN, 10));
             switch (sequence.getPhase()) {
-                case INTRO -> hud.drawString("ENTER SKIPS ASSEMBLY", width - 132,
-                        54);
+                case INTRO, WAITING, ASSEMBLY -> { }
                 case FIGHT -> hud.drawString(
                         sequence.getFight().isAutomatic() ? "AUTO ON" : "AUTO OFF",
                         width - 65, 54);

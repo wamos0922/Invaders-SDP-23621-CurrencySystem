@@ -30,6 +30,9 @@ import java.io.IOException;
  */
 public final class StoryMusic {
     private static Playback active;
+    private static final int SUPERWEAPON_START_SECONDS = 51;
+    private static final String SUPERWEAPON_TRACK = "secretweapon.wav";
+    private static final String SUPERWEAPON_ALTERNATE_TRACK = "superweapon.wav";
 
     private StoryMusic() { }
 
@@ -153,6 +156,18 @@ public final class StoryMusic {
         playCue(trackForPanel(panel, dialogueLine));
     }
 
+    /** Resolve the requested name first, with the earlier filename as a fallback. */
+    static String superweaponTrack(File directory) {
+        if (new File(directory, SUPERWEAPON_TRACK).isFile()) return SUPERWEAPON_TRACK;
+        if (new File(directory, SUPERWEAPON_ALTERNATE_TRACK).isFile()) return SUPERWEAPON_ALTERNATE_TRACK;
+        return SUPERWEAPON_TRACK; // Normal missing-file warning if neither exists.
+    }
+
+    /** Start the new boss cue exactly when the player confirms reassembly. */
+    public static synchronized void playForSuperweapon() {
+        play(superweaponTrack(new File("res/sounds")), SUPERWEAPON_START_SECONDS);
+    }
+
     private static void playCue(String track) {
         if (track == null) {
             stop();
@@ -246,7 +261,9 @@ public final class StoryMusic {
                             skipSeconds(pcm, playbackFormat, beginningSeconds);
                             byte[] buffer = new byte[16384];
                             int bytes;
+                            boolean hasAudio = false;
                             while (running && (bytes = pcm.read(buffer, 0, buffer.length)) != -1) {
+                                if (bytes > 0) hasAudio = true;
                                 int offset = 0;
                                 while (running && offset < bytes) {
                                     SoundManager settings = SoundManager.getInstance();
@@ -265,6 +282,9 @@ public final class StoryMusic {
                                     }
                                     offset += written;
                                 }
+                            }
+                            if (running && !hasAudio) {
+                                throw new IOException("No audio remains after " + beginningSeconds + " seconds");
                             }
                         }
                     }

@@ -14,8 +14,9 @@ import java.util.Random;
 
 /** Story Level 40 transformation and destruction, also usable by the sandbox. */
 public final class SuperweaponSequence {
-    public enum Phase { INTRO, FIGHT, OUTRO, FINISHED }
-    private static final int INTRO_LENGTH=190, OUTRO_LENGTH=230;
+    public enum Phase { INTRO, WAITING, ASSEMBLY, FIGHT, OUTRO, FINISHED }
+    public static final int DISASSEMBLY_LENGTH=64, ASSEMBLY_LENGTH=136;
+    private static final int OUTRO_LENGTH=230;
     private static final int[] PORT_X={7,36,63,87,136,160,187,217};
     private static final int[] PORT_Y={49,62,73,82,82,73,62,49};
     private static final Color RED=new Color(0xff2838), WHITE=new Color(0xffd6d6);
@@ -26,6 +27,7 @@ public final class SuperweaponSequence {
     private final BufferedImage commander;
     private Phase phase=Phase.INTRO;
     private int frame,phaseStart;
+    private boolean confirmationArmed;
 
     public SuperweaponSequence(int width,int height,boolean invincible,long seed){
         this(width,height,invincible,seed,3,(width-26)/2,(width-144)/2,84);
@@ -63,21 +65,34 @@ public final class SuperweaponSequence {
     public int getFrame(){return frame;}
     public int getPhaseFrame(){return frame-phaseStart;}
     private void enter(Phase p){phase=p;phaseStart=frame;}
-    public void skipIntro(){if(phase==Phase.INTRO)enter(Phase.FIGHT);}
+    /** Debug/test shortcut; normal players must confirm the waiting frame. */
+    public void skipIntro(){if(phase==Phase.INTRO||phase==Phase.WAITING||phase==Phase.ASSEMBLY)enter(Phase.FIGHT);}
     public void skipOutro(){if(phase==Phase.OUTRO)enter(Phase.FINISHED);}
-    public void tick(int direction,boolean fire){
+    public boolean isWaitingForConfirmation(){return phase==Phase.WAITING;}
+    /** Call while the regular pause menu is open to require a fresh press afterward. */
+    public void requireConfirmationRelease(){confirmationArmed=false;}
+    public void tick(int direction,boolean fire){tick(direction,fire,false);}
+    /** Confirm is the combined Space / Enter / mouse state. Held shooting cannot skip the wait. */
+    public void tick(int direction,boolean fire,boolean confirm){
+        if(phase==Phase.WAITING){
+            if(!confirm)confirmationArmed=true;
+            else if(confirmationArmed){confirmationArmed=false;enter(Phase.ASSEMBLY);}
+            return; // no cinematic or combat clock advances while awaiting input
+        }
         frame++;
         switch(phase){
-            case INTRO: if(getPhaseFrame()>=INTRO_LENGTH)enter(Phase.FIGHT);break;
+            case INTRO: if(getPhaseFrame()>=DISASSEMBLY_LENGTH){confirmationArmed=false;enter(Phase.WAITING);}break;
+            case ASSEMBLY: if(getPhaseFrame()>=ASSEMBLY_LENGTH)enter(Phase.FIGHT);break;
             case FIGHT: fight.tick(direction,fire);if(fight.isWon())enter(Phase.OUTRO);break;
             case OUTRO: if(getPhaseFrame()>=OUTRO_LENGTH)enter(Phase.FINISHED);break;
             case FINISHED: break;
+            case WAITING: break;
         }
     }
     public void draw(Graphics2D g,Font font){
         drawWorld(g);
         if(phase==Phase.FIGHT)fight.drawHud(g,font);
-        else if(phase==Phase.INTRO)banner(g,font,"AI COMMANDER RECONFIGURING");
+        else if(phase==Phase.INTRO||phase==Phase.WAITING||phase==Phase.ASSEMBLY)banner(g,font,getCinematicLabel());
         else if(phase==Phase.OUTRO||phase==Phase.FINISHED)banner(g,font,"SUPERWEAPON DESTROYED");
     }
     /** Native GameScreen draws the existing HUD separately. */
@@ -88,43 +103,71 @@ public final class SuperweaponSequence {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_OFF);
             g.clipRect(0,84,width,Math.max(0,height-84));
             switch(phase){
-                case INTRO: drawIntro(g);break;
+                case INTRO: drawDisassembly(g,getPhaseFrame());break;
+                case WAITING: drawDisassembly(g,DISASSEMBLY_LENGTH);break;
+                case ASSEMBLY: drawAssembly(g,getPhaseFrame());break;
                 case FIGHT: fight.draw(g);break;
                 case OUTRO: drawOutro(g);break;
                 case FINISHED: break;
             }
         }finally{g.dispose();}
     }
-    public String getCinematicLabel(){return phase==Phase.INTRO?"AI COMMANDER RECONFIGURING":phase==Phase.OUTRO||phase==Phase.FINISHED?"SUPERWEAPON DESTROYED":"";}
-    private void drawIntro(Graphics2D g){
-        int t=getPhaseFrame();
-        if(t<24){
+    public String getCinematicLabel(){
+        return switch(phase){
+            case INTRO -> "";
+            case WAITING -> "SPACE / ENTER / CLICK TO CONTINUE";
+            case ASSEMBLY -> "";
+            case OUTRO,FINISHED -> "SUPERWEAPON DESTROYED";
+            default -> "";
+        };
+    }
+    private double scatteredX(Tile p){
+        double cx=commanderX+72.0;
+        return Math.max(4,Math.min(width-p.image.getWidth()-4,cx+(p.x-cx)*1.65+p.drift*19));
+    }
+    private double scatteredY(Tile p){
+        double cy=commanderY+40.0;
+        return Math.max(90,Math.min(height-85,cy+(p.y-cy)*1.5-12+(p.fall-1)*18));
+    }
+    private void drawDisassembly(Graphics2D g,int t){
+        if(t<18){
             g.drawImage(commander,commanderX,commanderY,null);
             if(t%12<5){g.setColor(new Color(255,214,214,120));g.fillRect(commanderX+70,commanderY+20,4,40);}
             return;
         }
         for(Tile p:source){
-            double u=clamp((t-24-p.delay*.55)/70.0);
-            if(u>=1)continue;
-            double x=p.x+(width/2.0-p.x)*u*.45+p.drift*90*Math.sin(u*Math.PI);
-            double y=p.y-(p.y+30)*u;
-            piece(g,p,x,y,u*p.spin*2,(float)(1-u*.3));
+            double u=clamp((t-18-p.delay*.20)/38.0);
+            double e=1-Math.pow(1-u,3);
+            double x=p.x+(scatteredX(p)-p.x)*e;
+            double y=p.y+(scatteredY(p)-p.y)*e;
+            piece(g,p,x,y,e*p.spin*.65,1f);
             if(u>.1&&u<.95)trail(g,x,y+7,u,p.drift,false);
         }
-        // Larger weapon descends as the original pieces reach the upper hull.
+    }
+    private void drawAssembly(Graphics2D g,int t){
+        for(Tile p:source){
+            double u=clamp((t-p.delay*.45)/62.0);
+            if(u>=1)continue;
+            double sx=scatteredX(p),sy=scatteredY(p);
+            double x=sx+(width/2.0-sx)*u*.45+p.drift*90*Math.sin(u*Math.PI);
+            double y=sy-(sy+30)*u;
+            piece(g,p,x,y,p.spin*(.65+u*2),(float)(1-u*.3));
+            if(u>.1&&u<.95)trail(g,x,y+7,u,p.drift,false);
+        }
+        // Assemble the hull only after the player confirms and the wreck rises.
         for(Tile p:hull){
-            double u=clamp((t-65-p.delay)/66.0);
+            double u=clamp((t-28-p.delay)/66.0);
             if(u<=0)continue;
             double e=1-Math.pow(1-u,3);
             double x=width/2.0+(p.x-width/2.0)*e+p.drift*25*Math.sin(u*Math.PI);
             double y=p.y-(1-e)*(p.y-52);
             piece(g,p,x,y,0,(float)Math.min(1,.25+u));
         }
-        if(t>=169){
+        if(t>=131){
             animated(g,t,false);
-            if(t<181)Superweapon.drawOverlay(g,width,Superweapon.TOP_Y,false,(181-t)/30f);
+            Superweapon.drawOverlay(g,width,Superweapon.TOP_Y,false,(136-t)/20f);
         }
-        if(t>=38&&t<=143){
+        if(t>=18&&t<=110){
             int x=width/2,y=94;
             int r=3+(t/3)%12;g.setColor(RED);g.fillRect(x-r,y,2*r,2);g.fillRect(x,y-r,2,2*r);
             g.setColor(WHITE);g.fillRect(x-2,y-2,4,4);
@@ -164,7 +207,7 @@ public final class SuperweaponSequence {
             g.fillRect((int)(x-drift*i*2),(int)(y+(burning?-i*5:i*5)),2,3);
         }
     }
-    private void banner(Graphics2D g,Font font,String label){g.setFont(font);g.setColor(WHITE);g.drawString(label,(width-g.getFontMetrics().stringWidth(label))/2,34);}
+    private void banner(Graphics2D g,Font font,String label){g.setFont(font);g.setColor(phase==Phase.WAITING?Color.WHITE:WHITE);g.drawString(label,(width-g.getFontMetrics().stringWidth(label))/2,34);}
     private static double clamp(double x){return Math.max(0,Math.min(1,x));}
     private record Tile(BufferedImage image,int x,int y,int delay,double drift,double fall,double spin){}
     private record Burst(int x,int y,int start,int life,int radius){}

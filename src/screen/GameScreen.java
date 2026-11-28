@@ -663,6 +663,7 @@ public class GameScreen extends Screen {
 		}
 
 		if (this.paused) {
+			if (this.superweaponSequence != null) this.superweaponSequence.requireConfirmationRelease();
 			updatePauseMenu();
 			draw();
 			return;
@@ -910,6 +911,9 @@ public class GameScreen extends Screen {
 	}
 
 	private void beginSuperweapon() {
+		// The Level 40 soundtrack belongs to AI Commander, not the next fight.
+		StoryMusic.stop();
+		SoundManager.getInstance().stopBgm();
 		endVulnerable();
 		AICommander commander = (AICommander) this.midBoss;
 		// The Commander is defeated, but Level 40 is not cleared yet.
@@ -935,6 +939,21 @@ public class GameScreen extends Screen {
 		if (this.lives <= 0) {
 			this.superweaponSequence = null;
 			startGameOverSequence();
+			draw();
+			return;
+		}
+		// Freeze the wreck and combat until a fresh confirmation. The normal pause menu still works.
+		if (!this.superweaponSequence.isFightActive() && !fight.isWon()) {
+			boolean confirm = inputManager.isKeyDown(KeyEvent.VK_SPACE)
+					|| inputManager.isKeyDown(KeyEvent.VK_ENTER) || inputManager.isLeftMousePressed();
+			boolean wasWaiting = this.superweaponSequence.isWaitingForConfirmation();
+			this.superweaponSequence.tick(0, false, confirm);
+			if (wasWaiting && this.superweaponSequence.getPhase() == SuperweaponSequence.Phase.ASSEMBLY) {
+				// Start at 0:51 on confirmation, not after the animation finishes.
+				StoryMusic.playForSuperweapon();
+			}
+			this.developerF8Held = inputManager.isKeyDown(KeyEvent.VK_F8);
+			this.developerF9Held = inputManager.isKeyDown(KeyEvent.VK_F9);
 			draw();
 			return;
 		}
@@ -1010,6 +1029,7 @@ public class GameScreen extends Screen {
 			return;
 		}
 		if (fight.isWon() && !this.superweaponRewarded) {
+			StoryMusic.stop();
 			this.superweaponRewarded = true;
 			this.shipsDestroyed++;
 			this.score += this.items.scoreFor(5000);
@@ -1049,7 +1069,8 @@ public class GameScreen extends Screen {
 		drawManager.drawItemHud(this, this.items);
 		if (this.superweaponSequence.isFightActive() && !fight.isWon()) fight.drawBossBar(g, font);
 		else if (!this.paused) drawManager.drawCenteredRegularString(this,
-				this.superweaponSequence.getCinematicLabel(), 74, Color.RED);
+				this.superweaponSequence.getCinematicLabel(), 74,
+				this.superweaponSequence.isWaitingForConfirmation() ? Color.WHITE : Color.RED);
 		if (this.paused) {
 			String[] options = {PauseOption.RESUME.getLabel(), PauseOption.RESTART.getLabel(), PauseOption.QUIT.getLabel()};
 			drawManager.drawPauseMenu(this, options, this.pauseSelection.ordinal());
@@ -1300,6 +1321,9 @@ public class GameScreen extends Screen {
 	 * level began, and every on-screen element is rebuilt from scratch.
 	 */
 	private void restartLevel() {
+		// Restart Level 40 from the Commander cue; the Superweapon cue will
+		// start at 0:51 again only after the next confirmation.
+		if (isStoryFinalBoss()) StoryMusic.stop();
 		this.score = this.initialScore;
 		this.lives = this.initialLives;
 		this.vulnerableActive = false; // GOG-86

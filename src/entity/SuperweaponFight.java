@@ -308,10 +308,11 @@ public final class SuperweaponFight {
             if(r<92 && frame>=nextWave && wave==null)return Attack.SLOW_WAVE;
             return r<92?Attack.SINGLE_LASER:Attack.MEGA_LASER;
         }
-        if(r<19)return Attack.SINGLE_LASER;
-        if(r<32)return Attack.ALL_LASERS;
-        if(r<43)return Attack.BOMB;
-        if(r<55)return Attack.DRONES;
+        // Phase 2: slightly more homing projectiles (15%, previously 10%).
+        if(r<17)return Attack.SINGLE_LASER;
+        if(r<28)return Attack.ALL_LASERS;
+        if(r<38)return Attack.BOMB;
+        if(r<50)return Attack.DRONES;
         if(r<65)return Attack.HOMING;
         if(r<76)return Attack.SWEEP_RIGHT;
         if(r<85)return Attack.SWEEP_LEFT;
