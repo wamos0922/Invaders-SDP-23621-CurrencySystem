@@ -41,7 +41,7 @@ public final class SuperweaponFight {
     private static final double WAVE_OPEN_HALF_ANGLE = Math.toRadians(11.5);
     public static final int PLAYER_WIDTH = 26, PLAYER_HEIGHT = 16;
     public static final int ALLY_LIVES = 1;
-    public static final double ALLY_DAMAGE = 1.0;
+    public static final double ALLY_DAMAGE = 0.5;
     public static final int ALLY_ARRIVAL_FRAMES = 72;
     public static final int ALLY_RECOVERY_FRAMES = 60;
     private static final int[] PORT_X = {7,36,63,87,136,160,187,217};
