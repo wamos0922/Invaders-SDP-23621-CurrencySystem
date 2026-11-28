@@ -17,7 +17,7 @@ import java.util.Random;
 /**
  * GOG-105: standalone combat model for the stationary post-Level-40 weapon.
  * All timings are logical frames at 60 FPS; no wall clock or save dependencies.
- * The preview owns this model; normal Story Mode is not wired to it yet.
+ * Used by the preview and the second encounter of Story Level 40.
  */
 public final class SuperweaponFight {
     public static final int SHIELD_HP = 22;
@@ -97,8 +97,9 @@ public final class SuperweaponFight {
         }
     }
     private static final class PlayerShot {
-        double x,y;
-        PlayerShot(double x,double y){this.x=x;this.y=y;}
+        double x,y; final double vx,vy; final int w,h;
+        PlayerShot(double x,double y){this(x,y,0,-6,6,10);}
+        PlayerShot(double x,double y,double vx,double vy,int w,int h){this.x=x;this.y=y;this.vx=vx;this.vy=vy;this.w=w;this.h=h;}
     }
     private static final class Blast {
         final double x,y; final int end; final boolean harmless;
@@ -119,20 +120,43 @@ public final class SuperweaponFight {
     private int protectedUntil, frozenUntil, vulnerableUntil, reflectiveUntil, phaseFlashUntil;
     private int slowedUntil, nextReflect=300, nextWave;
     private SlowWave wave;
-    private int hits, bombsDisarmed, reflectionCount;
+    private int hits, bombsDisarmed, reflectionCount, defeatedDrones, acceptedHits;
+    private double movementSpeed=2.0;
+    private boolean enemiesFrozen;
+    private java.util.function.BooleanSupplier hitBlocker=()->false;
     private int hitFlashUntil;
     // Visual-only timestamps. Never affect attack scheduling, RNG or hit detection.
     private final int[] portFiredAt = {-100,-100,-100,-100,-100,-100,-100,-100};
     private int mainFiredAt=-100, bayOpenedAt=-100;
     private boolean automatic=true, megaStarted;
     private double playerX;
-    private String message="SHIELD PHASE";
-    private int messageUntil=180;
 
     public SuperweaponFight(int width,int height,boolean invincible,long seed) {
         if(width<320 || height<440) throw new IllegalArgumentException("Playfield too small");
         this.width=width;this.height=height;this.invincible=invincible;
         this.random=new Random(seed);playerX=(width-PLAYER_WIDTH)/2.0;
+    }
+    /** Seed the second encounter from the actual Level 40 run, not a fresh player. */
+    public void initializeStoryPlayer(int remainingLives,int x){
+        if(frame!=0)throw new IllegalStateException("Fight already started");
+        lives=Math.max(0,remainingLives);setPlayerX(x);
+    }
+    public int getRealLives(){return lives;}
+    public int getAcceptedHits(){return acceptedHits;}
+    public int getDefeatedDrones(){return defeatedDrones;}
+    public void addLife(){if(!ended())lives++;}
+    public void setPlayerX(int x){playerX=Math.max(1,Math.min(width-PLAYER_WIDTH-1,x));}
+    public void setMovementSpeed(double speed){movementSpeed=Math.max(0,speed);}
+    public void setEnemiesFrozen(boolean frozen){enemiesFrozen=frozen;}
+    public void setHitBlocker(java.util.function.BooleanSupplier blocker){hitBlocker=java.util.Objects.requireNonNull(blocker);}
+    /** Import a real Ship.shoot projectile, preserving velocity and dimensions. */
+    public void addPlayerProjectile(double x,double y,double vx,double vy,int w,int h){
+        if(!ended())friendly.add(new PlayerShot(x,y,vx,Math.min(-1,vy),Math.max(1,w),Math.max(1,h)));
+    }
+    /** Debug-only entry point; normal gameplay never calls this. */
+    public void defeatForDeveloper(){
+        if(ended())return;
+        reflectiveUntil=0;skipShield();hull=1;hitBoss(width/2.0,getBossBottom()-8);
     }
     public int getShield(){return shield;}
     public int getHull(){return hull;}
@@ -165,14 +189,13 @@ public final class SuperweaponFight {
     public int getPortY(int port){return Superweapon.TOP_Y+(int)Math.round((PORT_Y[port]+1)*width/(double)Superweapon.ART_WIDTH);}
     public int getBossBottom(){return Superweapon.TOP_Y+(int)Math.round(Superweapon.ART_HEIGHT*width/(double)Superweapon.ART_WIDTH);}
     private double playerCenter(){return playerX+PLAYER_WIDTH/2.0;}
-    private void announce(String s,int frames){message=s;messageUntil=frame+frames;}
     private boolean ended(){return isWon()||isLost();}
 
     /** Debug shortcut: expose the hull without modifying its HP. */
     public void skipShield(){if(!ended() && shield>0){shield=0;beginPhaseTwo();}}
     private void beginPhaseTwo(){
         phaseFlashUntil=frame+90;
-        announce("SHIELD BROKEN - WEAPON OVERDRIVE",150);
+
         nextSpecial=Math.max(nextSpecial,frame+90);
     }
     /** A single player hit, returning false if the reflective barrier blocks it. */
@@ -183,12 +206,12 @@ public final class SuperweaponFight {
             reflectionCount++;
             return false;
         }
-        hitFlashUntil=frame+5;
+        acceptedHits++;hitFlashUntil=frame+5;
         if(shield>0){if(--shield==0)beginPhaseTwo();}
         else if(--hull==0){
             hostile.clear();beams.clear();bombs.clear();drones.clear();friendly.clear();
-            reflectiveUntil=0;megaStarted=false;wave=null;slowedUntil=0;
-            announce("SUPERWEAPON DESTROYED",Integer.MAX_VALUE-frame);
+            reflectiveUntil=0;megaStarted=false;wave=null;slowedUntil=0;frozenUntil=0;vulnerableUntil=0;protectedUntil=0;
+
         }
         return true;
     }
@@ -207,18 +230,18 @@ public final class SuperweaponFight {
         int end=frame;
         switch(attack){
             case SINGLE_LASER:
-                end=schedule(random.nextInt(8),frame,false);announce("LASER CHARGING",90);break;
+                end=schedule(random.nextInt(8),frame,false);break;
             case ALL_LASERS:
                 for(int p:LASER_ORDER)end=Math.max(end,schedule(p,frame,false));
-                announce("ALL PORTS CHARGING",90);break;
+                break;
             case MEGA_LASER:
-                end=schedule(-1,frame,true);announce("MAIN CANNON CHARGING",168);break;
+                end=schedule(-1,frame,true);break;
             case BOMB:
                 if(!bombs.isEmpty())return false;
                 int p=1+random.nextInt(6);
                 bombs.add(new Bomb(getPortX(p),getPortY(p)+12,getPlayerY()+PLAYER_HEIGHT/2.0));
                 portFiredAt[p]=frame;
-                announce("BOMB INBOUND - SHOOT IT",120);break;
+                break;
             case DRONES:
                 if(!drones.isEmpty())return false;
                 int count=2+random.nextInt(4);
@@ -230,28 +253,28 @@ public final class SuperweaponFight {
                             (i%2==0?1:-1)*(.85+random.nextDouble()*.45),types[(i+rotation)%types.length],frame+60+i*15));
                 }
                 bayOpenedAt=frame;
-                announce("ESCORTS DEPLOYED",120);break;
+                break;
             case HOMING:
                 hostile.add(new Shot(width/2.0,getBossBottom()+6,0,2.5,Kind.HOMING));
                 mainFiredAt=frame;
-                announce("TRACKING PROJECTILE",100);break;
+                break;
             case SWEEP_RIGHT:case SWEEP_LEFT:
                 for(int i=0;i<8;i++)end=Math.max(end,schedule(attack==Attack.SWEEP_RIGHT?i:7-i,frame+i*22,false));
-                announce(attack==Attack.SWEEP_RIGHT?"LASER SWEEP  >":"LASER SWEEP  <",end-frame);break;
+                break;
             case CONVERGE:
                 for(int i=0;i<4;i++){
                     end=Math.max(end,schedule(i,frame+i*30,false));
                     end=Math.max(end,schedule(7-i,frame+i*30,false));
                 }
                 end=schedule(-1,end+12,true);
-                announce("CONVERGING LASERS - MAIN CANNON NEXT",end-frame);break;
+                break;
             case REFLECT_SHIELD:
                 if(isReflecting())return false;
                 reflectiveUntil=frame+REFLECT_DURATION;
                 // Independent recurring barrier, available in either health phase.
                 // The interval is measured from activation, not expiration.
                 nextReflect=frame+(isPhaseTwo()?420+random.nextInt(181):540+random.nextInt(181));
-                announce("REFLECTIVE BARRIER - HOLD FIRE",REFLECT_DURATION);return true;
+                return true;
             case SLOW_WAVE:
                 if(wave!=null)return false;
                 int gap=WAVE_GAP/2+12+random.nextInt(width-WAVE_GAP-23);
@@ -259,7 +282,7 @@ public final class SuperweaponFight {
                 double openingAngle=Math.atan2(getPlayerY()+PLAYER_HEIGHT/2.0-sourceY,gap-sourceX);
                 wave=new SlowWave(frame+WAVE_WARNING,gap,WAVE_START_RADIUS,sourceX,sourceY,openingAngle);
                 nextWave=frame+WAVE_AUTO_COOLDOWN;
-                announce("EMP SHOCKWAVE - STAY IN THE OPENING",WAVE_WARNING+120);break;
+                break;
             default:throw new IllegalStateException();
         }
         nextSpecial=Math.max(frame+(isPhaseTwo()?125:210),end+(isPhaseTwo()?55:100));
@@ -271,7 +294,7 @@ public final class SuperweaponFight {
         if(locked&&!megaStarted){
             // Existing bullets and bombs keep travelling. Only new attacks are locked.
             reflectiveUntil=0;
-            announce("MAIN CANNON CHARGING - MOVE TO THE SIDE",MEGA_LASER_CHARGE+MEGA_LASER_ACTIVE);
+
         }
         if(!locked&&megaStarted){nextVolley=frame+40;for(Drone d:drones)d.nextShot=frame+60;}
         megaStarted=locked;
@@ -331,13 +354,13 @@ public final class SuperweaponFight {
         if(ended())return;
         frame++;
         if(!isFrozen())playerX=Math.max(1,Math.min(width-PLAYER_WIDTH-1,
-                playerX+Integer.signum(direction)*2*(isSlowed()?SLOW_FACTOR:1.0)));
+                playerX+Integer.signum(direction)*movementSpeed*(isSlowed()?SLOW_FACTOR:1.0)));
         if(fire&&!isFrozen()&&!isRecovering()&&frame>=nextPlayerShot){
             friendly.add(new PlayerShot(playerCenter(),getPlayerY()-5));nextPlayerShot=frame+45;
         }
         beams.removeIf(b->frame>=b.end);
         updateMega();
-        if(automatic&&!isMegaLocked()){
+        if(automatic&&!isMegaLocked()&&!enemiesFrozen){
             if(beams.isEmpty() && (wave==null || frame>=wave.launch)){
                 if(frame>=nextReflect && !isReflecting())trigger(Attack.REFLECT_SHIELD);
                 else if(frame>=nextSpecial){
@@ -351,7 +374,7 @@ public final class SuperweaponFight {
                         shield>SHIELD_HP/2?28+random.nextInt(11):35+random.nextInt(12));
             }
         }
-        updateDrones();
+        if(!enemiesFrozen)updateDrones();
         updatePlayerShots();
         if(ended())return;
         updateHostile();updateBombs();updateBeams();updateWave();
@@ -372,9 +395,9 @@ public final class SuperweaponFight {
     }
     private void damagePlayer(){
         if(ended()||isRecovering())return;
+        if(!invincible && hitBlocker.getAsBoolean())return;
         hits++;protectedUntil=frame+PLAYER_INVULNERABILITY;
         if(!invincible){if(isVulnerable())lives=0;else lives--;}
-        if(isLost())announce("GAME OVER - R TO RETRY",Integer.MAX_VALUE-frame);
     }
     private void updateHostile(){
         Iterator<Shot> it=hostile.iterator();
@@ -422,7 +445,7 @@ public final class SuperweaponFight {
                 double playerAngle=Math.atan2(dy,dx);
                 if(!ended() && angleDiff(playerAngle,wave.openingAngle)>WAVE_OPEN_HALF_ANGLE){
                     slowedUntil=Math.max(slowedUntil,frame+SLOW_DURATION);
-                    announce("EMP HIT - MOVEMENT SLOWED",SLOW_DURATION);
+
                 }
             }
         }
@@ -446,27 +469,40 @@ public final class SuperweaponFight {
     private void updatePlayerShots(){
         Iterator<PlayerShot> it=friendly.iterator();
         while(it.hasNext()){
-            PlayerShot s=it.next();s.y-=6;
+            PlayerShot s=it.next();double previousY=s.y;s.x+=s.vx;s.y+=s.vy;
             boolean consumed=false;
             for(Iterator<Bomb> bi=bombs.iterator();bi.hasNext();){
-                Bomb b=bi.next();if(Math.abs(s.x-b.x)<=12&&Math.abs(s.y-b.y)<=17){
+                Bomb b=bi.next();if(Math.abs(s.x-b.x)<=9+s.w/2.0&&Math.abs(s.y-b.y)<=12+s.h/2.0){
                     bi.remove();bombsDisarmed++;blasts.add(new Blast(b.x,b.y,frame+15,true));consumed=true;break;
                 }
             }
             if(!consumed)for(Iterator<Drone> di=drones.iterator();di.hasNext();){
-                Drone d=di.next();if(Math.abs(s.x-d.x)<=15&&Math.abs(s.y-d.y)<=11){di.remove();consumed=true;break;}
+                Drone d=di.next();if(Math.abs(s.x-d.x)<=12+s.w/2.0&&Math.abs(s.y-d.y)<=8+s.h/2.0){di.remove();defeatedDrones++;consumed=true;break;}
             }
             if(!consumed)for(Iterator<Shot> si=hostile.iterator();si.hasNext();){
                 Shot h=si.next();if(h.kind==Kind.VULNERABLE&&Math.abs(s.x-h.x)<=6&&Math.abs(s.y-h.y)<=9){si.remove();consumed=true;break;}
             }
             if(consumed){it.remove();continue;}
-            if(Superweapon.containsPixel(width,Superweapon.TOP_Y,s.x,s.y)){
+            if(playerShotHitsHull(s,previousY)){
                 it.remove();hitBoss(s.x,s.y);if(isWon())return;continue;
             }
             if(s.y<Superweapon.TOP_Y)it.remove();
         }
     }
 
+    private boolean playerShotHitsHull(PlayerShot s,double previousY){
+        // Sweep the centre and both sides to avoid tunnelling on fast or large shots.
+        for(double y=s.y;y<=previousY;y+=Math.max(1,Math.min(3,previousY-s.y)))
+            for(double x:new double[]{s.x,s.x-s.w/2.0+1,s.x+s.w/2.0-1})
+                if(Superweapon.containsPixel(width,Superweapon.TOP_Y,x,y))return true;
+        return false;
+    }
+    private void drawPlayerShot(Graphics2D g,PlayerShot s){
+        if(s.w==6&&s.h==10){drawMask(g,PLAYER_BULLET,(int)Math.round(s.x)-3,(int)Math.round(s.y)-5,Color.WHITE,2);return;}
+        g.setColor(Color.WHITE);
+        for(int y=0;y<PLAYER_BULLET.length;y++)for(int x=0;x<PLAYER_BULLET[y].length();x++)
+            if(PLAYER_BULLET[y].charAt(x)=='#')g.fillRect((int)Math.round(s.x-s.w/2.0+x*s.w/3.0),(int)Math.round(s.y-s.h/2.0+y*s.h/5.0),Math.max(1,(int)Math.ceil(s.w/3.0)),Math.max(1,(int)Math.ceil(s.h/5.0)));
+    }
     /** Draw boss and attacks using the existing text-grid sprite. HUD/player drawn separately. */
     public void draw(Graphics2D target){
         Graphics2D g=(Graphics2D)target.create();
@@ -485,7 +521,7 @@ public final class SuperweaponFight {
             for(Bomb b:bombs)drawBomb(g,b);
             for(Drone d:drones)drawDrone(g,d);
             for(Shot s:hostile)drawShot(g,s);
-            for(PlayerShot s:friendly)drawMask(g,PLAYER_BULLET,(int)Math.round(s.x)-3,(int)Math.round(s.y)-5,Color.WHITE,2);
+            for(PlayerShot s:friendly)drawPlayerShot(g,s);
             for(Blast b:blasts)drawBlast(g,b);
         }finally{g.dispose();}
     }
@@ -680,8 +716,17 @@ public final class SuperweaponFight {
         g.drawString(life,width-10-g.getFontMetrics().stringWidth(life),16);
         g.setColor(Color.GREEN);g.fillRect(0,40,width,2);
         g.setColor(isFrozen()?ICE:isSlowed()?AMBER:isVulnerable()?VIOLET:Color.WHITE);
-        String line=isWon()?"SUPERWEAPON DESTROYED - R: RESTART":isLost()?"GAME OVER - R: RESTART":isFrozen()?"FROZEN":isSlowed()?"EMP SLOWED - "+(getSlowFramesRemaining()+59)/60+"s":isVulnerable()?"VULNERABLE":frame<messageUntil?message:"A/D MOVE | SPACE FIRE | ESC EXIT";
+        String line=isWon()?"SUPERWEAPON DESTROYED - R: RESTART":isLost()?"GAME OVER - R: RESTART":isFrozen()?"FROZEN":isSlowed()?"EMP SLOWED - "+(getSlowFramesRemaining()+59)/60+"s":isVulnerable()?"VULNERABLE":"";
         g.setFont(font.deriveFont(10f));g.drawString(line,10,31);
+        drawBossBar(g,font);
+    }
+    public void drawStoryStatus(Graphics2D g,Font font){
+        String text=isFrozen()?"FROZEN":isSlowed()?"EMP SLOWED":isVulnerable()&&!invincible?"VULNERABLE":"";
+        if(text.isEmpty()||ended())return;
+        g.setFont(font.deriveFont(10f));g.setColor(isFrozen()?ICE:isSlowed()?AMBER:Color.WHITE);
+        int w=g.getFontMetrics().stringWidth(text);g.drawString(text,(width-w)/2,getBossBottom()+24);
+    }
+    public void drawBossBar(Graphics2D g,Font font){
         g.setFont(font);g.setColor(Color.WHITE);
         String label="BOSS";g.drawString(label,(width-g.getFontMetrics().stringWidth(label))/2,64);
         int w=width/2,x=(width-w)/2,y=68,h=8;
