@@ -22,6 +22,7 @@ import engine.Core;
 import engine.DrawManager;
 import engine.CurrencyManager;
 import engine.DailyChallenge;
+import engine.DeveloperGame;
 import engine.EndlessMode;
 import engine.GameSettings;
 import engine.GameState;
@@ -47,6 +48,7 @@ import entity.EnemyType;
 import entity.FinalBoss;
 import entity.TempestQueen;
 import entity.AICommander;
+import entity.SuperweaponFight;
 import entity.EnemyShipFormation;
 import entity.RingDreadnought;
 import entity.Entity;
@@ -358,6 +360,11 @@ public class GameScreen extends Screen {
 
 	/** Boss encounter; normal stages use enemyShipFormation instead. */
 	private Boss midBoss;
+	/** Final Story Level 40 encounter; absent in Endless and challenges. */
+	private SuperweaponSequence superweaponSequence;
+	private boolean superweaponRewarded;
+	private boolean developerF8Held, developerF9Held;
+	private static final boolean DEVELOPER = Boolean.getBoolean("game.developer");
 
 	/**
 	 * Constructor, establishes the properties of the screen.
@@ -425,6 +432,10 @@ public class GameScreen extends Screen {
 
 	public final void initialize() {
 		super.initialize();
+		this.superweaponSequence = null;
+		this.superweaponRewarded = false;
+		this.developerF8Held = false;
+		this.developerF9Held = false;
 		// GOG-35: Dedicated gameplay music for Story Mode level ranges.
 		// Endless and Daily Challenges retain their normal gameplay BGM.
 		if (EndlessMode.isEnabled() || DailyChallenge.isRunning()) {
@@ -554,7 +565,11 @@ public class GameScreen extends Screen {
 					// Real lives, also while a Stinger holds them at 1, so the
 					// life item respects the cap (GOG-86).
 					public int getLives() { return realLives(); }
-					public void addLife() { lives++; }
+					public void addLife() {
+						lives++;
+						if (superweaponSequence != null)
+							superweaponSequence.getFight().addLife();
+					}
 					public void addScore(final int points) { score += points; }
 				});
 
@@ -591,12 +606,14 @@ public class GameScreen extends Screen {
 	 */
 	public final int run() {
 		boolean clearedNormally = false;
+		if (DEVELOPER) DeveloperGame.beginLevelSkipInput();
 		try {
 			super.run();
 			// An interrupted or otherwise abnormal exit must not retain music.
 			clearedNormally = !this.isRunning && this.levelFinished
 					&& !this.gameOverActive && this.lives > 0;
 		} finally {
+			if (DEVELOPER) DeveloperGame.endLevelSkipInput();
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.damageDim);
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.lightningChain);
 			// Only successful Story Mode clears of Levels 36-39 hand off music.
@@ -621,6 +638,19 @@ public class GameScreen extends Screen {
 	 */
 	protected final void update() {
 		super.update();
+		// F7 exits this gameplay screen through Core's normal progression path.
+		// Unlike F8/F9 it skips the entire encounter, including a final cinematic.
+		if (DEVELOPER && DeveloperGame.consumeLevelSkip()
+				&& !DailyChallenge.isRunning() && !this.levelFinished && this.lives > 0) {
+			endVulnerable();
+			BulletPool.recycle(this.bullets);
+			this.bullets.clear();
+			SoundManager.getInstance().stopBgm();
+			this.levelFinished = true;
+			this.isRunning = false;
+			this.logger.info("Developer: skipped level " + this.level);
+			return;
+		}
 		// Item System (Team CS): item bonuses on top of the base fire rate,
 		// bullet speed and movement speed (stacks and the boost item).
 		this.ship.setItemBonuses(
@@ -654,7 +684,25 @@ public class GameScreen extends Screen {
 		}
 
 		if (this.paused) {
+			if (this.superweaponSequence != null) this.superweaponSequence.requireConfirmationRelease();
 			updatePauseMenu();
+			draw();
+			return;
+		}
+
+		if (this.superweaponSequence != null) {
+			updateSuperweapon();
+			return;
+		}
+		// Developer F8 kills the actual Commander, never skips the transformation.
+		if (DEVELOPER && isStoryFinalBoss() && !this.levelFinished
+				&& this.lives > 0 && inputManager.isKeyDown(KeyEvent.VK_F8)
+				&& !this.midBoss.isDestroyed()) {
+			this.midBoss.destroy();
+			this.logger.info("Developer: AI Commander defeated for transition test.");
+		}
+		if (isStoryFinalBoss() && this.midBoss.isDestroyed() && !this.levelFinished && this.lives > 0) {
+			beginSuperweapon();
 			draw();
 			return;
 		}
@@ -798,8 +846,17 @@ public class GameScreen extends Screen {
 			return;
 		}
 
+		if (isStoryFinalBoss() && this.midBoss.isDestroyed() && !this.levelFinished && this.lives > 0) {
+			beginSuperweapon();
+			return;
+		}
 		boolean isCleared = this.midBoss != null
 				? this.midBoss.isDestroyed() : this.enemyShipFormation.isEmpty();
+		finishLevelIfReady(isCleared);
+	}
+
+	/** The same original reward/achievement/exit flow for both kinds of encounter. */
+	private void finishLevelIfReady(boolean isCleared) {
 		if ((isCleared || this.lives == 0)
 				&& !this.levelFinished) {
 			// Lives held at 1 by a Stinger come back when the level is won.
@@ -866,6 +923,185 @@ public class GameScreen extends Screen {
 				&& this.achievementPopupQueue.isEmpty())
 			this.isRunning = false;
 
+	}
+
+	/** Gate specifically on the real Story final boss, not challenge Level 40. */
+	private boolean isStoryFinalBoss() {
+		return this.level == 40 && this.midBoss instanceof AICommander
+				&& !EndlessMode.isEnabled() && !DailyChallenge.isRunning();
+	}
+
+	private void beginSuperweapon() {
+		// The Level 40 soundtrack belongs to AI Commander, not the next fight.
+		StoryMusic.stop();
+		SoundManager.getInstance().stopBgm();
+		endVulnerable();
+		AICommander commander = (AICommander) this.midBoss;
+		// The Commander is defeated, but Level 40 is not cleared yet.
+		BulletPool.recycle(this.bullets);
+		this.bullets.clear();
+		this.enemyShipSpecial = null;
+		this.superweaponSequence = new SuperweaponSequence(this.width, this.height,
+				INVINCIBLE, System.nanoTime(), this.lives, this.ship.getPositionX(),
+				commander.getPositionX(), commander.getPositionY());
+		this.superweaponSequence.getFight().setHitBlocker(() ->
+				this.capstones.dashInvincible(System.currentTimeMillis())
+						|| this.armor.tryBlockHit(System.currentTimeMillis())
+						|| this.items.tryBlockHit());
+		this.developerF8Held = inputManager.isKeyDown(KeyEvent.VK_F8);
+		this.developerF9Held = inputManager.isKeyDown(KeyEvent.VK_F9);
+		this.logger.info("AI Commander defeated: Superweapon assembly begins.");
+	}
+
+	/** One final-encounter frame. The current ship, inventory and run are retained. */
+	private void updateSuperweapon() {
+		SuperweaponFight fight = this.superweaponSequence.getFight();
+		// Pause/quit is processed before this method by the normal pause menu.
+		if (this.lives <= 0) {
+			this.superweaponSequence = null;
+			startGameOverSequence();
+			draw();
+			return;
+		}
+		// Freeze the wreck and combat until a fresh confirmation. The normal pause menu still works.
+		if (!this.superweaponSequence.isFightActive() && !fight.isWon()) {
+			boolean confirm = inputManager.isKeyDown(KeyEvent.VK_SPACE)
+					|| inputManager.isKeyDown(KeyEvent.VK_ENTER) || inputManager.isLeftMousePressed();
+			boolean wasWaiting = this.superweaponSequence.isWaitingForConfirmation();
+			this.superweaponSequence.tick(0, false, confirm);
+			if (wasWaiting && this.superweaponSequence.getPhase() == SuperweaponSequence.Phase.ASSEMBLY) {
+				// Start at 0:51 on confirmation, not after the animation finishes.
+				StoryMusic.playForSuperweapon();
+			}
+			this.developerF8Held = inputManager.isKeyDown(KeyEvent.VK_F8);
+			this.developerF9Held = inputManager.isKeyDown(KeyEvent.VK_F9);
+			draw();
+			return;
+		}
+		boolean left = inputManager.isKeyDown(KeyEvent.VK_LEFT) || inputManager.isKeyDown(KeyEvent.VK_A);
+		boolean right = inputManager.isKeyDown(KeyEvent.VK_RIGHT) || inputManager.isKeyDown(KeyEvent.VK_D);
+		boolean f8 = inputManager.isKeyDown(KeyEvent.VK_F8), f9 = inputManager.isKeyDown(KeyEvent.VK_F9);
+		if (DEVELOPER && this.superweaponSequence.isFightActive()) {
+			if (f8 && !this.developerF8Held) fight.skipShield();
+			if (f9 && !this.developerF9Held) fight.defeatForDeveloper();
+		}
+		this.developerF8Held = f8; this.developerF9Held = f9;
+		int previousLives = fight.getRealLives();
+		int previousHits = fight.getAcceptedHits();
+		int previousDrones = fight.getDefeatedDrones();
+		if (this.superweaponSequence.isFightActive() && !fight.isWon() && !fight.isLost()) {
+			// Real ship model (including selected skin/shape, movement and firing bonuses).
+			if (!fight.isFrozen() && !fight.isRecovering() && !this.ship.isFrozen()) {
+				int beforeDash = this.ship.getPositionX();
+				blinkDash(left, right);
+				if (this.ship.getPositionX() != beforeDash) fight.setPlayerX(this.ship.getPositionX());
+				useItemSlots();
+				if (inputManager.isKeyDown(KeyEvent.VK_SPACE)) {
+					// Use the native ship's gun/cooldown and convert newly fired bullets.
+					if (this.ship.shoot(this.bullets)) {
+						this.bulletsShot += this.bullets.size();
+						this.skillShots.onShot(this.ship.getLastShot(), left || right);
+						this.capstones.onShot(this.ship.getLastShot(), System.currentTimeMillis());
+						addMiddleBullet();
+						for (Bullet b : this.bullets)
+							fight.addPlayerProjectile(b.getPositionX() + b.getWidth() / 2.0,
+									b.getPositionY() + b.getHeight() / 2.0,
+									b.getSpeedX(), b.getSpeed(), b.getWidth(), b.getHeight());
+						BulletPool.recycle(this.bullets);
+						this.bullets.clear();
+					}
+				}
+			} else {
+				this.leftWasDown = left; this.rightWasDown = right;
+			}
+			fight.setMovementSpeed(this.ship.isFrozen() ? 0 : this.ship.getSpeed());
+			fight.setEnemiesFrozen(this.items.enemiesFrozen());
+			this.items.update(this.ship, !fight.isRecovering());
+			handleItemEvents();
+		}
+		this.superweaponSequence.tick((right ? 1 : 0) - (left ? 1 : 0), false);
+		this.lives = fight.getRealLives();
+		this.ship.setPositionX(fight.getPlayerX());
+		this.ship.setPositionY(fight.getPlayerY());
+		this.ship.setSkinColor(fight.isFrozen() ? new Color(74,185,232)
+				: fight.isSlowed() ? new Color(255,172,65) : this.skin.colorAt(System.currentTimeMillis()));
+		this.ship.update(this.lives > 0);
+		if (this.lives < previousLives) {
+			this.tookDamage = true;
+			this.armor.onLifeLost(this.lives, System.currentTimeMillis());
+			PlayerSounds.playHit(this.lives);
+			GameEvents.emit(GameEvents.Type.PLAYER_HIT, this.lives);
+		}
+		int accepted = fight.getAcceptedHits() - previousHits;
+		if (accepted > 0) {
+			this.score += this.items.scoreFor(accepted * 100);
+			SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
+		}
+		int drones = fight.getDefeatedDrones() - previousDrones;
+		this.shipsDestroyed += drones;
+		if (drones > 0) this.score += this.items.scoreFor(drones * 100);
+		updateCoins();
+		updateAchievementPopup();
+		if (fight.isLost()) {
+			this.ship.destroy();
+			this.superweaponSequence = null;
+			startGameOverSequence();
+			draw();
+			return;
+		}
+		if (fight.isWon() && !this.superweaponRewarded) {
+			StoryMusic.stop();
+			this.superweaponRewarded = true;
+			this.shipsDestroyed++;
+			this.score += this.items.scoreFor(5000);
+			showUnlockedAchievement(Core.getAchievementManager().recordBossDefeated());
+			showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
+		}
+		// No victory rewards or ending panels until the final debris animation ends.
+		if (this.superweaponSequence.isFinished()) finishLevelIfReady(true);
+		draw();
+	}
+
+	private void drawSuperweaponScene() {
+		drawManager.initDrawing(this);
+		if (this.storyBackground != null) {
+			drawManager.drawBackground(this, this.storyBackground);
+			this.backgroundEffects.draw(drawManager, this);
+		}
+		SuperweaponFight fight = this.superweaponSequence.getFight();
+		java.awt.Graphics2D g = drawManager.getWorldGraphics();
+		java.awt.Font font = drawManager.getPixelFont(12f, false);
+		if (!this.paused) {
+			this.superweaponSequence.drawWorld(g);
+			if (!fight.isLost() && (!fight.isRecovering() || (fight.getFrame()/6)%2 == 0))
+				drawManager.drawEntity(this.ship, this.ship.getPositionX(), this.ship.getPositionY());
+			drawManager.drawItemShield(this.ship, this.items);
+			for (Coin coin : this.coins) drawManager.drawCoin(coin, coin.getPositionX(), coin.getPositionY());
+			drawManager.drawItemDrops(this.items);
+			fight.drawStoryStatus(g, font);
+		}
+		// Same score, lives, currency, level and item HUD as the first encounter.
+		drawManager.drawScore(this, this.score);
+		drawManager.drawLives(this, fight.getLives());
+		drawManager.drawLevel(this, this.level);
+		drawManager.drawCoinBalance(this, CurrencyManager.getInstance().getCoins(), 36);
+		drawManager.drawDiamonds(this, engine.DiamondManager.getInstance().getDiamonds());
+		drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT-1);
+		drawManager.drawItemHud(this, this.items);
+		if (this.superweaponSequence.isFightActive() && !fight.isWon()) fight.drawBossBar(g, font);
+		else if (!this.paused) drawManager.drawCenteredRegularString(this,
+				this.superweaponSequence.getCinematicLabel(), 74,
+				this.superweaponSequence.isWaitingForConfirmation() ? Color.WHITE : Color.RED);
+		if (this.paused) {
+			String[] options = {PauseOption.RESUME.getLabel(), PauseOption.RESTART.getLabel(), PauseOption.QUIT.getLabel()};
+			drawManager.drawPauseMenu(this, options, this.pauseSelection.ordinal());
+			drawManager.drawKeyHints(this, "w+s / arrows to move, space to select, P to resume");
+		}
+		if (this.unlockedAchievement != null)
+			drawManager.drawAchievementUnlocked(this, this.unlockedAchievement,
+					System.currentTimeMillis()-this.achievementPopupStartedAt,
+					ACHIEVEMENT_POPUP_INTERVAL, ACHIEVEMENT_POPUP_SLIDE_IN, ACHIEVEMENT_POPUP_SLIDE_OUT);
+		drawManager.completeDrawing(this);
 	}
 
 	/**
@@ -1106,6 +1342,9 @@ public class GameScreen extends Screen {
 	 * level began, and every on-screen element is rebuilt from scratch.
 	 */
 	private void restartLevel() {
+		// Restart Level 40 from the Commander cue; the Superweapon cue will
+		// start at 0:51 again only after the next confirmation.
+		if (isStoryFinalBoss()) StoryMusic.stop();
 		this.score = this.initialScore;
 		this.lives = this.initialLives;
 		this.vulnerableActive = false; // GOG-86
@@ -1124,6 +1363,10 @@ public class GameScreen extends Screen {
 	 * Draws the elements associated with the screen.
 	 */
 	private void draw() {
+		if (this.superweaponSequence != null) {
+			drawSuperweaponScene();
+			return;
+		}
 		drawManager.initDrawing(this);
 		if (this.storyBackground != null) {
 			drawManager.drawBackground(this, this.storyBackground);
