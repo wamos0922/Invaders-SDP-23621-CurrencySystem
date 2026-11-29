@@ -37,6 +37,10 @@ public final class SkillTreeProgress {
 	/** Shared instance. */
 	private static SkillTreeProgress instance;
 
+	public static synchronized void clearProfileCache() {
+		instance = null;
+	}
+
 	/** Owned Armor nodes (shared). */
 	private int armor;
 	/** Owned Salvage nodes (shared). */

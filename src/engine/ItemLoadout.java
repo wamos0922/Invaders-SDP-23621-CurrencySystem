@@ -63,6 +63,10 @@ public final class ItemLoadout {
 	/** Shared instance. */
 	private static ItemLoadout instance;
 
+	static synchronized void clearProfileCache() {
+		instance = null;
+	}
+
 	/** Item id in each slot of each mode; null = empty. */
 	private final Map<Mode, String[]> slots =
 			new EnumMap<Mode, String[]>(Mode.class);

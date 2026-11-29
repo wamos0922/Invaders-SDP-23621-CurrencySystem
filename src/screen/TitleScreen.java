@@ -1,6 +1,9 @@
 package screen;
 
+import java.awt.Color;
 import java.awt.event.KeyEvent;
+
+import engine.ProfileSession;
 
 import engine.Cooldown;
 import engine.Core;
@@ -18,6 +21,15 @@ import story.StoryMusic;
  *
  */
 public class TitleScreen extends Screen {
+
+	public static final int PROFILE_BACK_CODE = 112;
+	private static final int BACK_X = 8, BACK_Y = 33, BACK_W = 62, BACK_H = 19;
+	private boolean backWasDown, leftWasDown;
+
+	static boolean profileBackAt(int x, int y) {
+		return x >= BACK_X && x < BACK_X + BACK_W
+				&& y >= BACK_Y && y < BACK_Y + BACK_H;
+	}
 
 	/** Milliseconds between changes in user selection. */
 	private static final int SELECTION_TIME = 200;
@@ -88,6 +100,8 @@ public class TitleScreen extends Screen {
 				(this.inputManager.isKeyDown(KeyEvent.VK_SPACE)
 						|| this.inputManager.isKeyDown(KeyEvent.VK_ENTER));
 		this.refillWasDown = this.inputManager.isKeyDown(KeyEvent.VK_R);
+		this.backWasDown = this.inputManager.isKeyDown(KeyEvent.VK_B);
+		this.leftWasDown = this.inputManager.isLeftMousePressed();
 		if (starfield == null)
 			starfield = new Starfield(width, height);
 
@@ -128,6 +142,12 @@ public class TitleScreen extends Screen {
 		final boolean refillDown = this.inputManager.isKeyDown(KeyEvent.VK_R);
 		final boolean refillPressed = refillDown && !this.refillWasDown;
 		this.refillWasDown = refillDown;
+		boolean backDown = inputManager.isKeyDown(KeyEvent.VK_B);
+		boolean backPressed = backDown && !backWasDown;
+		backWasDown = backDown;
+		boolean leftDown = inputManager.isLeftMousePressed();
+		boolean leftPressed = leftDown && !leftWasDown;
+		leftWasDown = leftDown;
 
 		starfield.update();
 		draw();
@@ -146,6 +166,17 @@ public class TitleScreen extends Screen {
 			} else {
 				openExitConfirm();
 			}
+			return;
+		}
+
+		// Back is separate from the menu rows and cannot fire through a dialog.
+		if (ProfileSession.getActive() != null && !showingStaminaInfo
+				&& !showingStaminaRefillConfirm && !showingExitConfirm
+				&& (backPressed || (leftPressed && !ignoreMouseUntilRelease
+						&& profileBackAt(inputManager.getMouseX(), inputManager.getMouseY())))) {
+			lastSelected = MenuItem.first();
+			this.returnCode = PROFILE_BACK_CODE;
+			this.isRunning = false;
 			return;
 		}
 
@@ -421,7 +452,9 @@ public class TitleScreen extends Screen {
 		if (System.currentTimeMillis() < this.staminaNoticeUntil)
 			return this.staminaNotice;
 
-		return "click energy info | R refill | arrows move | space select";
+		return ProfileSession.getActive() == null
+				? "click energy info | R refill | arrows move | space select"
+				: "B back | R refill | arrows move | space select";
 	}
 
 	/**
@@ -440,9 +473,8 @@ public class TitleScreen extends Screen {
 			return;
 		}
 
-		// Give immediate feedback before Core's backend safety check.
-		if ((this.selected == MenuItem.MAIN_STORY
-				|| this.selected == MenuItem.ENDLESS)
+		// Story opens its submenu even without stamina; Core checks before play.
+		if (this.selected == MenuItem.ENDLESS
 				&& !StaminaManager.getInstance().canStartRun()) {
 			this.showingStaminaInfo = true;
 			this.ignoreMouseUntilRelease = this.inputManager.isMousePressed();
@@ -474,6 +506,14 @@ public class TitleScreen extends Screen {
 		drawManager.drawStaminaPanel(this, stamina.getStamina(),
 				stamina.getMaxStamina(), DiamondManager.getInstance().getDiamonds());
 		drawManager.drawMenu(this, this.selected);
+		if (ProfileSession.getActive() != null) {
+			Color color = profileBackAt(inputManager.getMouseX(), inputManager.getMouseY())
+					? Color.GREEN : Color.WHITE;
+			drawManager.fillBox(BACK_X, BACK_Y, BACK_W, BACK_H, Color.BLACK);
+			drawManager.drawBox(BACK_X, BACK_Y, BACK_W - 1, BACK_H - 1, color);
+			drawManager.drawRegularStringFitted("< BACK", BACK_X + 4, BACK_Y + 14,
+					color, BACK_W - 8);
+		}
 		drawManager.drawKeyHints(this, keyHints());
 
 		// Drawn last so dialogs sit above the title menu.

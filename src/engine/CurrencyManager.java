@@ -22,6 +22,10 @@ public final class CurrencyManager {
 	/** Singleton instance. */
 	private static CurrencyManager instance;
 
+	static synchronized void clearProfileCache() {
+		instance = null;
+	}
+
 	/** Current coin balance, persisted to disk. Never negative. */
 	private int coins;
 

@@ -108,6 +108,10 @@ public final class PurchaseManager {
 	/** Singleton instance. */
 	private static PurchaseManager instance;
 
+	static synchronized void clearProfileCache() {
+		instance = null;
+	}
+
 	/** Shop id mapped to how many the player has (upgrade level). */
 	private final Map<String, Integer> owned;
 	/**
@@ -884,6 +888,9 @@ public final class PurchaseManager {
 	 *             In case the application directory cannot be decoded.
 	 */
 	private File getOwnedFile() throws IOException {
+		String saveDirectory = System.getProperty("game.saveDirectory");
+		if (saveDirectory != null && !saveDirectory.trim().isEmpty())
+			return new File(saveDirectory, OWNED_FILE);
 		String path = PurchaseManager.class.getProtectionDomain()
 				.getCodeSource().getLocation().getPath();
 		path = URLDecoder.decode(path, "UTF-8");

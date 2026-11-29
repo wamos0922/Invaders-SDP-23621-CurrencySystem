@@ -21,6 +21,10 @@ public final class StaminaManager {
 
     private static StaminaManager instance;
 
+    static synchronized void clearProfileCache() {
+        instance = null;
+    }
+
     private int stamina;
     /** Start of the current regeneration interval, in epoch milliseconds. */
     private long lastUpdateTime;

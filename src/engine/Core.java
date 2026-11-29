@@ -105,6 +105,7 @@ public final class Core {
 			return;
 		}
 
+		SoundManager.getInstance().loadProfileVolumes();
 		StoryMode.setPlayerName(selectedProfile.name);
 
 		int startLevel = Integer.getInteger("game.startLevel", 1);
@@ -133,6 +134,94 @@ public final class Core {
 
 					returnCode = frame.setScreen(currentScreen);
 					break;
+
+				case TitleScreen.PROFILE_BACK_CODE: {
+					StoryMusic.stop();
+					SoundManager.getInstance().stopBgm();
+					ProfileSession.leaveForSelection();
+					getInputManager().releaseAll();
+					selectedProfile = chooseOrCreateProfile();
+					if (selectedProfile == null) {
+						returnCode = 0;
+						break;
+					}
+					try {
+						ProfileSession.activate(selectedProfile);
+					} catch (IOException ex) {
+						showSaveError("Could not activate player profile", ex);
+						returnCode = TitleScreen.PROFILE_BACK_CODE;
+						break;
+					}
+					SoundManager.getInstance().setMuted(false);
+					SoundManager.getInstance().loadProfileVolumes();
+					StoryMode.setPlayerName(selectedProfile.name);
+					startLevel = 1;
+					returnCode = 1;
+					break;
+				}
+
+				case StoryOptionsPanel.CODE: {
+					StorySaveManager.Slot slot = ProfileSession.getActive();
+					StoryOptionsPanel.Choice choice = StoryOptionsPanel.showIn(frame, slot);
+					if (choice == StoryOptionsPanel.Choice.BACK || slot == null) {
+						returnCode = 1;
+						break;
+					}
+					// Do not reset a checkpoint when there is insufficient stamina to play.
+					if (!StaminaManager.getInstance().canStartRun()) {
+						currentScreen = new TitleScreen(width, height, FPS, true);
+						returnCode = frame.setScreen(currentScreen);
+						break;
+					}
+					if (choice.replayLevel > 0) {
+						// Validate again in Core, not just in the UI.
+						if (StorySaveManager.canReplay(slot, choice.replayLevel)) {
+							if (!StaminaManager.getInstance().tryConsumeForRun()) {
+								currentScreen = new TitleScreen(width, height, FPS, true);
+								returnCode = frame.setScreen(currentScreen);
+								break;
+							}
+							EndlessMode.setEnabled(false);
+							ItemSystem.setRunEquipment(ItemLoadout.getInstance()
+									.getEquipped(ItemLoadout.Mode.STORY));
+							StoryMode.setPlayerName(slot.name);
+							GameState replay = new GameState(choice.replayLevel, 0, MAX_LIVES, 0, 0, 0);
+							currentScreen = new GameScreen(replay, StoryMode.getSettings(choice.replayLevel),
+									false, width, height, FPS);
+							try {
+								frame.setScreen(currentScreen);
+								// A single-level replay: no checkpoint, ending panels, first-clear
+								// reward or diamond settlement. Normal in-level coins still apply.
+								GameState result = ((GameScreen) currentScreen).getGameState();
+								if (result.getLivesRemaining() > 0 && result.getLevelsCompletedRun() > 0)
+									JOptionPane.showMessageDialog(frame, "Level " + choice.replayLevel
+											+ " cleared! Your story checkpoint is unchanged.");
+							} finally {
+								StoryMusic.stop();
+								SoundManager.getInstance().stopBgm();
+							}
+						}
+						returnCode = StoryOptionsPanel.CODE;
+						break;
+					}
+					if (choice == StoryOptionsPanel.Choice.NEW_GAME) {
+						try {
+							// Reset only Story progression, retaining profile identity and any
+							// unbanked legacy diamonds. The wallet and reward ledger are separate.
+							GameState fresh = new GameState(1, 0, MAX_LIVES, 0, 0,
+									slot.diamonds, 0, 0);
+							ProfileSession.updateCheckpoint(StorySaveManager.checkpoint(slot, fresh, false));
+						} catch (IOException ex) {
+							showSaveError("Could not start a new Story game", ex);
+							returnCode = 1;
+							break;
+						}
+					}
+					// An explicit menu selection uses the active checkpoint, not a launch override.
+					startLevel = 1;
+					returnCode = 2;
+					break;
+				}
 
 				case 2:
 				case 8:
@@ -562,6 +651,15 @@ public final class Core {
 
 		shutdownAndClose();
 		System.exit(0);
+	}
+
+	/** Discard only in-memory player data; persisted progress remains intact. */
+	static void clearProfileCache() {
+		achievementManager = null;
+		currentShipType = Ship.ShipType.STANDARD;
+		currentScreen = null;
+		EndlessMode.setEnabled(false);
+		DailyChallenge.setRunning(false);
 	}
 
 	private static void shutdownAndClose() {

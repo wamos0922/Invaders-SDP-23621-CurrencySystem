@@ -51,6 +51,11 @@ public final class ShardSpace {
 	/** Shared instance. */
 	private static ShardSpace instance;
 
+	static synchronized void clearProfileCache() {
+		instance = null;
+		active = null;
+	}
+
 	/** One Shard Space mode per rarity, easiest first. */
 	public enum Mode {
 		/** Act 1 waves, 10-14 Common. */

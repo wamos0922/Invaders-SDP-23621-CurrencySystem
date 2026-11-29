@@ -149,6 +149,15 @@ public final class ItemSystem {
     }
     private static Set<String> ownedEquipment;
     private static String equippedId;
+    /** Drop the old account's ownership and run objects, without writing any save. */
+    public static void clearProfileCache() {
+        current = null;
+        ownedEquipment = null;
+        equippedId = null;
+        runEquipment = null;
+        setRunBonuses(0, 0, 0);
+    }
+
     /** Item catalog for the equipment calls outside a run. Loaded on first use, refreshed when a run starts. */
     private static ItemDefinitions catalog;
 
@@ -274,8 +283,11 @@ public final class ItemSystem {
         }
     }
 
-    /** Next to the game files, like the coin balance and player profile. */
+    /** Active profile's equipment; legacy location only without a profile. */
     private static File equipmentFile() throws IOException {
+        String saveDirectory = System.getProperty("game.saveDirectory");
+        if (saveDirectory != null && !saveDirectory.trim().isEmpty())
+            return new File(saveDirectory, EQUIPMENT_FILE);
         String path = ItemSystem.class.getProtectionDomain().getCodeSource().getLocation().getPath();
         return new File(new File(URLDecoder.decode(path, "UTF-8")).getParent(), EQUIPMENT_FILE);
     }

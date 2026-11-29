@@ -33,6 +33,10 @@ public final class ChallengeRewards {
 	/** Shared instance. */
 	private static ChallengeRewards instance;
 
+	static synchronized void clearProfileCache() {
+		instance = null;
+	}
+
 	/** Where the claims are saved. */
 	private final File file;
 	/** Last day whose daily reward was paid, or null. */
