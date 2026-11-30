@@ -54,17 +54,27 @@ public final class EndlessRunSummary {
 
 	/**
 	 * Banks every pending diamond of a finished endless run, even if the
-	 * player died.
+	 * player died. If the wallet could not be saved, the diamonds stay
+	 * pending instead of disappearing.
 	 *
 	 * @param state
 	 *            State at the end of the run.
-	 * @return The same state with no pending diamonds.
+	 * @return The state with no pending diamonds if they were banked,
+	 *         otherwise {@code state} unchanged.
 	 */
 	public static GameState bankPending(final GameState state) {
 		int pending = state.getPendingDiamonds();
 		if (pending <= 0)
 			return state;
-		DiamondManager.getInstance().addDiamonds(pending);
+		DiamondManager wallet = DiamondManager.getInstance();
+		int before = wallet.getDiamonds();
+		wallet.addDiamonds(pending);
+		// addDiamonds only changes the balance when the save worked.
+		if (wallet.getDiamonds() == before) {
+			LOGGER.warning("Endless run ended: could not save " + pending
+					+ " diamonds, kept them pending.");
+			return state;
+		}
 		LOGGER.info("Endless run ended, banked " + pending + " diamonds.");
 		return new GameState(state.getLevel(), state.getScore(),
 				state.getLivesRemaining(), state.getBulletsShot(),
