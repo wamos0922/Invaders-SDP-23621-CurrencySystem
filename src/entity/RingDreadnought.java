@@ -62,6 +62,22 @@ public class RingDreadnought extends Entity implements Boss {
 	public static final int SHOTGUN_PELLETS = 5;
 	/** Time between shotguns, phase 2. */
 	public static final int SHOTGUN_MILLIS = 4000;
+	/** Endless health in the first cycle (GOG-125). */
+	public static final int ENDLESS_HP = 12;
+	/** Endless time between wing fans, phase 2. */
+	public static final int ENDLESS_FAN_PHASE_2_MILLIS = 1600;
+	/** Endless time between shotgun swoops. */
+	public static final int ENDLESS_SHOTGUN_MILLIS = 6000;
+	/**
+	 * Endless: left wing fan, 2 bullets instead of 3, both drifting
+	 * outwards (none straight down), so the escape routes are wider. The
+	 * right wing mirrors it.
+	 */
+	private static final int[] ENDLESS_FAN_SPEEDS_X = {-2, -1};
+	/** Endless: burst of 3 instead of 4, wider apart. */
+	private static final int[] ENDLESS_BURST_SPEEDS_X = {-2, 0, 2};
+	/** Endless: shotgun of 3 pellets instead of 5. */
+	private static final int[] ENDLESS_SHOTGUN_SPEEDS_X = {-2, 0, 2};
 	/** How long it flashes before it swoops. */
 	public static final int SHOTGUN_WARNING_MILLIS = 600;
 	/** Time to swoop down. */
@@ -120,6 +136,20 @@ public class RingDreadnought extends Entity implements Boss {
 
 	/** Remaining health. */
 	private int hp = MAX_HP;
+	/** Most health; less in endless (GOG-125). */
+	private int maxHp = MAX_HP;
+	/** Phase 2 starts at or below this health. */
+	private int phase2Hp = PHASE_2_HP;
+	/** Time between wing fans, phase 2. */
+	private int fanPhase2Millis = FAN_PHASE_2_MILLIS;
+	/** Time between shotgun swoops. */
+	private int shotgunMillis = SHOTGUN_MILLIS;
+	/** Sideways speeds of the left wing's fan. */
+	private int[] fanSpeedsX = FAN_SPEEDS_X;
+	/** Sideways speeds of the burst. */
+	private int[] burstSpeedsX = BURST_SPEEDS_X;
+	/** Sideways speeds of the shotgun pellets. */
+	private int[] shotgunSpeedsX = SHOTGUN_SPEEDS_X;
 	/** True once the level's start countdown has ended (startFight). */
 	private boolean started;
 	/** True once it has been destroyed. */
@@ -337,10 +367,10 @@ public class RingDreadnought extends Entity implements Boss {
 			if (now >= this.swoopStepEndsAt) {
 				this.positionY = backY;
 				this.swoop = Swoop.NONE;
-				this.nextShotgunAt = now + SHOTGUN_MILLIS;
+				this.nextShotgunAt = now + this.shotgunMillis;
 				// Volleys wait a moment after it is back up.
 				this.nextFanAt = Math.max(this.nextFanAt,
-						now + FAN_PHASE_2_MILLIS / 2);
+						now + this.fanPhase2Millis / 2);
 				this.nextBurstAt = Math.max(this.nextBurstAt,
 						now + BURST_OFFSET_MILLIS);
 			}
@@ -387,7 +417,7 @@ public class RingDreadnought extends Entity implements Boss {
 			return false;
 		boolean fired = false;
 		if (now >= this.nextFanAt) {
-			this.nextFanAt = now + (this.phase2 ? FAN_PHASE_2_MILLIS
+			this.nextFanAt = now + (this.phase2 ? this.fanPhase2Millis
 					: FAN_MILLIS);
 			fireFans(bullets);
 			fired = true;
@@ -406,11 +436,11 @@ public class RingDreadnought extends Entity implements Boss {
 	 */
 	private void fireFans(final Set<Bullet> bullets) {
 		int y = this.positionY + this.height / 2;
-		for (int i = 0; i < FAN_BULLETS; i++) {
+		for (int speedX : this.fanSpeedsX) {
 			bullets.add(bullet(this.positionX, y, FAN_SPEED_Y,
-					FAN_SPEEDS_X[i], Integer.MAX_VALUE));
+					speedX, Integer.MAX_VALUE));
 			bullets.add(bullet(this.positionX + this.width, y, FAN_SPEED_Y,
-					-FAN_SPEEDS_X[i], Integer.MAX_VALUE));
+					-speedX, Integer.MAX_VALUE));
 		}
 	}
 
@@ -418,7 +448,7 @@ public class RingDreadnought extends Entity implements Boss {
 	private void fireBurst(final Set<Bullet> bullets) {
 		int x = this.positionX + this.width / 2;
 		int y = this.positionY + this.height;
-		for (int speed : BURST_SPEEDS_X)
+		for (int speed : this.burstSpeedsX)
 			bullets.add(bullet(x, y, BURST_SPEED_Y, speed, Integer.MAX_VALUE));
 	}
 
@@ -426,7 +456,7 @@ public class RingDreadnought extends Entity implements Boss {
 	private void fireShotgun(final Set<Bullet> bullets) {
 		int x = this.positionX + this.width / 2;
 		int y = this.positionY + this.height;
-		for (int speed : SHOTGUN_SPEEDS_X)
+		for (int speed : this.shotgunSpeedsX)
 			bullets.add(bullet(x, y, SHOTGUN_SPEED_Y, speed,
 					y + SHOTGUN_RANGE));
 	}
@@ -456,7 +486,7 @@ public class RingDreadnought extends Entity implements Boss {
 		if (this.hp <= 0) {
 			destroy();
 			points += POINTS_DESTROYED;
-		} else if (!this.phase2 && this.hp <= PHASE_2_HP) {
+		} else if (!this.phase2 && this.hp <= this.phase2Hp) {
 			long now = System.currentTimeMillis();
 			this.phase2 = true;
 			this.flashEndsAt = now + FLASH_MILLIS;
@@ -528,7 +558,27 @@ public class RingDreadnought extends Entity implements Boss {
 
 	@Override
 	public final int getMaxHp() {
-		return MAX_HP;
+		return this.maxHp;
+	}
+
+	/**
+	 * Endless nerf (GOG-125): 12 HP (+2 a cycle, up to 20), phase 2 fans
+	 * every 1.6 s, a swoop every 6 s, and fewer bullets per volley (fans of
+	 * 2, bursts and shotguns of 3) so the escape routes are wider. Call
+	 * before the fight starts.
+	 *
+	 * @param cycle
+	 *            Pass through the endless boss deck, starting at 1.
+	 */
+	public final void makeEndless(final int cycle) {
+		this.maxHp = engine.EndlessBosses.hp(ENDLESS_HP, MAX_HP, cycle);
+		this.phase2Hp = this.maxHp / 2;
+		this.hp = this.maxHp;
+		this.fanPhase2Millis = ENDLESS_FAN_PHASE_2_MILLIS;
+		this.shotgunMillis = ENDLESS_SHOTGUN_MILLIS;
+		this.fanSpeedsX = ENDLESS_FAN_SPEEDS_X;
+		this.burstSpeedsX = ENDLESS_BURST_SPEEDS_X;
+		this.shotgunSpeedsX = ENDLESS_SHOTGUN_SPEEDS_X;
 	}
 
 	@Override
