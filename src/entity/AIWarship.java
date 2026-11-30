@@ -41,6 +41,12 @@ public class AIWarship extends Entity implements Boss {
 	public static final int DRONE_HP = 2;
 	/** Each living drone heals the boss this often. */
 	public static final int HEAL_MILLIS = 3000;
+	/** Endless health in the first cycle (GOG-125). */
+	public static final int ENDLESS_HP = 9;
+	/** Endless Repair Drones. */
+	public static final int ENDLESS_DRONE_COUNT = 2;
+	/** Endless time between two heals of one drone. */
+	public static final int ENDLESS_HEAL_MILLIS = 5000;
 	/** Health one drone restores per heal. */
 	public static final int HEAL_AMOUNT = 1;
 	/** Shown while it flies in. */
@@ -106,6 +112,14 @@ public class AIWarship extends Entity implements Boss {
 	/** The explosion sprite is drawn this many screen pixels per pixel. */
 	private static final int EXPLOSION_PIXEL = 4;
 
+	/** Most health; less in endless (GOG-125). */
+	private int maxHp = MAX_HP;
+	/** Phase 2 starts at or below this health. */
+	private int phase2Hp = PHASE_2_HP;
+	/** Repair Drones called in phase 2. */
+	private int droneCount = DRONE_COUNT;
+	/** Time between two heals of one drone. */
+	private int healMillis = HEAL_MILLIS;
 	/** Remaining health. */
 	private int hp = MAX_HP;
 	/** True once the level's start countdown has ended (startFight). */
@@ -160,10 +174,11 @@ public class AIWarship extends Entity implements Boss {
 		/** Exact position; the ship's position is this rounded. */
 		private double y;
 
-		Drone(final EnemyShip ship, final int slot, final long now) {
+		Drone(final EnemyShip ship, final int slot, final long now,
+				final int healMillis) {
 			this.ship = ship;
 			this.slot = slot;
-			this.nextHealAt = now + HEAL_MILLIS;
+			this.nextHealAt = now + healMillis;
 			this.swayStart = now;
 		}
 	}
@@ -258,9 +273,9 @@ public class AIWarship extends Entity implements Boss {
 				continue;
 			drone.ship.update();
 			if (now >= drone.nextHealAt) {
-				drone.nextHealAt = now + HEAL_MILLIS;
-				if (this.hp < MAX_HP) {
-					this.hp = Math.min(MAX_HP, this.hp + HEAL_AMOUNT);
+				drone.nextHealAt = now + this.healMillis;
+				if (this.hp < this.maxHp) {
+					this.hp = Math.min(this.maxHp, this.hp + HEAL_AMOUNT);
 					this.healFlashEndsAt = now + HEAL_FLASH_MILLIS;
 				}
 			}
@@ -337,16 +352,16 @@ public class AIWarship extends Entity implements Boss {
 	/** @return Left edge of a drone spot, centred as a row under it. */
 	private double droneSpotX(final int slot) {
 		double centerX = this.exactX + this.width / 2.0;
-		return centerX + (2 * slot - (DRONE_COUNT - 1)) * DRONE_SPACING_X
+		return centerX + (2 * slot - (this.droneCount - 1)) * DRONE_SPACING_X
 				/ 2.0 - 12;
 	}
 
 	/** Calls the Repair Drones, just above the screen over their spots. */
 	private void callDrones(final long now) {
-		for (int slot = 0; slot < DRONE_COUNT; slot++) {
+		for (int slot = 0; slot < this.droneCount; slot++) {
 			EnemyShip ship = new EnemyShip(0, 0, EnemyType.REPAIR_DRONE,
 					DRONE_HP);
-			Drone drone = new Drone(ship, slot, now);
+			Drone drone = new Drone(ship, slot, now, this.healMillis);
 			drone.x = droneSpotX(slot);
 			drone.y = -ship.getHeight();
 			ship.setPositionX((int) Math.round(drone.x));
@@ -428,7 +443,7 @@ public class AIWarship extends Entity implements Boss {
 		if (this.hp <= 0) {
 			destroy();
 			points += POINTS_DESTROYED;
-		} else if (!this.phase2 && this.hp <= PHASE_2_HP) {
+		} else if (!this.phase2 && this.hp <= this.phase2Hp) {
 			long now = System.currentTimeMillis();
 			this.phase2 = true;
 			this.flashEndsAt = now + FLASH_MILLIS;
@@ -527,7 +542,22 @@ public class AIWarship extends Entity implements Boss {
 
 	@Override
 	public final int getMaxHp() {
-		return MAX_HP;
+		return this.maxHp;
+	}
+
+	/**
+	 * Endless nerf (GOG-125): 9 HP (+2 a cycle, up to 15), 2 drones that
+	 * heal every 5 s. Call before the fight starts.
+	 *
+	 * @param cycle
+	 *            Pass through the endless boss deck, starting at 1.
+	 */
+	public final void makeEndless(final int cycle) {
+		this.maxHp = engine.EndlessBosses.hp(ENDLESS_HP, MAX_HP, cycle);
+		this.phase2Hp = this.maxHp / 2;
+		this.hp = this.maxHp;
+		this.droneCount = ENDLESS_DRONE_COUNT;
+		this.healMillis = ENDLESS_HEAL_MILLIS;
 	}
 
 	@Override
