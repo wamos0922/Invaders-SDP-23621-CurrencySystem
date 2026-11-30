@@ -156,6 +156,7 @@ public class ChallengeMenuScreen extends Screen {
 	/** Draws the menu and today's challenge. */
 	private void draw() {
 		this.drawManager.initDrawing(this);
+		MenuBackground.drawStars(this.drawManager, this);
 		this.drawManager.drawScreenTitle(this, "Challenges");
 
 		// Starts higher than before, so the weekly reward fits (GOG-46).

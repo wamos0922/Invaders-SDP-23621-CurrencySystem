@@ -37,6 +37,8 @@ public class ChallengeResultScreen extends Screen {
 	private final int score;
 	/** Reward text, or null if the run failed. */
 	private final String reward;
+	/** Picture behind the results, or null for the starfield. */
+	private java.awt.image.BufferedImage background;
 	/** True once Space and Enter are released since the screen opened. */
 	private boolean keysReleased;
 
@@ -123,6 +125,17 @@ public class ChallengeResultScreen extends Screen {
 	}
 
 	/**
+	 * Sets the picture behind the results, e.g. the Shard Space mode's
+	 * background. Without one, the menu starfield is drawn.
+	 *
+	 * @param image
+	 *            Picture, or null for the starfield.
+	 */
+	public final void setBackground(final java.awt.image.BufferedImage image) {
+		this.background = image;
+	}
+
+	/**
 	 * Starts the action.
 	 *
 	 * @return Code of the challenges menu.
@@ -150,6 +163,7 @@ public class ChallengeResultScreen extends Screen {
 	/** Draws the results. */
 	private void draw() {
 		this.drawManager.initDrawing(this);
+		MenuBackground.drawImage(this.drawManager, this, this.background);
 		String mode = this.mode;
 		this.drawManager.drawScreenTitle(this,
 				mode + (this.cleared ? " cleared!" : " failed"));

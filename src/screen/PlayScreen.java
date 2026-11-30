@@ -268,6 +268,7 @@ public class PlayScreen extends Screen {
 	/** Draws the title and the four cards. */
 	private void draw() {
 		this.drawManager.initDrawing(this);
+		MenuBackground.drawStars(this.drawManager, this);
 		this.drawManager.drawScreenTitle(this, "Play");
 		this.drawManager.drawCenteredRegularString(this, "PICK A MODE", 88,
 				MUTED);
