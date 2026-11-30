@@ -55,6 +55,21 @@ public final class ShardSpaceBackgrounds {
 		return CACHE.get(mode);
 	}
 
+	/**
+	 * Background of a mode for its menu and results screen: the mode's own
+	 * image, or, like in game, the story background of its act when the
+	 * image is missing or can't be loaded.
+	 *
+	 * @param mode
+	 *            Shard Space mode.
+	 * @return The picture, or null only if the story one is missing too.
+	 */
+	public static BufferedImage forMenu(final ShardSpace.Mode mode) {
+		BufferedImage own = forMode(mode);
+		return own != null ? own : StoryBackgrounds.forLevel(
+				ShardSpace.stagesFor(mode).get(0).getLevel());
+	}
+
 	private static BufferedImage load(final String file) {
 		try (InputStream in = ShardSpaceBackgrounds.class.getClassLoader()
 				.getResourceAsStream(FOLDER + file)) {

@@ -1164,6 +1164,9 @@ public final class Core {
 							+ ShardSpace.PLAYS_PER_DAY,
 					cleared, stagesCleared, stages.size(), state.getScore(),
 					reward);
+			// The results keep the mode's Shard Space background.
+			((ChallengeResultScreen) currentScreen).setBackground(
+					ShardSpaceBackgrounds.forMenu(mode));
 			frame.setScreen(currentScreen);
 		}
 	}
