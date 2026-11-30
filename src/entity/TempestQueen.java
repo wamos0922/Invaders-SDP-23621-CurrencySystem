@@ -47,6 +47,14 @@ public class TempestQueen extends Entity implements Boss {
 	public static final int SHIELD_OPEN_MILLIS = 2000;
 	/** How long the shield stays open in phase 2. */
 	public static final int SHIELD_OPEN_PHASE_2_MILLIS = 1500;
+	/** Endless health in the first cycle (GOG-125). */
+	public static final int ENDLESS_HP = 9;
+	/** Endless shield open time, phase 1. */
+	public static final int ENDLESS_SHIELD_OPEN_MILLIS = 3000;
+	/** Endless shield open time, phase 2. */
+	public static final int ENDLESS_SHIELD_OPEN_PHASE_2_MILLIS = 2000;
+	/** Endless: most mobs alive at once (one row around her). */
+	public static final int ENDLESS_MAX_MOBS = 6;
 	/** Time between shots while the shield is closed, phase 1. */
 	public static final int SHOT_MILLIS = 1000;
 	/** Time between shots while the shield is closed, phase 2. */
@@ -96,6 +104,16 @@ public class TempestQueen extends Entity implements Boss {
 
 	/** Remaining health. */
 	private int hp = MAX_HP;
+	/** Most health; less in endless (GOG-125). */
+	private int maxHp = MAX_HP;
+	/** Phase 2 starts at or below this health. */
+	private int phase2Hp = PHASE_2_HP;
+	/** Shield open time, phase 1. */
+	private int shieldOpenMillis = SHIELD_OPEN_MILLIS;
+	/** Shield open time, phase 2. */
+	private int shieldOpenPhase2Millis = SHIELD_OPEN_PHASE_2_MILLIS;
+	/** Most mobs alive at once; no limit in story. */
+	private int maxMobs = Integer.MAX_VALUE;
 	/** True once the level's start countdown has ended (startFight). */
 	private boolean started;
 	/** True once she has been destroyed. */
@@ -217,7 +235,7 @@ public class TempestQueen extends Entity implements Boss {
 			this.shieldOpen = !this.shieldOpen;
 			if (this.shieldOpen) {
 				this.shieldChangesAt = now + (this.phase2
-						? SHIELD_OPEN_PHASE_2_MILLIS : SHIELD_OPEN_MILLIS);
+						? this.shieldOpenPhase2Millis : this.shieldOpenMillis);
 			} else {
 				this.shieldChangesAt = now + SHIELD_CLOSED_MILLIS;
 				// First shot comes one interval after the shield closes.
@@ -284,6 +302,8 @@ public class TempestQueen extends Entity implements Boss {
 		for (Mob mob : this.mobs)
 			if (!mob.ship.isDestroyed())
 				taken.add(mob.slot);
+		if (taken.size() >= this.maxMobs)
+			return;
 		int slot = 0;
 		while (taken.contains(slot))
 			slot++;
@@ -377,7 +397,7 @@ public class TempestQueen extends Entity implements Boss {
 		if (this.hp <= 0) {
 			destroy();
 			points += POINTS_DESTROYED;
-		} else if (!this.phase2 && this.hp <= PHASE_2_HP) {
+		} else if (!this.phase2 && this.hp <= this.phase2Hp) {
 			this.phase2 = true;
 			this.flashEndsAt = System.currentTimeMillis() + FLASH_MILLIS;
 		} else if (this.phase2) {
@@ -447,7 +467,23 @@ public class TempestQueen extends Entity implements Boss {
 
 	@Override
 	public final int getMaxHp() {
-		return MAX_HP;
+		return this.maxHp;
+	}
+
+	/**
+	 * Endless nerf (GOG-125): 9 HP (+2 a cycle, up to 15), shield open 3 s
+	 * (2 s in phase 2), at most 6 mobs at once. Call before the fight.
+	 *
+	 * @param cycle
+	 *            Pass through the endless boss deck, starting at 1.
+	 */
+	public final void makeEndless(final int cycle) {
+		this.maxHp = engine.EndlessBosses.hp(ENDLESS_HP, MAX_HP, cycle);
+		this.phase2Hp = this.maxHp / 2;
+		this.hp = this.maxHp;
+		this.shieldOpenMillis = ENDLESS_SHIELD_OPEN_MILLIS;
+		this.shieldOpenPhase2Millis = ENDLESS_SHIELD_OPEN_PHASE_2_MILLIS;
+		this.maxMobs = ENDLESS_MAX_MOBS;
 	}
 
 	@Override

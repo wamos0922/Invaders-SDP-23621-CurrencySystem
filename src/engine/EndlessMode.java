@@ -80,6 +80,10 @@ public final class EndlessMode {
 	 */
 	public static void setEnabled(final boolean endless) {
 		enabled = endless;
+		// Core calls this at the start of every run: a new endless run
+		// gets a new boss order (GOG-125).
+		if (endless)
+			EndlessBosses.newRun();
 	}
 
 	/**
