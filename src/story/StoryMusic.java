@@ -24,7 +24,7 @@ import java.io.IOException;
  *   Levels 11-19: SecondPhase.wav
  *   Levels 21-29: ThirdPhase.wav
  *   Levels 31-35: FourthPhase.wav
- * Levels 36-39 continue backup.wav at 0:53 from Panel 26.
+ * Level 36 continues backup.wav from Panel 26; Levels 37-39 restart it at 0:53.
  * Boss Level 40 continues finalBoss.wav from Panel 27.
  * Boss levels 10, 20 and 30 each have their own looping soundtrack.
  */
@@ -136,12 +136,12 @@ public final class StoryMusic {
     }
 
     /**
-     * Keep Panel 26 music across normal, successful Story Mode clears of
-     * Levels 36-39 only. TitleScreen stops it if the player chooses Exit.
+     * Every gameplay level ends its music, including Levels 36-39 (GOG-101).
+     * Panel-to-gameplay handoffs are separate and still preserve identical cues.
      */
     public static boolean shouldContinueAfterLevel(int level, boolean storyMode,
                                                    boolean clearedNormally) {
-        return storyMode && clearedNormally && level >= 36 && level <= 39;
+        return false;
     }
 
     /**

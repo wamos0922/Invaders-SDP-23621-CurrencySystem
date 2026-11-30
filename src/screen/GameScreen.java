@@ -630,7 +630,7 @@ public class GameScreen extends Screen {
 			if (DEVELOPER) DeveloperGame.endLevelSkipInput();
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.damageDim);
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.lightningChain);
-			// Only successful Story Mode clears of Levels 36-39 hand off music.
+			// Stop gameplay music at the end of every level (GOG-101).
 			if (!StoryMusic.shouldContinueAfterLevel(this.level,
 					!EndlessMode.isEnabled() && !DailyChallenge.isRunning(),
 					clearedNormally)) {
@@ -885,7 +885,7 @@ public class GameScreen extends Screen {
 			if (isCleared && this.lives > 0) {
 				this.levelsCompletedRun++; // Sharpshooter tiers (Mantis)
 				SoundManager.getInstance().stopBgm();
-				// Keep Panel 26 music alive across victorious Story Levels 36-39.
+				// All Story levels stop their soundtrack on victory (GOG-101).
 				if (!StoryMusic.shouldContinueAfterLevel(this.level,
 						!EndlessMode.isEnabled() && !DailyChallenge.isRunning(), true)) {
 					StoryMusic.stop();

@@ -77,20 +77,15 @@ public final class StoryGameplayMusicTest {
         panel(0, 1, null, 0);
         panel(34, 1, null, 0);
 
-        // Matching filename and offset prevent the live cue from restarting.
-        for (int level = 36; level <= 39; level++) {
-            sameCue(26, level);
-            handoff(level, true, true, true);
+        // Keep the cutscene-to-gameplay handoffs, not level-to-level playback.
+        sameCue(26, 36);
+        sameCue(27, 40);
+        for (int level = 0; level <= 41; level++) {
+            handoff(level, true, true, false); // Successful clear stops music.
             handoff(level, true, false, false); // Death, quit or abnormal exit.
             handoff(level, false, true, false); // Endless or Daily Challenge.
             handoff(level, false, false, false);
         }
-        sameCue(27, 40);
-        handoff(35, true, true, false);
-        handoff(40, true, true, false);
-        handoff(40, true, false, false);
-        handoff(0, true, true, false);
-        handoff(41, true, true, false);
 
         for (String filename : new String[] {
                 "FirstPhase.wav", "SecondPhase.wav", "ThirdPhase.wav", "FourthPhase.wav",
