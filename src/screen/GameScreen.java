@@ -260,6 +260,8 @@ public class GameScreen extends Screen {
 	private int coinsCollected;
 	/** Moment the game starts. */
 	private long gameStartTime;
+	/** Short introduction for normal Story levels only (GOG-101). */
+	private boolean quickStoryIntro;
 	/** Checks if the level is finished. */
 	private boolean levelFinished;
 	/** True once the boss's clock was started at the end of the countdown (GOG-75). */
@@ -541,10 +543,12 @@ public class GameScreen extends Screen {
 		this.meteors = new MeteorManager(this.level, this.width, this.height,SEPARATION_LINE_HEIGHT);
 		this.pointsEffect = new PointsEffect(SEPARATION_LINE_HEIGHT);
 		this.scoreBoostPopups = new ArrayList<long[]>(); // Item System (Team CS)
+		this.quickStoryIntro = StoryLevelIntro.isEnabled(isStoryAttempt(), this.midBoss != null);
+		final int startDelay = this.quickStoryIntro ? StoryLevelIntro.COUNTDOWN_MS : INPUT_DELAY;
 		// Warp In effect, null if not bought or switched off. AUTHORED BY: VFX TEAM (Effection) */
 		if (PurchaseManager.getInstance().isEffectOn("warp_in")) {
 			this.warpIn = new engine.WarpIn();
-			this.warpIn.startLevel(INPUT_DELAY);
+			if (!this.quickStoryIntro) this.warpIn.startLevel(INPUT_DELAY);
 		}
 		if (PurchaseManager.getInstance().isEffectOn("ghost_trail"))        // Ghost Trail, on unless switched off in Customize. AUTHORED BY: VFX TEAM (Effection)
 			this.ghostTrail = new engine.GhostTrail();
@@ -582,14 +586,17 @@ public class GameScreen extends Screen {
 
 		// Special input delay / countdown.
 		this.gameStartTime = System.currentTimeMillis();
-		this.inputDelay = Core.getCooldown(INPUT_DELAY);
+		this.inputDelay = Core.getCooldown(startDelay);
 		this.inputDelay.reset();
+		// WarpIn schedules impact one second before its argument; align it with GO.
+		if (this.quickStoryIntro && this.warpIn != null)
+			this.warpIn.startLevel(startDelay + 1000);
 		// Armor skill nodes: Launch Shield starts when the countdown ends (GOG-89).
 		this.armor = new SkillArmor(this.skills, this.midBoss != null);
-		this.armor.startLevel(this.gameStartTime + INPUT_DELAY);
+		this.armor.startLevel(this.gameStartTime + startDelay);
 		// Capstones: Bullet Storm counts from when play starts (GOG-91).
 		this.capstones = new SkillCapstones(this.skills,
-				this.gameStartTime + INPUT_DELAY);
+				this.gameStartTime + startDelay);
 	}
 
 
@@ -1314,6 +1321,16 @@ public class GameScreen extends Screen {
 
 	/** Resumes the level without consuming the boss's warning time. */
 	private void resumeGameplay() {
+		if (this.paused && this.quickStoryIntro) {
+			long elapsedAtPause = this.pauseStartedAt - this.gameStartTime;
+			if (StoryLevelIntro.isVisible(elapsedAtPause)) {
+				long pausedMillis = Math.max(0L, System.currentTimeMillis() - this.pauseStartedAt);
+				this.gameStartTime += pausedMillis;
+				if (!StoryLevelIntro.combatReady(elapsedAtPause))
+					this.inputDelay.delayBy(pausedMillis);
+				if (this.warpIn != null) this.warpIn.delayBy(pausedMillis);
+			}
+		}
 		if (this.paused && this.midBoss != null) {
 			this.midBoss.resumeAfterPause(
 					System.currentTimeMillis() - this.pauseStartedAt);
@@ -1559,7 +1576,14 @@ public class GameScreen extends Screen {
 
 		// Countdown to game start (skipped while paused, so the pause menu
 		// stays visible instead of being painted over).
-		if (!this.paused && !this.inputDelay.checkFinished()) {
+		if (!this.paused && this.quickStoryIntro && !this.levelFinished && this.lives > 0) {
+			long elapsed = System.currentTimeMillis() - this.gameStartTime;
+			if (StoryLevelIntro.isVisible(elapsed)) {
+				StoryLevelIntro.draw(drawManager.getWorldGraphics(),
+						drawManager.getPixelFont(16f, true), this.width, this.height,
+						this.level, elapsed);
+			}
+		} else if (!this.quickStoryIntro && !this.paused && !this.inputDelay.checkFinished()) {
 			int countdown = (int) ((INPUT_DELAY
 					- (System.currentTimeMillis()
 					- this.gameStartTime)) / 1000);
