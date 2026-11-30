@@ -65,6 +65,8 @@ public enum Sound {
 	SHIP_POWER_UP("sounds/ship_power_up.wav", Category.SFX),
 	/** Story tutorial: jet thrusters as the ship launches (GOG-31). */
 	SHIP_LAUNCH("sounds/ship_launch.wav", Category.SFX),
+	/** Incoming Story boss alarm (GOG-101). */
+	BOSS_WARNING("sounds/alarm.wav", Category.SFX),
 
 	/** Background music of the title screen. */
 	BGM_TITLE("sounds/bgm_title.wav", Category.BGM),

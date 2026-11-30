@@ -103,6 +103,12 @@ public final class SoundManager {
 		backend.playSfx(sound, sfxVolume);
 	}
 
+	/** Stops one effect, including while muted. Does not affect BGM. */
+	public synchronized void stopSfx(final Sound sound) {
+		if (sound != null && sound.getCategory() == Sound.Category.SFX)
+			backend.stopSfx(sound);
+	}
+
 	/**
 	 * Switches the background music. Does nothing if the requested track is
 	 * already playing, so screens can call this every frame safely.

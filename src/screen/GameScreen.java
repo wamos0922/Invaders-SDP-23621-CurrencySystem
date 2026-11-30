@@ -266,6 +266,11 @@ public class GameScreen extends Screen {
 	private boolean levelFinished;
 	/** True once the boss's clock was started at the end of the countdown (GOG-75). */
 	private boolean bossFightStarted;
+	/** Visual clock for the incoming-boss warning (GOG-101). */
+	private long bossWarningStartedAt;
+	private final BossWarningAlarm bossWarningAlarm = new BossWarningAlarm(
+			() -> SoundManager.getInstance().playSfx(Sound.BOSS_WARNING),
+			() -> SoundManager.getInstance().stopSfx(Sound.BOSS_WARNING));
 	/**
 	 * End of Act 1 (GOG-74): the black hole that swallows the player after
 	 * the AI Warship is destroyed; null on every other level.
@@ -436,6 +441,7 @@ public class GameScreen extends Screen {
 
 	public final void initialize() {
 		super.initialize();
+		this.bossWarningAlarm.setActive(false);
 		this.superweaponSequence = null;
 		this.superweaponRewarded = false;
 		this.developerF8Held = false;
@@ -627,6 +633,7 @@ public class GameScreen extends Screen {
 			clearedNormally = !this.isRunning && this.levelFinished
 					&& !this.gameOverActive && this.lives > 0;
 		} finally {
+			this.bossWarningAlarm.setActive(false);
 			if (DEVELOPER) DeveloperGame.endLevelSkipInput();
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.damageDim);
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.lightningChain);
@@ -727,6 +734,7 @@ public class GameScreen extends Screen {
 			// warning and timers don't run out during it (GOG-75).
 			if (this.midBoss != null && !this.bossFightStarted) {
 				this.midBoss.startFight();
+				this.bossWarningStartedAt = System.currentTimeMillis();
 				this.bossFightStarted = true;
 			}
 
@@ -1127,6 +1135,7 @@ public class GameScreen extends Screen {
 	 * Any further inquiries please contact us.
 	 */
 	private void startGameOverSequence() {
+		this.bossWarningAlarm.setActive(false);
 		SoundManager.getInstance().stopBgm();
 		// The final boss music stops as soon as the player runs out of lives.
 		StoryMusic.stop();
@@ -1332,8 +1341,9 @@ public class GameScreen extends Screen {
 			}
 		}
 		if (this.paused && this.midBoss != null) {
-			this.midBoss.resumeAfterPause(
-					System.currentTimeMillis() - this.pauseStartedAt);
+			long pausedMillis = System.currentTimeMillis() - this.pauseStartedAt;
+			this.midBoss.resumeAfterPause(pausedMillis);
+			if (this.bossFightStarted) this.bossWarningStartedAt += pausedMillis;
 		}
 		// Pausing doesn't use up the 1-life period (GOG-86).
 		if (this.paused && this.vulnerableActive)
@@ -1549,11 +1559,20 @@ public class GameScreen extends Screen {
 		// Boss health bar: fixed overlay a row below the item HUD slots
 		// (y 43-59, Team CS), so the two never collide.
 		drawManager.drawBossHealthBar(this, this.midBoss, 64);
-		// Blinking boss warning before the boss appears (GOG-75). A boss can
-		// give more than one line, split by "\n", centred as a block (GOG-77).
-		if (this.midBoss != null && this.midBoss.getWarningText() != null
-				&& (System.currentTimeMillis() / 250) % 2 == 0) {
-			String[] lines = this.midBoss.getWarningText().split("\n");
+		// GOG-101: upgrade only the incoming Story boss warning. Other
+		// boss hints (e.g. repair drones) and other modes keep their old UI.
+		String warning = this.midBoss == null ? null : this.midBoss.getWarningText();
+		boolean incoming = BossWarningOverlay.isIncoming(isStoryAttempt(), this.level, warning);
+		boolean warningVisible = incoming && !this.paused && !this.levelFinished && this.lives > 0;
+		// The alarm plays over BGM, once per visible warning (not every frame).
+		this.bossWarningAlarm.setActive(warningVisible && !SoundManager.getInstance().isMuted());
+		if (incoming) {
+			if (warningVisible)
+				BossWarningOverlay.draw(drawManager.getWorldGraphics(),
+						drawManager.getPixelFont(16f, true), this.width, this.height,
+						this.level, System.currentTimeMillis() - this.bossWarningStartedAt);
+		} else if (warning != null && (System.currentTimeMillis() / 250) % 2 == 0) {
+			String[] lines = warning.split("\n");
 			int top = this.height / 2
 					- (lines.length - 1) * WARNING_LINE_HEIGHT / 2;
 			for (int i = 0; i < lines.length; i++)
