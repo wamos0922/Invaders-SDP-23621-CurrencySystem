@@ -1076,9 +1076,11 @@ public final class Core {
 		}
 
 		boolean cleared = stagesCleared == stages.size();
+		ShardReward.takeLastPaid(); // nothing left over from before
 		String reward = !cleared ? null
 				: weekly ? WeeklyChallenge.payReward(day)
 						: DailyChallenge.payReward(day);
+		int[] paidShards = ShardReward.takeLastPaid();
 		LOGGER.info((weekly ? "Weekly" : "Daily") + " challenge "
 				+ (cleared ? "cleared" : "failed") + ": " + stagesCleared
 				+ "/" + stages.size() + " stages.");
@@ -1086,6 +1088,8 @@ public final class Core {
 		currentScreen = new ChallengeResultScreen(width, height, FPS,
 				weekly, cleared, stagesCleared, stages.size(),
 				state.getScore(), reward);
+		// Paid shards show as boxes; "already claimed" stays as text.
+		((ChallengeResultScreen) currentScreen).setRewardShards(paidShards);
 		frame.setScreen(currentScreen);
 		return ChallengeMenuScreen.CODE;
 	}
@@ -1152,6 +1156,7 @@ public final class Core {
 			}
 
 			boolean cleared = stagesCleared == stages.size();
+			ShardReward.takeLastPaid(); // nothing left over from before
 			String reward = progress.finishRun(mode, stagesCleared,
 					stages.size(), skilltree.ShardWallet.getInstance(),
 					ShardReward.playerFactor(), new java.util.Random());
@@ -1167,6 +1172,8 @@ public final class Core {
 			// The results keep the mode's Shard Space background.
 			((ChallengeResultScreen) currentScreen).setBackground(
 					ShardSpaceBackgrounds.forMenu(mode));
+			((ChallengeResultScreen) currentScreen).setRewardShards(
+					ShardReward.takeLastPaid());
 			frame.setScreen(currentScreen);
 		}
 	}

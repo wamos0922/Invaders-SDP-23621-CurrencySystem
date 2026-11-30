@@ -15,8 +15,25 @@ import skilltree.SkillSalvage;
  */
 public final class ShardReward {
 
+	/**
+	 * Shards paid by the last {@link #pay} that worked, for the results
+	 * screen's reward boxes, or null.
+	 */
+	private static int[] lastPaid;
+
 	/** Not used. Static class. */
 	private ShardReward() {
+	}
+
+	/**
+	 * @return Shards paid by the last successful {@link #pay} (per rarity),
+	 *         or null if nothing was paid since the last call. Clears it,
+	 *         so an old reward is never shown twice.
+	 */
+	public static synchronized int[] takeLastPaid() {
+		int[] paid = lastPaid;
+		lastPaid = null;
+		return paid;
 	}
 
 	/**
@@ -78,7 +95,12 @@ public final class ShardReward {
 	public static int[] pay(final ShardWallet wallet, final int[] amounts,
 			final double factor) {
 		int[] paid = scale(amounts, factor);
-		return wallet.apply(paid) ? paid : null;
+		if (!wallet.apply(paid))
+			return null;
+		synchronized (ShardReward.class) {
+			lastPaid = paid.clone();
+		}
+		return paid;
 	}
 
 	/**

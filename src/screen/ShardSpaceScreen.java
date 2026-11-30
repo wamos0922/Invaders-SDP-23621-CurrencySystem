@@ -11,7 +11,6 @@ import engine.DailyChallenge;
 import engine.ShardSpace;
 import engine.ShardSpaceBackgrounds;
 import engine.ShardSpace.Mode;
-import skilltree.ShardType;
 
 /**
  * Shard Space menu (GOG-49): pick one of the five rarity modes. Shows
@@ -180,17 +179,10 @@ public class ShardSpaceScreen extends Screen {
 		this.drawManager.drawCenteredRegularString(this, "Clear "
 				+ ShardSpace.WAVES + " waves + boss for:", y, Color.WHITE);
 		y += 24;
-		// Three rarities per line, so Mythic's five fit the screen.
-		String[] parts = rewardText(mode).split(", ");
-		for (int i = 0; i < parts.length; i += 3) {
-			String line = String.join(", ", java.util.Arrays.copyOfRange(
-					parts, i, Math.min(parts.length, i + 3)));
-			if (i + 3 >= parts.length)
-				line += " shards";
-			this.drawManager.drawCenteredRegularString(this, line, y,
-					Color.GREEN);
-			y += 24;
-		}
+		// The reward range as shard boxes, greyed out while locked.
+		y = RewardBoxes.draw(this.drawManager, this, RewardBoxes.ranges(
+				mode.getMinReward(), mode.getMaxReward()), y - 6, true,
+				!this.progress.isUnlocked(mode)) + 18;
 		Mode previous = mode.previous();
 		String state = this.progress.isUnlocked(mode)
 				? "Cleared " + this.progress.clears(mode) + " times"
@@ -198,26 +190,5 @@ public class ShardSpaceScreen extends Screen {
 						+ this.progress.clearsToUnlock(mode) + " more times";
 		this.drawManager.drawCenteredRegularString(this, state, y, MUTED);
 		return y + 30;
-	}
-
-	/**
-	 * @return Reward range, e.g. "10-14 Common" or "6 Common, 2 Rare".
-	 */
-	private static String rewardText(final Mode mode) {
-		int[] min = mode.getMinReward();
-		int[] max = mode.getMaxReward();
-		StringBuilder text = new StringBuilder();
-		for (ShardType type : ShardType.values()) {
-			int i = type.ordinal();
-			if (max[i] <= 0)
-				continue;
-			if (text.length() > 0)
-				text.append(", ");
-			text.append(min[i]);
-			if (max[i] != min[i])
-				text.append('-').append(max[i]);
-			text.append(' ').append(type.getDisplayName());
-		}
-		return text.toString();
 	}
 }

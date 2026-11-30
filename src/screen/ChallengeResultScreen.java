@@ -37,6 +37,8 @@ public class ChallengeResultScreen extends Screen {
 	private final int score;
 	/** Reward text, or null if the run failed. */
 	private final String reward;
+	/** Shards paid per rarity, shown as boxes, or null. */
+	private int[] rewardShards;
 	/** Picture behind the results, or null for the starfield. */
 	private java.awt.image.BufferedImage background;
 	/** True once Space and Enter are released since the screen opened. */
@@ -136,6 +138,17 @@ public class ChallengeResultScreen extends Screen {
 	}
 
 	/**
+	 * Sets the shards that were paid, shown as shard boxes instead of the
+	 * reward text.
+	 *
+	 * @param shards
+	 *            Shards per rarity, or null to show the reward text.
+	 */
+	public final void setRewardShards(final int[] shards) {
+		this.rewardShards = shards == null ? null : shards.clone();
+	}
+
+	/**
 	 * Starts the action.
 	 *
 	 * @return Code of the challenges menu.
@@ -176,13 +189,20 @@ public class ChallengeResultScreen extends Screen {
 		this.drawManager.drawCenteredRegularString(this, "Score: "
 				+ this.score, y, Color.WHITE);
 		y += 40;
-		if (this.reward != null)
-			this.drawManager.drawCenteredRegularString(this, this.reward, y,
-					Color.GREEN);
-		else
-			this.drawManager.drawCenteredRegularString(this,
-					"Shards only for clearing every stage", y, MUTED);
-		y += 40;
+		if (this.rewardShards != null) {
+			// What was paid, as shard boxes.
+			this.drawManager.drawCenteredRegularString(this, "Reward", y,
+					MUTED);
+			y = RewardBoxes.draw(this.drawManager, this,
+					RewardBoxes.of(this.rewardShards), y + 10, false, false);
+			y += 26;
+		} else {
+			// Nothing paid: why (failed, or already claimed).
+			this.drawManager.drawCenteredRegularString(this, this.reward != null
+					? this.reward : "Shards only for clearing every stage", y,
+					this.reward != null ? Color.GREEN : MUTED);
+			y += 40;
+		}
 		LocalDateTime now = LocalDateTime.now();
 		this.drawManager.drawCenteredRegularString(this, this.footer != null
 				? this.footer : "New "
