@@ -452,12 +452,17 @@ public class GameScreen extends Screen {
 		this.ship = new Ship(this.width / 2, this.height - SHIP_ROW_FROM_BOTTOM,
 				Core.getSelectedShipType());
 
-		// Story mode boss levels (endless waves are always formations for
-		// now, GOG-7). Game design draft: only every 10th level (10, 20,
-		// 30, 40) has a boss; there is no mid-boss, so levels 5, 15, 25
-		// and 35 are normal formations. GOG-24: the existing final boss
-		// is the placeholder for every boss level.
-		if (!EndlessMode.isEnabled()
+		// Endless: every 10th wave is a random, nerfed story boss
+		// (GOG-125, engine.EndlessBosses).
+		if (EndlessMode.isEnabled()
+				&& engine.EndlessBosses.isBossWave(this.level)) {
+			this.midBoss = engine.EndlessBosses.create(this.level, this.width);
+			this.bossFightStarted = false;
+		// Story mode boss levels. Game design draft: only every 10th level
+		// (10, 20, 30, 40) has a boss; there is no mid-boss, so levels 5,
+		// 15, 25 and 35 are normal formations. GOG-24: the existing final
+		// boss is the placeholder for every boss level.
+		} else if (!EndlessMode.isEnabled()
 				&& this.level >= 1
 				&& this.level <= 40
 				&& this.level % 10 == 0) {
@@ -881,8 +886,10 @@ public class GameScreen extends Screen {
 				collectRemainingCoins();
 				this.pendingDiamonds += this.meteors.collectRemaining(); // VFX TEAM (Effection): collects remaining diamonds from the meteor and adds them to pending
 				// Act 1 ends: the AI Warship's wreck opens a black hole
-				// that swallows the player (GOG-74).
-				if (this.midBoss instanceof AIWarship) {
+				// that swallows the player (GOG-74). Not in endless, where
+				// the run goes on (GOG-125).
+				if (this.midBoss instanceof AIWarship
+						&& !EndlessMode.isEnabled()) {
 					AIWarship warship = (AIWarship) this.midBoss;
 					this.blackHole = new BlackHoleScene(warship.getCenterX(),
 							warship.getCenterY(), System.currentTimeMillis());
@@ -1696,24 +1703,30 @@ public class GameScreen extends Screen {
 	 * (a shield blocks it), and sends the ship back to its starting row.
 	 * The enemy is wrecked too, but gives no score, coins or drops, so
 	 * ramming is not a way to farm rewards.
+	 *
+	 * Boss waves (GOG-125) have no formation: flying into the boss or one
+	 * of its helpers costs a life the same way, but leaves them unhurt.
 	 */
 	private void manageFreeRoamCrashes() {
 		if (!EndlessMode.isEnabled() || this.levelFinished
 				|| this.ship.isDestroyed() || this.lives <= 0)
 			return;
-		EnemyShip rammed = null;
-		for (EnemyShip enemyShip : this.enemyShipFormation) {
-			if (!enemyShip.isDestroyed()
-					&& checkCollision(enemyShip, this.ship)) {
-				rammed = enemyShip;
-				break;
+		if (this.enemyShipFormation != null) {
+			EnemyShip rammed = null;
+			for (EnemyShip enemyShip : this.enemyShipFormation) {
+				if (!enemyShip.isDestroyed()
+						&& checkCollision(enemyShip, this.ship)) {
+					rammed = enemyShip;
+					break;
+				}
 			}
-		}
-		if (rammed == null)
+			if (rammed == null)
+				return;
+			spawnSparkles(rammed);
+			this.enemyShipFormation.destroy(rammed);
+		} else if (!rammedBoss()) {
 			return;
-
-		spawnSparkles(rammed);
-		this.enemyShipFormation.destroy(rammed);
+		}
 		this.screenShake.trigger();
 		// Back to the starting row, so the ship does not crash again
 		// straight away into the enemies next to the one it hit.
@@ -1737,6 +1750,22 @@ public class GameScreen extends Screen {
 		GameEvents.emit(GameEvents.Type.PLAYER_HIT, this.lives);
 		this.logger.info("Crashed into an enemy, " + this.lives
 				+ " lives remaining.");
+	}
+
+	/**
+	 * @return True if the ship touches the boss (while it can be seen) or
+	 *         one of its helpers (GOG-125).
+	 */
+	private boolean rammedBoss() {
+		if (this.midBoss == null || this.midBoss.isDestroyed())
+			return false;
+		if (this.midBoss instanceof Entity && this.midBoss.isVisible()
+				&& checkCollision((Entity) this.midBoss, this.ship))
+			return true;
+		for (EnemyShip minion : this.midBoss.getMinions())
+			if (!minion.isDestroyed() && checkCollision(minion, this.ship))
+				return true;
+		return false;
 	}
 
 	/** @return Screen shake x, plus the boss's own shake (GOG-77). */
