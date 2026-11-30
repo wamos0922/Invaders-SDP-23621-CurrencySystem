@@ -2,6 +2,7 @@ package engine;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * Endless mode (GOG-7): waves keep coming until the player runs out of
@@ -50,6 +51,9 @@ public final class EndlessMode {
 	/** Most frequent enemy shooting, in milliseconds (lower is more). */
 	private static final int MIN_SHOOTING_FRECUENCY = 400;
 
+	/** Picks the story enemy of each row (GOG-124). */
+	private static final Random RANDOM = new Random();
+
 	/** Whether the current run is an endless run. */
 	private static boolean enabled = "endless".equalsIgnoreCase(
 			System.getProperty("game.mode", "story"));
@@ -88,13 +92,30 @@ public final class EndlessMode {
 	 * @return Settings for that wave.
 	 */
 	public static GameSettings getSettings(final int wave) {
+		return getSettings(wave, RANDOM);
+	}
+
+	/**
+	 * Same as {@link #getSettings(int)}, with the random source for the
+	 * row enemies given, so tests can repeat a wave.
+	 *
+	 * @param wave
+	 *            Wave number, starting at 1.
+	 * @param random
+	 *            Picks each row's story enemy (GOG-124).
+	 * @return Settings for that wave.
+	 */
+	public static GameSettings getSettings(final int wave,
+			final Random random) {
 		int w = Math.max(1, wave) - 1;
 		int width = Math.min(5 + w / 4, MAX_FORMATION_WIDTH);
 		int height = Math.min(3 + w / 3, MAX_FORMATION_HEIGHT);
 		int baseSpeed = Math.max(60 - w * 6, MIN_BASE_SPEED);
 		int shooting = Math.max(2000 - w * 150, MIN_SHOOTING_FRECUENCY);
 		boolean diagonal = wave % 3 == 0;
-		return new GameSettings(width, height, baseSpeed, shooting, diagonal);
+		// Every row is a random story enemy (GOG-124, EndlessEnemies).
+		return new GameSettings(width, height, baseSpeed, shooting, diagonal)
+				.withRowTypes(EndlessEnemies.rowsFor(wave, height, random));
 	}
 
 	/**
