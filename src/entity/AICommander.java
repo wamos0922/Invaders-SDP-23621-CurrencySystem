@@ -201,6 +201,38 @@ public class AICommander extends Entity implements Boss {
 	 * one comes when phase 2 starts). The last value repeats.
 	 */
 	private static final int[] BARRAGE_GAPS_MILLIS = {15000, 10000, 5000, 3000};
+	/** Endless health in the first cycle (GOG-125). */
+	public static final int ENDLESS_HP = 18;
+	/** Endless wait after every barrage: always 15 s, no speed-up. */
+	public static final int ENDLESS_BARRAGE_GAP_MILLIS = 15000;
+	/** Endless time between turret volleys (story 1.1 s). */
+	public static final int ENDLESS_TURRET_MILLIS = 1800;
+	/** Endless turret bullets fall slower (story 4). */
+	public static final int ENDLESS_TURRET_SPEED_Y = 3;
+	/** Endless eye stream: 2 bullets instead of 4. */
+	public static final int ENDLESS_STREAM_BULLETS = 2;
+	/** Endless eye stream bullets fall slower (story 6). */
+	public static final int ENDLESS_STREAM_SPEED_Y = 4;
+	/**
+	 * Endless barrage: only these fighters fire, 1 missile each (4 instead
+	 * of 12), so the landing spots leave wide escape lanes between them.
+	 */
+	private static final int[] ENDLESS_FIRING_SLOTS = {0, 2, 3, 5};
+	/** Endless barrage: missiles fall this much longer (2.4 s, not 0.8 s). */
+	public static final int ENDLESS_EXTRA_FALL_MILLIS = 1600;
+	/** Endless phase 1 shockwave: wider gap (story 56 px). */
+	public static final int ENDLESS_HALO_GAP = 112;
+	/** Endless phase 1 shockwave: slower fall (story 1.4 s). */
+	public static final int ENDLESS_HALO_FALL = 2400;
+	/** Endless phase 1 shockwave: longer glow before it drops (story 0.6 s). */
+	public static final int ENDLESS_HALO_TELL = 900;
+	/**
+	 * Endless barrage: a missile hits the ship if the ship's body is within
+	 * this many px of where it lands, sideways...
+	 */
+	public static final int ENDLESS_BLAST_HALF_WIDTH = 12;
+	/** ...and its bottom is within this many px above the ground. */
+	public static final int ENDLESS_BLAST_HEIGHT = 40;
 
 	// ---- Escort barrage timeline, ms into the attack ----
 
@@ -306,6 +338,12 @@ public class AICommander extends Entity implements Boss {
 	}
 
 	private int hp = MAX_HP;
+	/** Most health; less in endless (GOG-125). */
+	private int maxHp = MAX_HP;
+	/** Phase 2 starts at or below this health. */
+	private int phase2Hp = PHASE_2_HP;
+	/** Endless: barrages keep a fixed gap instead of speeding up. */
+	private boolean endless;
 	private boolean started;
 	private boolean destroyed;
 	private boolean phase2;
@@ -360,6 +398,17 @@ public class AICommander extends Entity implements Boss {
 	private boolean barrageHitDone;
 	private boolean escortShieldsUp;
 	private final int[] missileFromX = new int[ESCORTS * MISSILES_PER_ESCORT];
+	/** Missiles fired this barrage (a fighter shot down fires none). */
+	private final boolean[] missileFired =
+			new boolean[ESCORTS * MISSILES_PER_ESCORT];
+	/** Phase 1 shockwave gap, fall and glow; easier in endless (GOG-125). */
+	private int haloGap = HALO_GAP;
+	/** Phase 1 shockwave fall time. */
+	private int haloFallMillis = HALO_FALL;
+	/** Phase 1 shockwave glow time. */
+	private int haloTellMillis = HALO_TELL;
+	/** Extra missile fall time; longer in endless (GOG-125). */
+	private int extraFallMillis;
 	private int missileFromY;
 
 	// Effects.
@@ -544,11 +593,11 @@ public class AICommander extends Entity implements Boss {
 	}
 
 	private int haloTell() {
-		return this.haloQuick ? HALO_TELL_PHASE_2 : HALO_TELL;
+		return this.haloQuick ? HALO_TELL_PHASE_2 : this.haloTellMillis;
 	}
 
 	private int haloFall() {
-		return this.haloQuick ? HALO_FALL_PHASE_2 : HALO_FALL;
+		return this.haloQuick ? HALO_FALL_PHASE_2 : this.haloFallMillis;
 	}
 
 	private int haloLength() {
@@ -557,7 +606,7 @@ public class AICommander extends Entity implements Boss {
 
 	/** @return Gap width of the current shockwave. */
 	public final int haloGapWidth() {
-		return this.haloQuick ? HALO_GAP_PHASE_2 : HALO_GAP;
+		return this.haloQuick ? HALO_GAP_PHASE_2 : this.haloGap;
 	}
 
 	// Laser timeline of the current laser.
@@ -631,7 +680,7 @@ public class AICommander extends Entity implements Boss {
 		if (this.startInPhase2 && !this.startSwitchDone) {
 			this.startSwitchDone = true;
 			if (!this.phase2) {
-				this.hp = PHASE_2_HP;
+				this.hp = this.phase2Hp;
 				enterPhase2(now);
 			}
 		}
@@ -667,13 +716,18 @@ public class AICommander extends Entity implements Boss {
 		case BARRAGE:
 			if (this.escortShieldsUp && t >= BARRAGE_FIRE)
 				launchMissiles();
-			if (t >= BARRAGE_IMPACT && !this.barrageHitDone) {
+			// Story: the barrage can't be dodged. Endless (GOG-125): only
+			// a ship under a missile is hit, checked in takePlayerHits.
+			if (!this.endless && t >= barrageImpact()
+					&& !this.barrageHitDone) {
 				this.barrageHitDone = true;
 				this.pendingHits++;
-				this.impactAt = this.actionStart + BARRAGE_IMPACT;
+				this.impactAt = this.actionStart + barrageImpact();
 			}
-			if (t >= BARRAGE_END) {
-				this.nextBarrageAt = now + barrageGapAfter(this.barragesStarted);
+			if (t >= barrageEnd()) {
+				this.nextBarrageAt = now + (this.endless
+						? ENDLESS_BARRAGE_GAP_MILLIS
+						: barrageGapAfter(this.barragesStarted));
 				startIdle(now, 0);
 			}
 			break;
@@ -686,14 +740,27 @@ public class AICommander extends Entity implements Boss {
 	/** Shields drop and every fighter fires its missiles. */
 	private void launchMissiles() {
 		this.escortShieldsUp = false;
+		java.util.Arrays.fill(this.missileFired, false);
 		for (Escort e : this.escorts) {
 			if (e.ship.isDestroyed())
 				continue;
 			e.ship = new EnemyShip(e.ship.getPositionX(), e.ship.getPositionY(),
 					EnemyType.STAR_EATER, ESCORT_HP);
-			for (int m = 0; m < MISSILES_PER_ESCORT; m++)
-				this.missileFromX[e.slot * MISSILES_PER_ESCORT + m] =
-						e.ship.getPositionX() + 6 + m * 12;
+			if (this.endless) {
+				// One missile from the middle of each firing fighter.
+				for (int i = 0; i < ENDLESS_FIRING_SLOTS.length; i++)
+					if (ENDLESS_FIRING_SLOTS[i] == e.slot) {
+						this.missileFromX[i] = e.ship.getPositionX()
+								+ ESCORT_WIDTH / 2;
+						this.missileFired[i] = true;
+					}
+				continue;
+			}
+			for (int m = 0; m < MISSILES_PER_ESCORT; m++) {
+				int i = e.slot * MISSILES_PER_ESCORT + m;
+				this.missileFromX[i] = e.ship.getPositionX() + 6 + m * 12;
+				this.missileFired[i] = true;
+			}
 		}
 		this.missileFromY = this.positionY + ESCORT_OFFSET_Y + 14;
 	}
@@ -701,7 +768,7 @@ public class AICommander extends Entity implements Boss {
 	/** Moves the escort wall: fly in, hold under her, fly back out. */
 	private void updateEscorts(final long now) {
 		long t = this.action == Action.BARRAGE ? now - this.actionStart
-				: BARRAGE_END;
+				: barrageEnd();
 		Iterator<Escort> it = this.escorts.iterator();
 		while (it.hasNext()) {
 			Escort e = it.next();
@@ -710,7 +777,7 @@ public class AICommander extends Entity implements Boss {
 					it.remove();
 				continue;
 			}
-			if (t >= BARRAGE_END) {
+			if (t >= barrageEnd()) {
 				it.remove(); // flew off
 				continue;
 			}
@@ -718,11 +785,11 @@ public class AICommander extends Entity implements Boss {
 			int x;
 			if (t < BARRAGE_LINED_UP)
 				x = lerp(e.sideX, slotX, easeOut(t / (double) BARRAGE_LINED_UP));
-			else if (t < BARRAGE_LEAVE)
+			else if (t < barrageLeave())
 				x = slotX;
 			else
-				x = lerp(slotX, e.sideX, easeIn((t - BARRAGE_LEAVE)
-						/ (double) (BARRAGE_END - BARRAGE_LEAVE)));
+				x = lerp(slotX, e.sideX, easeIn((t - barrageLeave())
+						/ (double) (barrageEnd() - barrageLeave())));
 			e.ship.setPositionX(x);
 			e.ship.setPositionY(this.positionY + ESCORT_OFFSET_Y);
 			e.ship.update();
@@ -796,11 +863,21 @@ public class AICommander extends Entity implements Boss {
 				int x = this.positionX + (this.leftTurretNext ? TURRET_X
 						: this.width - TURRET_X);
 				int y = this.positionY + TURRET_Y;
-				int vx = aimSpeedX(x, y, TURRET_SPEED_Y, TURRET_MAX_SPEED_X);
-				for (int spread = -1; spread <= 1; spread++)
-					bullets.add(bullet(x, y, TURRET_SPEED_Y, vx + spread));
+				int speedY = this.endless ? ENDLESS_TURRET_SPEED_Y
+						: TURRET_SPEED_Y;
+				int vx = aimSpeedX(x, y, speedY, TURRET_MAX_SPEED_X);
+				if (this.endless) {
+					// The aimed bullet, and one drifting out from the wing.
+					int outwards = this.leftTurretNext ? -1 : 1;
+					bullets.add(bullet(x, y, speedY, vx));
+					bullets.add(bullet(x, y, speedY, vx + outwards));
+				} else {
+					for (int spread = -1; spread <= 1; spread++)
+						bullets.add(bullet(x, y, speedY, vx + spread));
+				}
 				this.leftTurretNext = !this.leftTurretNext;
-				this.nextTurretAt = now + TURRET_MILLIS;
+				this.nextTurretAt = now + (this.endless
+						? ENDLESS_TURRET_MILLIS : TURRET_MILLIS);
 				fired = true;
 			}
 			return fired;
@@ -812,7 +889,8 @@ public class AICommander extends Entity implements Boss {
 			if (stretch != this.streamStretch && inLoop >= STREAM_DELAY_MILLIS
 					&& inLoop < SHOWN_PHASE_2_MILLIS) {
 				this.streamStretch = stretch;
-				this.streamShotsLeft = STREAM_BULLETS;
+				this.streamShotsLeft = this.endless ? ENDLESS_STREAM_BULLETS
+						: STREAM_BULLETS;
 				this.nextStreamShotAt = now;
 			}
 		} else {
@@ -821,8 +899,10 @@ public class AICommander extends Entity implements Boss {
 		if (this.streamShotsLeft > 0 && now >= this.nextStreamShotAt) {
 			int x = this.positionX + CENTER_X;
 			int y = this.positionY + CORE_Y + 8;
-			bullets.add(bullet(x, y, STREAM_SPEED_Y,
-					aimSpeedX(x, y, STREAM_SPEED_Y, STREAM_MAX_SPEED_X)));
+			int speedY = this.endless ? ENDLESS_STREAM_SPEED_Y
+					: STREAM_SPEED_Y;
+			bullets.add(bullet(x, y, speedY,
+					aimSpeedX(x, y, speedY, STREAM_MAX_SPEED_X)));
 			this.streamShotsLeft--;
 			this.nextStreamShotAt = now + STREAM_GAP_MILLIS;
 			fired = true;
@@ -877,6 +957,13 @@ public class AICommander extends Entity implements Boss {
 				this.haloHitDone = true;
 				this.pendingHits++;
 			}
+			if (this.endless && this.action == Action.BARRAGE
+					&& !this.barrageHitDone && t >= barrageImpact()) {
+				this.barrageHitDone = true;
+				this.impactAt = this.actionStart + barrageImpact();
+				if (missileHits(body))
+					this.pendingHits++;
+			}
 		}
 		int hits = this.pendingHits;
 		this.pendingHits = 0;
@@ -929,6 +1016,46 @@ public class AICommander extends Entity implements Boss {
 		return rects;
 	}
 
+	/**
+	 * Endless barrage (GOG-125): is the ship under a missile that was
+	 * fired? Flying high (free roam) or between missiles is safe.
+	 */
+	final boolean missileHits(final Rectangle body) {
+		int n = missileCount();
+		for (int i = 0; i < n; i++) {
+			if (!this.missileFired[i])
+				continue;
+			Rectangle blast = new Rectangle(
+					missileTargetX(i) - ENDLESS_BLAST_HALF_WIDTH,
+					groundY() - ENDLESS_BLAST_HEIGHT,
+					2 * ENDLESS_BLAST_HALF_WIDTH, ENDLESS_BLAST_HEIGHT);
+			if (blast.intersects(body))
+				return true;
+		}
+		return false;
+	}
+
+	/** @return Missiles in a barrage: 12, or 4 in endless. */
+	private int missileCount() {
+		return this.endless ? ENDLESS_FIRING_SLOTS.length
+				: ESCORTS * MISSILES_PER_ESCORT;
+	}
+
+	/** @return When missiles land, ms into the barrage. */
+	private int barrageImpact() {
+		return BARRAGE_IMPACT + this.extraFallMillis;
+	}
+
+	/** @return When surviving fighters fly away, ms into the barrage. */
+	private int barrageLeave() {
+		return BARRAGE_LEAVE + this.extraFallMillis;
+	}
+
+	/** @return When the barrage ends, ms into it. */
+	private int barrageEnd() {
+		return BARRAGE_END + this.extraFallMillis;
+	}
+
 	/** @return Ground line: where beams end and missiles land. */
 	public final int groundY() {
 		return this.screenHeight - GROUND_FROM_BOTTOM;
@@ -950,7 +1077,7 @@ public class AICommander extends Entity implements Boss {
 
 	/** @return A gap centre at least HALO_GAP_MIN_DISTANCE from the player. */
 	private int pickGapX() {
-		int half = (this.phase2 ? HALO_GAP_PHASE_2 : HALO_GAP) / 2;
+		int half = (this.phase2 ? HALO_GAP_PHASE_2 : this.haloGap) / 2;
 		int min = half + 4;
 		int max = this.screenWidth - half - 4;
 		for (int i = 0; i < 30; i++) {
@@ -1064,7 +1191,7 @@ public class AICommander extends Entity implements Boss {
 		if (this.hp <= 0) {
 			destroy();
 			points += POINTS_DESTROYED;
-		} else if (!this.phase2 && this.hp <= PHASE_2_HP) {
+		} else if (!this.phase2 && this.hp <= this.phase2Hp) {
 			enterPhase2(now);
 		}
 		return points;
@@ -1145,7 +1272,31 @@ public class AICommander extends Entity implements Boss {
 
 	@Override
 	public final int getMaxHp() {
-		return MAX_HP;
+		return this.maxHp;
+	}
+
+	/**
+	 * Endless nerf (GOG-125): 18 HP (+2 a cycle, up to 30), the escort
+	 * barrage comes every 15 s instead of speeding up, and fewer, slower
+	 * bullets: turret volleys of 2 at speed 3 every 1.8 s, eye streams of
+	 * 2 at speed 4.
+	 * The barrage can be dodged: 4 missiles instead of 12, falling in
+	 * 2.4 s, and only a ship under one is hit. The phase 1 shockwave has a
+	 * 112 px gap (story 56), glows 0.9 s and falls in 2.4 s.
+	 * Call before the fight starts.
+	 *
+	 * @param cycle
+	 *            Pass through the endless boss deck, starting at 1.
+	 */
+	public final void makeEndless(final int cycle) {
+		this.maxHp = engine.EndlessBosses.hp(ENDLESS_HP, MAX_HP, cycle);
+		this.phase2Hp = this.maxHp / 2;
+		this.hp = this.maxHp;
+		this.endless = true;
+		this.extraFallMillis = ENDLESS_EXTRA_FALL_MILLIS;
+		this.haloGap = ENDLESS_HALO_GAP;
+		this.haloFallMillis = ENDLESS_HALO_FALL;
+		this.haloTellMillis = ENDLESS_HALO_TELL;
 	}
 
 	@Override
@@ -1465,18 +1616,20 @@ public class AICommander extends Entity implements Boss {
 	}
 
 	/** @return Where missile i lands. */
-	private int missileTargetX(final int i) {
-		int n = ESCORTS * MISSILES_PER_ESCORT;
+	final int missileTargetX(final int i) {
+		int n = missileCount();
 		return 18 + i * (this.screenWidth - 36) / (n - 1);
 	}
 
 	private void drawMissiles(final Graphics2D g, final long t) {
-		int n = ESCORTS * MISSILES_PER_ESCORT;
-		if (t >= BARRAGE_FIRE && t < BARRAGE_IMPACT) {
+		int n = missileCount();
+		if (t >= BARRAGE_FIRE && t < barrageImpact()) {
 			for (int i = 0; i < n; i++) {
+				if (this.endless && !this.missileFired[i])
+					continue;
 				for (int k = 5; k >= 0; k--) {
 					double u = (t - BARRAGE_FIRE - k * 28)
-							/ (double) (BARRAGE_IMPACT - BARRAGE_FIRE);
+							/ (double) (barrageImpact() - BARRAGE_FIRE);
 					if (u < 0)
 						continue;
 					int x = lerp(this.missileFromX[i], missileTargetX(i), easeOut(u));
@@ -1496,11 +1649,14 @@ public class AICommander extends Entity implements Boss {
 				}
 			}
 		}
-		if (t >= BARRAGE_IMPACT && t < BARRAGE_IMPACT + 600) {
-			float u = (t - BARRAGE_IMPACT) / 600f;
+		if (t >= barrageImpact() && t < barrageImpact() + 600) {
+			float u = (t - barrageImpact()) / 600f;
 			for (int i = 0; i < n; i++) {
+				if (this.endless && !this.missileFired[i])
+					continue;
 				int x = missileTargetX(i);
-				double r = 6 + 20 * u;
+				// Endless blasts stay the size of the hit zone.
+				double r = this.endless ? 6 + 8 * u : 6 + 20 * u;
 				alpha(g, 1f - u);
 				g.setPaint(new RadialGradientPaint(x, groundY(), (float) r,
 						new float[] {0f, 0.35f, 1f}, new Color[] {Color.WHITE,
