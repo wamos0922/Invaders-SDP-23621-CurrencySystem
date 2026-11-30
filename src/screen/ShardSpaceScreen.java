@@ -9,6 +9,7 @@ import engine.Cooldown;
 import engine.Core;
 import engine.DailyChallenge;
 import engine.ShardSpace;
+import engine.ShardSpaceBackgrounds;
 import engine.ShardSpace.Mode;
 import skilltree.ShardType;
 
@@ -35,6 +36,8 @@ public class ShardSpaceScreen extends Screen {
 	private final ShardSpace progress;
 	/** Row under the cursor: a mode's ordinal, or the Back row after them. */
 	private int selected;
+	/** Mode whose background is shown (stays while Back is highlighted). */
+	private Mode backgroundMode = Mode.COMMON;
 	/** Limits how fast the cursor moves while a key is held. */
 	private final Cooldown moveCooldown;
 	/** Mode picked, or null. */
@@ -122,6 +125,11 @@ public class ShardSpaceScreen extends Screen {
 	/** Draws the modes and the details of the highlighted one. */
 	private void draw() {
 		this.drawManager.initDrawing(this);
+		// The highlighted mode's own Shard Space background.
+		if (this.selected < Mode.values().length)
+			this.backgroundMode = Mode.values()[this.selected];
+		MenuBackground.drawImage(this.drawManager, this,
+				ShardSpaceBackgrounds.forMode(this.backgroundMode));
 		this.drawManager.drawScreenTitle(this, "Shard Space");
 
 		LocalDate today = LocalDate.now();
