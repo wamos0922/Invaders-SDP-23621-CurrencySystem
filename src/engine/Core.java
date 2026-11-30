@@ -23,6 +23,7 @@ import javax.swing.SwingUtilities;
 
 import engine.soundEngine.SoundManager;
 import entity.Ship;
+import endless.EndlessCardSelection;
 import item.ItemSystem;
 import screen.*;
 import story.NameEntryPanel;
@@ -236,9 +237,10 @@ public final class Core {
 					boolean endless = returnCode == 8;
 					EndlessMode.setEnabled(endless);
 					// Bank diamonds every few waves in endless (GOG-109).
-					if (endless)
-						EndlessCheckpoint.install((wave, banked) ->
-								showCheckpoint(wave, banked, width, height));
+					if (endless) {
+						EndlessCheckpoint.install(null);
+						EndlessCardSelection.install(frame, width, height, FPS);
+					}
 					// Equip this mode's items for the run (GOG-50).
 					ItemSystem.setRunEquipment(ItemLoadout.getInstance()
 							.getEquipped(endless ? ItemLoadout.Mode.ENDLESS
