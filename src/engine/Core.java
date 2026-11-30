@@ -164,7 +164,7 @@ public final class Core {
 					StorySaveManager.Slot slot = ProfileSession.getActive();
 					StoryOptionsPanel.Choice choice = StoryOptionsPanel.showIn(frame, slot);
 					if (choice == StoryOptionsPanel.Choice.BACK || slot == null) {
-						returnCode = 1;
+						returnCode = PlayScreen.CODE;
 						break;
 					}
 					// Do not reset a checkpoint when there is insufficient stamina to play.
@@ -610,6 +610,14 @@ public final class Core {
 					returnCode = frame.setScreen(currentScreen);
 					break;
 
+				case PlayScreen.CODE:
+					// Play tab: Story, Endless, Challenges and Shard Space.
+					currentScreen = new PlayScreen(width, height, FPS);
+					returnCode = frame.setScreen(currentScreen);
+					if (returnCode == PlayScreen.SHARD_SPACE)
+						returnCode = runShardSpace(width, height);
+					break;
+
 				case ChallengeMenuScreen.CODE:
 					// Challenges menu: daily (GOG-102) and weekly (GOG-44).
 					returnCode = runChallenges(width, height);
@@ -1010,18 +1018,17 @@ public final class Core {
 	 * @param height
 	 *            Screen height.
 	 * @return Next screen code: the challenges menu again after a run, or
-	 *         the title screen.
+	 *         the Play tab.
 	 */
 	private static int runChallenges(final int width, final int height) {
 		// Daily and weekly shard rewards, once per day / week (GOG-46).
 		ChallengeRewards.install();
 		currentScreen = new ChallengeMenuScreen(width, height, FPS);
 		int choice = frame.setScreen(currentScreen);
-		if (choice == ChallengeMenuScreen.OPEN_SHARD_SPACE)	
-			return runShardSpace(width, height);
 		boolean weekly = choice == ChallengeMenuScreen.PLAY_WEEKLY;
+		// Back goes to the Play tab (or the title, if the window closes).
 		if (!weekly && choice != ChallengeMenuScreen.PLAY_DAILY)
-			return 1;
+			return choice;
 
 		SoundManager.getInstance().stopBgm();
 		EndlessMode.setEnabled(false);
@@ -1093,7 +1100,7 @@ public final class Core {
 	 *            Screen width.
 	 * @param height
 	 *            Screen height.
-	 * @return The challenges menu code, when the player goes back.
+	 * @return The Play tab code, when the player goes back.
 	 */
 	private static int runShardSpace(final int width, final int height) {
 		ShardSpace progress = ShardSpace.getInstance();
@@ -1102,7 +1109,7 @@ public final class Core {
 					progress);
 			currentScreen = menu;
 			if (frame.setScreen(currentScreen) != ShardSpaceScreen.PLAY)
-				return ChallengeMenuScreen.CODE;
+				return PlayScreen.CODE;
 			ShardSpace.Mode mode = menu.getChosenMode();
 			LocalDate day = LocalDate.now();
 			// The play is used now, so quitting the run doesn't refund it.

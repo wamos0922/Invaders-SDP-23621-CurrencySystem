@@ -1352,12 +1352,13 @@ public final class DrawManager {
 					item == selected, isMenuItemEnabled(item, stamina));
 	}
 
-	/** Story and Endless are visually disabled when no stamina is available. */
+	/**
+	 * Every title entry stays enabled: Play also holds the free modes
+	 * (Challenges, Shard Space), and it warns about stamina itself.
+	 */
 	public static boolean isMenuItemEnabled(final MenuItem item,
 			final int stamina) {
-		return item.isEnabled()
-				&& (item != MenuItem.MAIN_STORY && item != MenuItem.ENDLESS
-				|| stamina > 0);
+		return item.isEnabled();
 	}
 
 	/** Draws the compact, clickable stamina and diamond status strip. */
