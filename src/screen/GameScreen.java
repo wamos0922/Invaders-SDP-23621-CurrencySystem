@@ -24,8 +24,8 @@ import engine.CurrencyManager;
 import engine.DailyChallenge;
 import engine.DeveloperGame;
 import engine.EndlessMode;
-import endless.EndlessCardSelection;
-import endless.EndlessCardVisuals;
+import engine.StaminaManager;
+import engine.StoryRun;
 import engine.GameSettings;
 import engine.GameState;
 import engine.Achievement;
@@ -465,12 +465,17 @@ public class GameScreen extends Screen {
 		this.ship = new Ship(this.width / 2, this.height - SHIP_ROW_FROM_BOTTOM,
 				Core.getSelectedShipType());
 
-		// Story mode boss levels (endless waves are always formations for
-		// now, GOG-7). Game design draft: only every 10th level (10, 20,
-		// 30, 40) has a boss; there is no mid-boss, so levels 5, 15, 25
-		// and 35 are normal formations. GOG-24: the existing final boss
-		// is the placeholder for every boss level.
-		if (!EndlessMode.isEnabled()
+		// Endless: every 10th wave is a random, nerfed story boss
+		// (GOG-125, engine.EndlessBosses).
+		if (EndlessMode.isEnabled()
+				&& engine.EndlessBosses.isBossWave(this.level)) {
+			this.midBoss = engine.EndlessBosses.create(this.level, this.width);
+			this.bossFightStarted = false;
+		// Story mode boss levels. Game design draft: only every 10th level
+		// (10, 20, 30, 40) has a boss; there is no mid-boss, so levels 5,
+		// 15, 25 and 35 are normal formations. GOG-24: the existing final
+		// boss is the placeholder for every boss level.
+		} else if (!EndlessMode.isEnabled()
 				&& this.level >= 1
 				&& this.level <= 40
 				&& this.level % 10 == 0) {
@@ -923,8 +928,10 @@ public class GameScreen extends Screen {
 				collectRemainingCoins();
 				this.pendingDiamonds += this.meteors.collectRemaining(); // VFX TEAM (Effection): collects remaining diamonds from the meteor and adds them to pending
 				// Act 1 ends: the AI Warship's wreck opens a black hole
-				// that swallows the player (GOG-74).
-				if (this.midBoss instanceof AIWarship) {
+				// that swallows the player (GOG-74). Not in endless, where
+				// the run goes on (GOG-125).
+				if (this.midBoss instanceof AIWarship
+						&& !EndlessMode.isEnabled()) {
 					AIWarship warship = (AIWarship) this.midBoss;
 					this.blackHole = new BlackHoleScene(warship.getCenterX(),
 							warship.getCenterY(), System.currentTimeMillis());
@@ -1135,7 +1142,7 @@ public class GameScreen extends Screen {
 				this.superweaponSequence.getCinematicLabel(), 74,
 				this.superweaponSequence.isWaitingForConfirmation() ? Color.WHITE : Color.RED);
 		if (this.paused) {
-			String[] options = {PauseOption.RESUME.getLabel(), PauseOption.RESTART.getLabel(), PauseOption.QUIT.getLabel()};
+			String[] options = {PauseOption.RESUME.getLabel(), restartLabel(), PauseOption.QUIT.getLabel()};
 			drawManager.drawPauseMenu(this, options, this.pauseSelection.ordinal());
 			drawManager.drawKeyHints(this, "w+s / arrows to move, space to select, P to resume");
 		}
@@ -1378,17 +1385,37 @@ public class GameScreen extends Screen {
 		this.pauseStartedAt = 0;
 	}
 
-	/**
-	 * Restarts the current level: score, lives, bullets shot, ships
-	 * destroyed and pending diamonds go back to what they were when the
-	 * level began, and every on-screen element is rebuilt from scratch.
-	 */
+	/** Daily, weekly and Shard Space must not inherit Story stamina rules. */
+	private boolean isStoryAttempt() {
+		return !EndlessMode.isEnabled() && !DailyChallenge.isRunning()
+				&& !engine.ShardSpace.isRunning();
+	}
+
+	private String restartLabel() {
+		return isStoryAttempt() ? "Restart (-1 energy)" : PauseOption.RESTART.getLabel();
+	}
+
+	/** Restore the level snapshot; a paid Story restart also restores full lives. */
 	private void restartLevel() {
+		final boolean story = isStoryAttempt();
+		if (story && (this.levelFinished || this.gameOverActive || this.lives <= 0)) {
+			resumeGameplay();
+			return;
+		}
+		int restartLives = StoryRun.restartLives(story, this.initialLives,
+				() -> StaminaManager.getInstance().tryConsumeForRun());
+		if (restartLives < 0) {
+			// Do not alter any state when the stamina transaction fails.
+			javax.swing.JOptionPane.showMessageDialog(null,
+					"Not enough energy to restart. Resume or quit to menu.");
+			inputManager.releaseAll();
+			return;
+		}
 		// Restart Level 40 from the Commander cue; the Superweapon cue will
 		// start at 0:51 again only after the next confirmation.
 		if (isStoryFinalBoss()) StoryMusic.stop();
 		this.score = this.initialScore;
-		this.lives = this.initialLives;
+		this.lives = restartLives;
 		this.vulnerableActive = false; // GOG-86
 		this.bulletsShot = this.initialBulletsShot;
 		this.shipsDestroyed = this.initialShipsDestroyed;
@@ -1397,6 +1424,11 @@ public class GameScreen extends Screen {
 		this.tookDamage = false; // a restarted level can still be flawless
 		this.levelFinished = false;
 		this.blackHole = null;
+		if (story) {
+			// Reinitialization replaces these listeners; remove the old ones first.
+			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.damageDim);
+			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.lightningChain);
+		}
 		initialize();
 		this.paused = false;
 	}
@@ -1564,7 +1596,7 @@ public class GameScreen extends Screen {
 
 		if (this.paused) {
 			String[] options = { PauseOption.RESUME.getLabel(),
-					PauseOption.RESTART.getLabel(),
+					restartLabel(),
 					PauseOption.QUIT.getLabel() };
 			drawManager.drawPauseMenu(this, options,
 					this.pauseSelection.ordinal());
@@ -1745,24 +1777,30 @@ public class GameScreen extends Screen {
 	 * (a shield blocks it), and sends the ship back to its starting row.
 	 * The enemy is wrecked too, but gives no score, coins or drops, so
 	 * ramming is not a way to farm rewards.
+	 *
+	 * Boss waves (GOG-125) have no formation: flying into the boss or one
+	 * of its helpers costs a life the same way, but leaves them unhurt.
 	 */
 	private void manageFreeRoamCrashes() {
 		if (!EndlessMode.isEnabled() || this.levelFinished
 				|| this.ship.isDestroyed() || this.lives <= 0)
 			return;
-		EnemyShip rammed = null;
-		for (EnemyShip enemyShip : this.enemyShipFormation) {
-			if (!enemyShip.isDestroyed()
-					&& checkCollision(enemyShip, this.ship)) {
-				rammed = enemyShip;
-				break;
+		if (this.enemyShipFormation != null) {
+			EnemyShip rammed = null;
+			for (EnemyShip enemyShip : this.enemyShipFormation) {
+				if (!enemyShip.isDestroyed()
+						&& checkCollision(enemyShip, this.ship)) {
+					rammed = enemyShip;
+					break;
+				}
 			}
-		}
-		if (rammed == null)
+			if (rammed == null)
+				return;
+			spawnSparkles(rammed);
+			this.enemyShipFormation.destroy(rammed);
+		} else if (!rammedBoss()) {
 			return;
-
-		spawnSparkles(rammed);
-		this.enemyShipFormation.destroy(rammed);
+		}
 		this.screenShake.trigger();
 		// Back to the starting row, so the ship does not crash again
 		// straight away into the enemies next to the one it hit.
@@ -1786,6 +1824,22 @@ public class GameScreen extends Screen {
 		GameEvents.emit(GameEvents.Type.PLAYER_HIT, this.lives);
 		this.logger.info("Crashed into an enemy, " + this.lives
 				+ " lives remaining.");
+	}
+
+	/**
+	 * @return True if the ship touches the boss (while it can be seen) or
+	 *         one of its helpers (GOG-125).
+	 */
+	private boolean rammedBoss() {
+		if (this.midBoss == null || this.midBoss.isDestroyed())
+			return false;
+		if (this.midBoss instanceof Entity && this.midBoss.isVisible()
+				&& checkCollision((Entity) this.midBoss, this.ship))
+			return true;
+		for (EnemyShip minion : this.midBoss.getMinions())
+			if (!minion.isDestroyed() && checkCollision(minion, this.ship))
+				return true;
+		return false;
 	}
 
 	/** @return Screen shake x, plus the boss's own shake (GOG-77). */

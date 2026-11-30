@@ -177,7 +177,10 @@ public final class Core {
 					if (choice.replayLevel > 0) {
 						// Validate again in Core, not just in the UI.
 						if (StorySaveManager.canReplay(slot, choice.replayLevel)) {
-							if (!StaminaManager.getInstance().tryConsumeForRun()) {
+							GameState replay = StoryRun.tryStart(
+									new GameState(choice.replayLevel, 0, MAX_LIVES, 0, 0, 0),
+									() -> StaminaManager.getInstance().tryConsumeForRun());
+							if (replay == null) {
 								currentScreen = new TitleScreen(width, height, FPS, true);
 								returnCode = frame.setScreen(currentScreen);
 								break;
@@ -186,7 +189,6 @@ public final class Core {
 							ItemSystem.setRunEquipment(ItemLoadout.getInstance()
 									.getEquipped(ItemLoadout.Mode.STORY));
 							StoryMode.setPlayerName(slot.name);
-							GameState replay = new GameState(choice.replayLevel, 0, MAX_LIVES, 0, 0, 0);
 							currentScreen = new GameScreen(replay, StoryMode.getSettings(choice.replayLevel),
 									false, width, height, FPS);
 							try {
@@ -248,7 +250,6 @@ public final class Core {
 
 					StorySaveManager.Slot activeSave =
 							ProfileSession.getActive();
-					boolean staminaBlocked = false;
 
 					LOGGER.info(endless
 							? "Starting Endless Mode"
@@ -351,8 +352,7 @@ public final class Core {
 						}
 					}
 
-					// Endless charges once for the whole run. Story charges at the
-					// start of every level attempt, including a retry after game over.
+					// Endless charges once for the whole run (unchanged).
 					if (endless && !StaminaManager.getInstance().tryConsumeForRun()) {
 						LOGGER.info("Endless run blocked: stamina could not be consumed.");
 						currentScreen = new TitleScreen(width, height, FPS, true);
@@ -360,22 +360,26 @@ public final class Core {
 						break;
 					}
 
+					// GOG-113: charge once for a new Story attempt. Successful
+					// level transitions never spend energy or reset lives.
+					if (!endless) {
+						GameState attempt = StoryRun.tryStart(gameState,
+								() -> StaminaManager.getInstance().tryConsumeForRun());
+						if (attempt == null) {
+							currentScreen = new TitleScreen(width, height, FPS, true);
+							returnCode = frame.setScreen(currentScreen);
+							break;
+						}
+						gameState = attempt;
+					}
+
 					boolean exitStoryAfterClear = false;
 
 					do {
-						if (!endless) {
-							if (!StaminaManager.getInstance().tryConsumeForRun()) {
-								LOGGER.info("Story level blocked: not enough stamina.");
-								// Do not bank pending diamonds when stamina blocks the next attempt.
-								currentScreen = new TitleScreen(width, height, FPS, true);
-								returnCode = frame.setScreen(currentScreen);
-								staminaBlocked = true;
-								break;
-							}
-						}
 						int currentLevel = gameState.getLevel();
 
-						boolean bonusLife =
+						// Only Endless keeps the periodic extra life; Story carries lives.
+						boolean bonusLife = endless &&
 								currentLevel
 										% EXTRA_LIFE_FRECUENCY == 0
 										&& gameState.getLivesRemaining()
@@ -544,10 +548,6 @@ public final class Core {
 							gameState.getLivesRemaining() > 0
 									&& (endless
 									|| gameState.getLevel() <= NUM_LEVELS));
-
-					if (staminaBlocked) {
-						break;
-					}
 
 					if (!endless && exitStoryAfterClear) {
 						returnCode = 1;

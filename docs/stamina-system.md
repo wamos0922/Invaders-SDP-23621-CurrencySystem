@@ -11,11 +11,11 @@ This document describes the player-facing stamina rules implemented for GOG-11.
 
 ## Story Mode
 
-- Story Mode consumes 1 stamina for **each level attempt**.
-- The first level costs 1 stamina when the player starts a new story or loads a save.
-- Clearing a level does not charge again immediately; the next stamina is consumed immediately before the next level begins.
-- If the player runs out of lives and chooses Play Again, the restarted attempt costs another 1 stamina, whether continuing the same saved level or choosing another save slot.
-- If no stamina remains before a level starts, that level is not launched. The player is returned to the title screen and shown the Energy Status popup. Progress from the previously cleared level remains checkpointed.
+- Story Mode consumes 1 stamina for **a new attempt** (New Game, Continue from a checkpoint, level replay, or Play Again after defeat or quitting).
+- Continuing directly after a clear costs nothing, even at zero stamina. Lives carry forward without periodic extra lives; normal life pickups still work.
+- Each paid attempt starts with 3 base lives. Pause-menu Restart costs 1 stamina, restores full lives and restarts the current level. A failed charge leaves the player paused with their state unchanged.
+- Death or quitting ends the paid attempt. The next attempt costs 1 stamina; there is no second charge at death or exit. The last checkpoint remains saved.
+- At zero stamina, a new attempt is blocked and the Energy Status popup is shown. Other modes, regeneration and refills are unchanged.
 
 ## Endless Mode
 
