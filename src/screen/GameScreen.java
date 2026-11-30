@@ -1160,6 +1160,19 @@ public class GameScreen extends Screen {
 				this.screenShake.update();
 				drawManager.setWorldOffset(this.screenShake.getOffsetX(), this.screenShake.getOffsetY());
 			}
+			// GOG-101: corrupt only the backdrop, before real boss, attacks and HUD.
+			if (isStoryAttempt() && this.superweaponSequence.isFightActive()
+					&& !fight.isWon() && !fight.isLost()) {
+				boolean megaCharge = false;
+				for (SuperweaponFight.Beam beam : fight.getBeams()) {
+					if (beam.mega && fight.getFrame() >= beam.start && fight.getFrame() < beam.fire) {
+						megaCharge = true;
+						break;
+					}
+				}
+				SuperweaponInterference.draw(g, this.width, this.height, fight.getFrame(),
+						fight.isPhaseTwo(), megaCharge);
+			}
 			this.superweaponSequence.drawWorld(g);
 			if (this.ghostTrail != null) {
 				if (active && !fight.isRecovering())
