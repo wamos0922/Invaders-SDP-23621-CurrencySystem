@@ -1,6 +1,5 @@
 package screen;
 
-
 import java.awt.Color;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
@@ -13,6 +12,8 @@ import java.util.LinkedList;
 import java.util.Queue;
 import java.util.Set;
 
+import endless.EndlessCardSelection;
+import endless.EndlessCardVisuals;
 import engine.soundEngine.Sound;
 import engine.soundEngine.SoundManager;
 import story.StoryMusic;
