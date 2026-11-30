@@ -129,7 +129,7 @@ public class ShardSpaceScreen extends Screen {
 		if (this.selected < Mode.values().length)
 			this.backgroundMode = Mode.values()[this.selected];
 		MenuBackground.drawImage(this.drawManager, this,
-				ShardSpaceBackgrounds.forMode(this.backgroundMode));
+				ShardSpaceBackgrounds.forMenu(this.backgroundMode));
 		this.drawManager.drawScreenTitle(this, "Shard Space");
 
 		LocalDate today = LocalDate.now();

@@ -1166,7 +1166,7 @@ public final class Core {
 					reward);
 			// The results keep the mode's Shard Space background.
 			((ChallengeResultScreen) currentScreen).setBackground(
-					ShardSpaceBackgrounds.forMode(mode));
+					ShardSpaceBackgrounds.forMenu(mode));
 			frame.setScreen(currentScreen);
 		}
 	}

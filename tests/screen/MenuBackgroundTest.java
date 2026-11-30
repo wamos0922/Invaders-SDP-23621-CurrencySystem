@@ -22,6 +22,12 @@ public final class MenuBackgroundTest {
         for (ShardSpace.Mode mode : ShardSpace.Mode.values()) {
             check(ShardSpaceBackgrounds.forMode(mode) != null, mode + " has no background image");
             check(ShardSpaceBackgrounds.forMode(mode).getWidth() > 0, mode + " image is empty");
+            // Menus use the mode's own art when it exists...
+            check(ShardSpaceBackgrounds.forMenu(mode) == ShardSpaceBackgrounds.forMode(mode),
+                    mode + " menu doesn't use its own image");
+            // ...and the act's story background is there to fall back on.
+            check(engine.StoryBackgrounds.forLevel(ShardSpace.stagesFor(mode).get(0).getLevel()) != null,
+                    mode + " has no story background to fall back on");
         }
         System.out.println("MenuBackgroundTest: " + checks + " checks passed");
     }
