@@ -2,9 +2,7 @@ package screen;
 
 /** Main-menu entries. */
 public enum MenuItem {
-	MAIN_STORY("Story",StoryOptionsPanel.CODE,true),
-	ENDLESS("Endless game",8,true),
-	CHALLENGES("Challenges",ChallengeMenuScreen.CODE,true), // GOG-102
+	PLAY("Play",PlayScreen.CODE,true), // Story, Endless, Challenges, Shard Space
 	SHIP_SELECT("Customize",7,true),
 	SHOP("Shop",5,true),
 	ACHIEVEMENTS("Achievements",6,true),

@@ -473,20 +473,7 @@ public class TitleScreen extends Screen {
 			return;
 		}
 
-		// Story opens its submenu even without stamina; Core checks before play.
-		if (this.selected == MenuItem.ENDLESS
-				&& !StaminaManager.getInstance().canStartRun()) {
-			this.showingStaminaInfo = true;
-			this.ignoreMouseUntilRelease = this.inputManager.isMousePressed();
-			return;
-		}
-
-		// The title music only belongs to the menu, so stop it when a game starts.
-		if (this.selected == MenuItem.MAIN_STORY
-				|| this.selected == MenuItem.ENDLESS) {
-			SoundManager.getInstance().stopBgm();
-		}
-
+		// Stamina and the menu music are handled in the Play tab now.
 		lastSelected = this.selected;
 		this.returnCode = this.selected.getCode();
 		this.isRunning = false;
