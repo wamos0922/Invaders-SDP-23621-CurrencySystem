@@ -21,6 +21,27 @@ public enum EnemyType {
 	/** Original enemy: no ability, sprite chosen by row. */
 	NORMAL(null, null, Color.WHITE, 0, 0),
 
+	/*
+	 * Act 1 (Earth Escape) enemies as types, for the endless random rows
+	 * (GOG-124). Story Act 1 still picks these sprites by row, so its
+	 * levels are unchanged. Same colours and points as there; no ability.
+	 */
+	/** Act 1, row 1 (earth-cloud). */
+	OVERSEER(SpriteType.Overseer1, SpriteType.Overseer2,
+			EnemyShip.EARTH_CLOUD, 50, 0),
+	/** Act 1, row 2 (earth-sky). */
+	HUNTER_JET(SpriteType.HunterJet1, SpriteType.HunterJet2,
+			EnemyShip.EARTH_SKY, 40, 0),
+	/** Act 1, row 3 (earth-land). */
+	WARDEN_BOT(SpriteType.WardenBot1, SpriteType.WardenBot2,
+			EnemyShip.EARTH_LAND, 30, 0),
+	/** Act 1, row 4 (earth-desert). */
+	CRAWLER(SpriteType.Crawler1, SpriteType.Crawler2,
+			EnemyShip.EARTH_DESERT, 20, 0),
+	/** Act 1, row 5 (earth-ocean). */
+	SENTRY_DRONE(SpriteType.SentryDrone1, SpriteType.SentryDrone2,
+			EnemyShip.EARTH_OCEAN, 10, 0),
+
 	/** Act 2 enemy with no ability (jupiter-red-spot). */
 	STORM_KING(SpriteType.StormKing1, SpriteType.StormKing2,
 			new Color(0xec6a45), 20, 0),
