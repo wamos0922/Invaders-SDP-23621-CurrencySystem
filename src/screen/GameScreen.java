@@ -24,6 +24,8 @@ import engine.CurrencyManager;
 import engine.DailyChallenge;
 import engine.DeveloperGame;
 import engine.EndlessMode;
+import engine.StaminaManager;
+import engine.StoryRun;
 import engine.GameSettings;
 import engine.GameState;
 import engine.Achievement;
@@ -1100,7 +1102,7 @@ public class GameScreen extends Screen {
 				this.superweaponSequence.getCinematicLabel(), 74,
 				this.superweaponSequence.isWaitingForConfirmation() ? Color.WHITE : Color.RED);
 		if (this.paused) {
-			String[] options = {PauseOption.RESUME.getLabel(), PauseOption.RESTART.getLabel(), PauseOption.QUIT.getLabel()};
+			String[] options = {PauseOption.RESUME.getLabel(), restartLabel(), PauseOption.QUIT.getLabel()};
 			drawManager.drawPauseMenu(this, options, this.pauseSelection.ordinal());
 			drawManager.drawKeyHints(this, "w+s / arrows to move, space to select, P to resume");
 		}
@@ -1343,17 +1345,37 @@ public class GameScreen extends Screen {
 		this.pauseStartedAt = 0;
 	}
 
-	/**
-	 * Restarts the current level: score, lives, bullets shot, ships
-	 * destroyed and pending diamonds go back to what they were when the
-	 * level began, and every on-screen element is rebuilt from scratch.
-	 */
+	/** Daily, weekly and Shard Space must not inherit Story stamina rules. */
+	private boolean isStoryAttempt() {
+		return !EndlessMode.isEnabled() && !DailyChallenge.isRunning()
+				&& !engine.ShardSpace.isRunning();
+	}
+
+	private String restartLabel() {
+		return isStoryAttempt() ? "Restart (-1 energy)" : PauseOption.RESTART.getLabel();
+	}
+
+	/** Restore the level snapshot; a paid Story restart also restores full lives. */
 	private void restartLevel() {
+		final boolean story = isStoryAttempt();
+		if (story && (this.levelFinished || this.gameOverActive || this.lives <= 0)) {
+			resumeGameplay();
+			return;
+		}
+		int restartLives = StoryRun.restartLives(story, this.initialLives,
+				() -> StaminaManager.getInstance().tryConsumeForRun());
+		if (restartLives < 0) {
+			// Do not alter any state when the stamina transaction fails.
+			javax.swing.JOptionPane.showMessageDialog(null,
+					"Not enough energy to restart. Resume or quit to menu.");
+			inputManager.releaseAll();
+			return;
+		}
 		// Restart Level 40 from the Commander cue; the Superweapon cue will
 		// start at 0:51 again only after the next confirmation.
 		if (isStoryFinalBoss()) StoryMusic.stop();
 		this.score = this.initialScore;
-		this.lives = this.initialLives;
+		this.lives = restartLives;
 		this.vulnerableActive = false; // GOG-86
 		this.bulletsShot = this.initialBulletsShot;
 		this.shipsDestroyed = this.initialShipsDestroyed;
@@ -1362,6 +1384,11 @@ public class GameScreen extends Screen {
 		this.tookDamage = false; // a restarted level can still be flawless
 		this.levelFinished = false;
 		this.blackHole = null;
+		if (story) {
+			// Reinitialization replaces these listeners; remove the old ones first.
+			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.damageDim);
+			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.lightningChain);
+		}
 		initialize();
 		this.paused = false;
 	}
@@ -1522,7 +1549,7 @@ public class GameScreen extends Screen {
 
 		if (this.paused) {
 			String[] options = { PauseOption.RESUME.getLabel(),
-					PauseOption.RESTART.getLabel(),
+					restartLabel(),
 					PauseOption.QUIT.getLabel() };
 			drawManager.drawPauseMenu(this, options,
 					this.pauseSelection.ordinal());
