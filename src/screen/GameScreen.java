@@ -260,7 +260,7 @@ public class GameScreen extends Screen {
 	private int coinsCollected;
 	/** Moment the game starts. */
 	private long gameStartTime;
-	/** Short introduction for normal Story levels only (GOG-101). */
+	/** Short introduction for all Story levels (GOG-101). */
 	private boolean quickStoryIntro;
 	/** Checks if the level is finished. */
 	private boolean levelFinished;
@@ -549,7 +549,7 @@ public class GameScreen extends Screen {
 		this.meteors = new MeteorManager(this.level, this.width, this.height,SEPARATION_LINE_HEIGHT);
 		this.pointsEffect = new PointsEffect(SEPARATION_LINE_HEIGHT);
 		this.scoreBoostPopups = new ArrayList<long[]>(); // Item System (Team CS)
-		this.quickStoryIntro = StoryLevelIntro.isEnabled(isStoryAttempt(), this.midBoss != null);
+		this.quickStoryIntro = StoryLevelIntro.isEnabled(isStoryAttempt());
 		final int startDelay = this.quickStoryIntro ? StoryLevelIntro.COUNTDOWN_MS : INPUT_DELAY;
 		// Warp In effect, null if not bought or switched off. AUTHORED BY: VFX TEAM (Effection) */
 		if (PurchaseManager.getInstance().isEffectOn("warp_in")) {
@@ -1332,7 +1332,7 @@ public class GameScreen extends Screen {
 	private void resumeGameplay() {
 		if (this.paused && this.quickStoryIntro) {
 			long elapsedAtPause = this.pauseStartedAt - this.gameStartTime;
-			if (StoryLevelIntro.isVisible(elapsedAtPause)) {
+			if (StoryLevelIntro.isVisible(elapsedAtPause, this.midBoss != null)) {
 				long pausedMillis = Math.max(0L, System.currentTimeMillis() - this.pauseStartedAt);
 				this.gameStartTime += pausedMillis;
 				if (!StoryLevelIntro.combatReady(elapsedAtPause))
@@ -1597,7 +1597,7 @@ public class GameScreen extends Screen {
 		// stays visible instead of being painted over).
 		if (!this.paused && this.quickStoryIntro && !this.levelFinished && this.lives > 0) {
 			long elapsed = System.currentTimeMillis() - this.gameStartTime;
-			if (StoryLevelIntro.isVisible(elapsed)) {
+			if (StoryLevelIntro.isVisible(elapsed, this.midBoss != null)) {
 				StoryLevelIntro.draw(drawManager.getWorldGraphics(),
 						drawManager.getPixelFont(16f, true), this.width, this.height,
 						this.level, elapsed);
