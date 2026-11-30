@@ -563,6 +563,10 @@ public final class Core {
 								+ summary.getBossesBeaten() + " bosses, "
 								+ summary.getDiamondsBanked()
 								+ " diamonds banked.");
+						// Show the run's result before the score screen.
+						currentScreen = new EndlessSummaryScreen(width,
+								height, FPS, summary);
+						frame.setScreen(currentScreen);
 					} else {
 						gameState = withPendingDiamonds(gameState, 0);
 					}
