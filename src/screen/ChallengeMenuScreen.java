@@ -4,14 +4,12 @@ import java.awt.Color;
 import java.awt.event.KeyEvent;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 import engine.ChallengeRewards;
 import engine.Cooldown;
 import engine.Core;
 import engine.DailyChallenge;
-import engine.ShardSpace;
 import engine.WeeklyChallenge;
 import skilltree.ShardType;
 
@@ -198,44 +196,31 @@ public class ChallengeMenuScreen extends Screen {
 	}
 
 	/**
-	 * Draws what clearing the challenge pays (GOG-46), or that this day's
-	 * or week's reward was already paid.
+	 * Draws what clearing the challenge pays (GOG-46) as shard boxes,
+	 * greyed out once this day's or week's reward was paid.
 	 *
 	 * @param weekly
 	 *            True for the weekly challenge.
 	 * @param top
 	 *            First line's y.
-	 * @return y of the last line drawn.
+	 * @return y under the boxes.
 	 */
 	private int drawReward(final boolean weekly, final int top) {
 		ChallengeRewards rewards = ChallengeRewards.getInstance();
 		LocalDate today = LocalDate.now();
-		if (weekly ? rewards.isWeeklyClaimed(today)
-				: rewards.isDailyClaimed(today)) {
-			this.drawManager.drawCenteredRegularString(this, weekly
-					? "Reward claimed this week" : "Reward claimed today",
-					top, MUTED);
-			return top;
-		}
-		int[] reward = weekly ? ChallengeRewards.WEEKLY
-				: ChallengeRewards.DAILY;
-		List<String> parts = new ArrayList<String>();
-		for (ShardType type : ShardType.values())
-			if (reward[type.ordinal()] > 0)
-				parts.add(reward[type.ordinal()] + " "
-						+ type.getDisplayName());
+		boolean claimed = weekly ? rewards.isWeeklyClaimed(today)
+				: rewards.isDailyClaimed(today);
+		this.drawManager.drawCenteredRegularString(this, claimed
+				? (weekly ? "Reward claimed this week" : "Reward claimed today")
+				: (weekly ? "Clear reward, once a week" : "Clear reward, once a day"),
+				top, claimed ? MUTED : Color.WHITE);
+		List<RewardBoxes.Box> boxes = RewardBoxes.of(weekly
+				? ChallengeRewards.WEEKLY : ChallengeRewards.DAILY);
+		// The weekly's Mythic bonus is a chance, shown as a percentage.
 		if (weekly)
-			parts.add(Math.round(ChallengeRewards.WEEKLY_MYTHIC_CHANCE * 100)
-					+ "% +1 Mythic");
-		// Three per line, so the weekly reward fits the screen.
-		int y = top;
-		for (int i = 0; i < parts.size(); i += 3) {
-			this.drawManager.drawCenteredRegularString(this,
-					(i == 0 ? "Reward: " : "") + String.join(", ",
-							parts.subList(i, Math.min(parts.size(), i + 3))),
-					y, Color.GREEN);
-			y += 22;
-		}
-		return y - 22;
+			boxes.add(new RewardBoxes.Box(ShardType.MYTHIC, Math.round(
+					ChallengeRewards.WEEKLY_MYTHIC_CHANCE * 100) + "%"));
+		return RewardBoxes.draw(this.drawManager, this, boxes, top + 8, true,
+				claimed);
 	}
 }
