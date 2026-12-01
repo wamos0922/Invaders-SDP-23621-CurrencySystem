@@ -42,7 +42,7 @@ After a conversation with Prof. Lee on 17 Nov 2026 we wrote down the evaluation 
 | Roles in README | README roles table |
 | Static analysis | Ticket GOG-68, report and screenshots in `docs/process/` |
 | Reviews and CI | PR reviews on GitHub, links in tickets |
-| Testing | Plain Java tests in `tests/` by feature owners, run by the CI `tests` job; test plan and report from the tester |
+| Testing | Plain Java tests in `tests/` by feature owners, run by the CI `tests` job; full playthrough with bug subtasks (GOG-153) and test plan and report (GOG-154) by the tester |
 | Presentation | Checklist in GOG-66 |
 
 ## 4. Starting state (17 Nov 2026)
@@ -79,7 +79,7 @@ Key facts at the time:
 **Testing: shared, not a one-person job.**
 - Each feature owner writes unit tests for their own logic (we planned JUnit like the CSE2024 labs, but in practice the tests are plain Java programs with their own `main()` and `check()` helper in `tests/`, and CI runs them).
 - The tester owns the bigger picture: the test plan and checklist, weekly playtests, bug tickets and the final test report.
-- We cap the tester at about 4-5 tickets to avoid overload and last-week crunch. The tester's tickets are on hold until he has been asked what he prefers.
+- We cap the tester at about 4-5 tickets to avoid overload and last-week crunch. On 2 Dec 2026 the tester (Akif) has four open tickets: GOG-68 (static analysis), GOG-144 (endless playtest), GOG-153 (full playthrough) and GOG-154 (test plan and report). His earlier boss review ticket GOG-87 was merged into GOG-153.
 
 **Documentation: one epic, one ticket.** Docs get their own epic (GOG-63) so the work is visible in Jira. We first created four child tickets, then merged them into a single task (GOG-66) with a checklist, the same style as GOG-6. One ticket is easier to keep up to date, and GOG-64, 65 and 67 were deleted as duplicates.
 
@@ -94,7 +94,10 @@ Key facts at the time:
 - **WIP limit:** at most 3 tickets In Progress per person (raised from 2 at Team Meeting #2, 25 Nov 2026).
 - **Weekly planning:** at the start of each week we choose what moves from Idea to To Do. Nothing is committed beyond that week.
 - **Weekly review and retro:** at the end of each week we note what finished, what slipped and what to change.
-- **Every ticket** has one owner, a due date, and a parent epic or feature.
+- **Every ticket** has one owner, a due date, and a parent epic or feature. (Checked on 1 Dec 2026: every open ticket meets this.)
+- **Ticket types:** a *Feature* adds something the player can do or see; a *Task* is team work that does not change the game (testing, documentation, analysis); a *Subtask* is one piece of a feature or task. Jira cannot nest subtasks, so a ticket that needs subtasks must be a Feature or Task.
+- **Closing tickets we will not do:** duplicate or dropped tickets are closed with a comment that says why (duplicate of / dropped by team decision), not deleted, so the history stays visible.
+- **Dependencies:** when one ticket needs another's work, we add a Jira "blocks" link instead of making it part of the other ticket's "Done when".
 - **Priority labels:** Must, Should or Stretch. Challenge modes, shard space and the skill tree are Stretch. The core game ships first.
 - **Definition of Done:** the `pr-title` check and CI are green (build, smoke test and `tests/`) and the game runs; the owner added or updated a test in `tests/` for their own logic; the PR is reviewed by one of the three reviewers (never the author) and the approval says what was checked; the ticket key (for example `GOG-13`) is in the branch and PR title; merged with a merge commit; screen work is reachable from the menu and exits with ESC. Full list in `CONTRIBUTING.md`.
 - **Git conventions** (details in `CONTRIBUTING.md`): branch `GOG-<number>-<short-feature>` (key in uppercase so Jira links it); commit `<type>: <subject>` with optional `Refs GOG-<n>` footer; PR title `<type>: <subject> (GOG-<n>)`, checked by the `pr-title` workflow; merge commit (decided 26 Nov 2026, not squash).
@@ -105,7 +108,7 @@ Key facts at the time:
 
 ## 8. Changes and status
 
-Update this list as work is done. Last updated 26 Nov 2026 (Team Meeting #2 and the 26 Nov decisions added below).
+Update this list as work is done. Last updated 2 Dec 2026, 00:50 KST (Team Meeting #3, the 1 Dec Jira cleanup and statuses checked against Jira and GitHub).
 
 **Done**
 - [x] Documentation epic **GOG-63** created, with one task **GOG-66** (checklist for README, process notes and presentation). GOG-64, 65 and 67 were deleted as duplicates.
@@ -119,7 +122,7 @@ Update this list as work is done. Last updated 26 Nov 2026 (Team Meeting #2 and 
 **Team Meeting #2 (25 Nov 2026)**
 - [x] Decided: WIP limit raised from 2 to 3 tickets In Progress per person.
 - [x] Decided: PR size limit raised from 400 to 500 changed lines.
-- [ ] Still open from the meeting: assign an integration owner, set due dates for boss tickets GOG-74 to 86.
+- [ ] Still open from the meeting: assign an integration owner. (Due dates for the boss tickets are no longer needed for the finished work: the boss tickets in GOG-74 to 86 were done by 27 Nov.)
 
 **Team decisions (26 Nov 2026)**
 - [x] Merge method is a merge commit, not squash.
@@ -127,16 +130,42 @@ Update this list as work is done. Last updated 26 Nov 2026 (Team Meeting #2 and 
 - [x] Feature freeze on 4 Dec 2026, agreed by everyone.
 - [x] Reviewer order is the same in every document: Akif, then Ikhwan (wam), then Haikal.
 
+**Team decision (27 Nov 2026)**
+- [x] The challenge and shard tickets moved to 2 Dec 2026, so the fundamental parts of the game (Asyrafuddin, Nik Ammar, Wafi) could be completed first.
+
+**Team Meeting #3 (1 Dec 2026, last team meeting; Prof. Lee attended)**
+- [x] Level-up card tickets restructured: GOG-117 to 122 are now subtasks of the card feature GOG-9. GOG-114 to 116 covered the same work, so they were closed as duplicates with a comment (not deleted).
+- [x] Card rule written in GOG-9: a choice of 1 of 3 cards after every 5 cleared waves; the old five-wave diamond checkpoint is removed and diamonds are banked once at the end of the run (GOG-141).
+- [x] Stretch tickets dropped before the freeze: GOG-136 (wave modifiers) and GOG-140 (endless music and SFX), closed with a "dropped by team decision" comment.
+- [x] Achievements grouped under GOG-96: GOG-143 (endless achievements) moved under it, and Wafi added GOG-148 (story and boss achievements).
+- [x] Slides and rehearsal stay as checklist items in GOG-66, not separate tickets.
+- [x] New testing tickets for Akif under GOG-63: GOG-153 (full playthrough and bug fixing, due 5 Dec) and GOG-154 (test plan and test report, due 6 Dec). Bugs found are logged as subtasks of GOG-153 (section 11).
+- [x] GOG-87 (boss review and playtest) merged into GOG-153, which covers story levels 1-40 and all four bosses, and closed with a comment (2 Dec).
+
+**Jira cleanup (1-2 Dec 2026)**
+- [x] Finished work that was still open was closed: GOG-7, 93, 94, 95, 106, 117, 123 and 141.
+- [x] GOG-112 ("Cancel") removed; GOG-123 renamed "Enemy Variant System (Endless)" so it is not confused with GOG-8.
+- [x] GOG-87 moved under GOG-63 (it had no parent) before it was closed.
+- [x] Due dates set on the 22 open tickets that had none. Every open ticket now has an owner, a due date and a parent.
+- [x] Dependency links: GOG-132 blocks GOG-143 (endless achievements use its wave and boss counts); GOG-6 and GOG-8 block GOG-148 (both already Done). GOG-132's "Done when" now only needs GOG-141 and GOG-142.
+- [x] GOG-103 (tests in CI) changed from Feature to Task, to match the ticket-type rule (section 7).
+- [x] Wrong ticket keys explained in comments: the Play tab menu work was branched under GOG-113 (story stamina) instead of GOG-127 (explained by Ikhwan on GOG-127), and the menu backgrounds under GOG-114 instead of GOG-128 (explained on GOG-114).
+- [x] GOG-70 (Progression epic) is Done (1 Dec).
+
 **Still to do**
-- [ ] Close or remove GOG-36 ("cancel").
-- [ ] Set GOG-18, GOG-19 and GOG-70 to In Progress.
-- [ ] Decide the owner of GOG-68 (static analysis) and the tool (SpotBugs, Checkstyle or SonarLint).
+- [x] Close or remove GOG-36 ("cancel"): no longer in Jira.
+- [x] GOG-70: no longer needed, the epic is Done.
+- [ ] Decide the tool for static analysis (SpotBugs, Checkstyle or SonarLint). GOG-68 (Akif) is due 3 Dec and has not started.
 - [ ] Set the WIP limit to 3 in Jira (In Review already exists and is where testing happens; the Testing column was cancelled).
-- [ ] Merge the CI `tests` job and fix or exclude any test that cannot run on the CI machine.
-- [ ] Add due dates and Must / Should / Stretch labels.
-- [ ] Create the tester's tickets (on hold until Akif says what he prefers).
-- [ ] Decide whether to merge GOG-39 to 43 into one ticket "Design 5 shard rarities" (optional).
-- [ ] Check GOG-35 with Muizzuddin (not moved yet).
+- [ ] Agree whether parent tickets count toward the WIP limit. Proposed: only work tickets count (subtasks, and tasks or features without subtasks); parents and epics do not.
+- [x] CI `tests` job added (GOG-103, 26 Nov); the tests that cannot run on CI are excluded (section 11).
+- [x] Add due dates (done 1 Dec).
+- [ ] Add Must / Should / Stretch labels (no ticket uses them yet).
+- [x] Create the tester's tickets: GOG-68, GOG-144, GOG-153 and GOG-154 are assigned to Akif.
+- [ ] Create a ticket to fix the two stale tests (`EffectIntegrationTest`, `TwoHitEnemyTest`).
+- [ ] Small Jira fixes: move GOG-151 to Done (its work is merged); the endless background work was branched under the parent GOG-131, so check whether GOG-137 is finished; the 1 Dec comment on GOG-109 should point to GOG-141, not GOG-109.
+- [x] Merging GOG-39 to 43 is no longer needed: all five were finished on 22 Nov.
+- [x] GOG-35 (story visuals and sound) was finished by Muizzuddin on 27 Nov.
 
 ## 9. Reassignments
 
@@ -178,30 +207,32 @@ Before the changes, 15 tickets were unassigned and Wafi and Nikmar had one ticke
 
 | Member | Role in the second half | Main work |
 | --- | --- | --- |
-| Haikal Fiqri | Team lead, Jira admin | Jira setup and workflow, git rules, PR template, process docs, mode selection menu, animated main menu |
-| Zarith Imran | Game modes | Endless and story modes, free-roam movement, level completion rewards |
-| Aqil Amani | Level cards and stamina | Stamina system |
-| Ikhwan Zarif | Progression | Shards, skill tree, customize screens, shard space mode |
-| Muizzuddin | Story mode | Story script, story menu, planet progression, visuals and sound |
-| Wafi | Story content | Planet backgrounds, tutorial level, shard designs |
-| Asyrafuddin | Enemies and bosses | Enemy design and gameplay for levels 1-9 and 21-29, bosses at levels 10 and 30 |
-| Nik Ammar | Enemies and bosses | Enemy design and gameplay for levels 11-19 and 31-39, bosses at levels 20 and 40 |
-| Akif | Tester and main PR reviewer | Review and playtest, static analysis |
+| Haikal Fiqri | Team lead, Jira admin | Jira setup and workflow, git rules, PR template, process docs, tests in CI, mode selection menu, animated main menu |
+| Zarith Imran | Game modes | Endless and story modes, free-roam movement, level completion rewards, daily and weekly challenges, endless run summary and best wave, endless wave director |
+| Aqil Amani | Level cards and stamina | Stamina system, endless level-up cards (card system, selection screen, power-up cards) |
+| Ikhwan Zarif | Progression | Shards, skill tree, customize screens, Shard Space mode, challenge rewards, menu redesign |
+| Muizzuddin | Story mode | Story script, story menu, planet progression, visuals and sound, level selection, difficulty and reward balancing, story stamina, level completion screen |
+| Wafi | Story content | Planet backgrounds, tutorial level, shard designs, Shard Space and endless backgrounds, achievements |
+| Asyrafuddin | Enemies and bosses | Enemy design and gameplay for levels 1-9 and 21-29, bosses at levels 10 and 30, endless enemy and boss systems, weaker story bosses in challenges |
+| Nik Ammar | Enemies and bosses | Enemy design and gameplay for levels 11-19 and 31-39, bosses at levels 20 and 40, Shard Space boss and enemies |
+| Akif | Tester and main PR reviewer | PR review and playtest, static analysis, full playthrough, test plan and report |
+
+The README roles table should be updated to match this one (GOG-66).
 
 
 ## 11. Testing and quality plan
 
 - **Unit tests:** each feature owner tests their own logic with a plain Java test in `tests/` (own `main()` and `check()` helper, not JUnit; arrange-act-assert order, with the steps labelled in only some files). CI compiles and runs all of them. Amani's stamina tests (GOG-59, GOG-62) are the first example.
-- **Tests CI skips:** `EffectIntegrationTest` and `TwoHitEnemyTest` are stale (they read level settings that no longer exist), and `test.StoryTest` is an interactive playtest. CI excludes these three on purpose; fixing the two stale tests is a follow-up under GOG-63.
-- **Test plan and checklist:** by the tester, covering every feature (*on hold*).
-- **Weekly playtest:** one per week, under GOG-63, with bugs logged as tickets.
+- **Tests CI skips:** `EffectIntegrationTest` and `TwoHitEnemyTest` are stale (they read level settings that no longer exist), and `test.StoryTest` is an interactive playtest. CI excludes these three on purpose; fixing the two stale tests is a follow-up under GOG-63 (no ticket yet).
+- **Local check (1 Dec 2026, 01:35 KST):** `main` compiled, all 47 tests that CI runs passed, and the game reached the profile selection screen with no exception (run on Java 21 with the same exclusions; CI uses Java 17).
+- **Test plan and report (GOG-154, Akif):** the plan (what is tested, how, and what counts as a pass) by 4 Dec, before the playthrough; the report (CI results, PR reviews, playthrough bugs, static analysis summary, known issues) by 6 Dec. Both saved in `docs/testing/` and linked from the README and GOG-66.
+- **Full playthrough (GOG-153, Akif, after the 4 Dec freeze, due 5 Dec):** every mode and menu on the latest `main` (story levels 1-40 and all four bosses, endless, challenges, Shard Space, shop and customize, stamina, pause and ESC), with no "Exception" in the log. It replaces the weekly playtests, which were not done, and includes the boss checks from GOG-87.
+- **Bugs found:** one **subtask of GOG-153 per bug**, titled `Bug: <what goes wrong>`, with steps to reproduce, what happened, what should happen and a screenshot, assigned to the owner of that feature and due before 7 Dec. The fix PR uses the bug subtask's key. Very small issues from the same owner may share one subtask; bugs that will not be fixed in time are closed with a "won't fix" comment.
 - **Code review:** every PR is reviewed by Akif, Ikhwan or Haikal (in that priority), never the author; reviews stay on GitHub, with P1-P5 priority tags (see `CONTRIBUTING.md`).
 - **Static analysis:** a tool such as SpotBugs, Checkstyle or SonarLint is run on the repo (GOG-68). We keep the before and after results and note the tool and version.
-- **Test report:** written near the end by the tester.
-
 ## 12. Weekly check-in log
 
-Fill in at the end of each week. Weeks 1 and 2 were filled from Jira (resolution dates, KST) on 26 Nov 2026. Week 2 is still running, so update it on 30 Nov.
+Fill in at the end of each week. Weeks 1 and 2 were filled from Jira (resolution dates, KST): week 1 on 26 Nov 2026 and week 2 on 1 Dec 2026. Week 3 is filled up to 2 Dec 2026, 00:50 KST.
 
 ### Week 1 (17-23 Nov)
 - **Planned (moved to To Do):** the open tickets after the 17 Nov reassignments (section 9). Jira has no sprints, so the plan was not recorded as a separate step.
@@ -217,24 +248,53 @@ Fill in at the end of each week. Weeks 1 and 2 were filled from Jira (resolution
 - **Slipped and why:** GOG-10, 14, 23, 27, 28, 30, 31, 33, 38, 51 and 52 were open on 17 Nov and finished in week 2. Wafi and Ikhwan started the week with 7 open tickets each, the highest in the team. New work was also added mid-week (boss tickets GOG-74 to 86 on 22 Nov, skill tree tickets GOG-88 to 91 on 23 Nov). Most reviews and merges landed on 24-25 Nov (PRs #35 to #38). The tester's tickets (GOG-68, GOG-87) were not started.
 - **Change for next week:** reviewer order agreed (Akif, Ikhwan, Haikal) and git conventions written in `CONTRIBUTING.md` and the PR template (23 Nov); GOG-20 merged into GOG-63.
 
-### Week 2 (24-30 Nov, so far)
+### Week 2 (24-30 Nov)
 - **Planned:** boss and enemy tickets (GOG-74 to 86), skill tree (GOG-88 to 91), polish tickets (GOG-96 to 101), daily challenge (GOG-102), and the docs tickets GOG-92 to 95 (created 23 Nov).
-- **Finished so far (16 tickets, to 26 Nov):**
-  - Ikhwan: GOG-10 (shard wallet), GOG-33, GOG-51, GOG-52 (customize screens), GOG-88 (skill tree data)
+- **Finished (48 tickets):**
+  - Ikhwan: GOG-10 (shard wallet), GOG-33, GOG-51, GOG-52 (customize screens), GOG-34 and GOG-88 to 91 (skill tree, converter, ship abilities), GOG-46, GOG-48, GOG-49 (challenge rewards, Shard Space), GOG-127 to 129 (menu redesign)
+  - Asyrafuddin: GOG-8 (enemy variants and bosses), GOG-28, GOG-85 (levels 21-29), GOG-74, GOG-78 (boss, level 10), GOG-76, GOG-81 (boss, level 30), GOG-124, GOG-125 (endless enemy and boss systems)
+  - Nikmar: GOG-27, GOG-30 (enemy design), GOG-86 (enemy gameplay, levels 31-39), GOG-75, GOG-79 (boss, level 20), GOG-77, GOG-82 (boss, level 40)
+  - Imran: GOG-38 (level completion rewards), GOG-44, GOG-45, GOG-102 (weekly and daily challenges), GOG-104, GOG-109, GOG-110 (challenge and endless fixes)
+  - Muizzuddin: GOG-6 (story mode planet progression), GOG-23 (story level config), GOG-35 (visuals and sound), GOG-105 (difficulty rebalancing), GOG-111 (level selection), GOG-113 (story mode stamina)
   - Wafi: GOG-14 (planet backgrounds), GOG-31 (tutorial level)
-  - Muizzuddin: GOG-23 (story level config)
-  - Imran: GOG-38 (level completion rewards)
-  - Asyrafuddin: GOG-28 (enemy design, levels 21-29), GOG-74 (boss gameplay, level 10), GOG-78 (boss design, level 10)
-  - Nikmar: GOG-27, GOG-30 (enemy design), GOG-75 (boss gameplay, level 20), GOG-86 (enemy gameplay, levels 31-39)
-  - Haikal: docs PR #34 merged; GOG-92 to 95 are in progress or in review.
-- **Slipped and why:** boss levels 30 and 40 (GOG-76, 77, 79, 81, 82) are still To Do because their due dates are not set yet (open item from Team Meeting #2). GOG-85, GOG-90 and GOG-102 are In Review. The tester's tickets GOG-68 (static analysis) and GOG-87 (review and playtest) are still To Do.
+  - Haikal: GOG-92 (git rules), GOG-103 (tests in CI)
+- **Slipped and why:** the challenge and shard work still open (GOG-32, GOG-47, GOG-106 to 108) was moved to 2 Dec on 27 Nov, so the fundamental parts could come first. The docs tickets GOG-93 to 95 are still In Review, past their due dates. The healthbar redesign (GOG-98, due 28 Nov) and the parent ticket GOG-7 (due 17 Nov) are also still open. The tester's tickets GOG-68 (static analysis) and GOG-87 (review and playtest) are still To Do.
 - **Change for next week:** Team Meeting #2 (25 Nov) raised the WIP limit to 3 and the PR size to about 500 lines. On 26 Nov the team chose merge commits, cancelled the Testing column, and set the feature freeze for 4 Dec.
 
 ### Week 3 (1-7 Dec)
-- **Planned:** [list tickets]
-- **Finished:** [list tickets]
-- **Slipped and why:** [notes]
-- **What we would do differently:** [notes]
+- **Planned (46 tickets open on 1 Dec, before Team Meeting #3; feature freeze 4 Dec):**
+  - Haikal: GOG-66, GOG-93 to 95 (docs), GOG-135, GOG-138, GOG-139 (endless wave cap, banner, HUD)
+  - Amani: GOG-9 and GOG-114 to 122 (level-up cards)
+  - Imran: GOG-7, GOG-130 to 134 (endless waves, visuals and records), GOG-141, GOG-142
+  - Muizzuddin: GOG-97 to 101 (UI and progression polish), GOG-112 (titled "Cancel")
+  - Wafi: GOG-96, GOG-143 (achievements), GOG-106 (Shard Space backgrounds), GOG-137 (endless backgrounds)
+  - Akif: GOG-68 (static analysis), GOG-87 (review and playtest), GOG-144 (endless playtest and balance)
+  - Ikhwan: GOG-32 (shard obtain methods), GOG-126 (menu redesign)
+  - Asyrafuddin: GOG-47 (nerfed challenge bosses), GOG-123 (enemy variant system)
+  - Nikmar: GOG-107, GOG-108 (Shard Space boss and small enemies; 108 is Stretch)
+  - Unassigned: GOG-136 (wave modifiers), GOG-140 (endless music and SFX)
+- **Team Meeting #3 (1 Dec):** see section 8 for the decisions. Prof. Lee attended.
+- **Finished so far (23 tickets, 1 Dec to 2 Dec 00:50):** duplicates (GOG-114 to 116), dropped tickets (GOG-136, 140), the merged GOG-87 and epics are not counted.
+  - Ikhwan: GOG-32 (shard obtain methods), GOG-145 to 147, GOG-149, GOG-150 (menu redesign batch 2: achievements hall, high scores and settings, shop, customize, items page)
+  - Muizzuddin: GOG-99 (level reward balancing), GOG-100 (level completion screen), GOG-101 (level transitions)
+  - Imran: GOG-7 (game modes, parent), GOG-141 (run summary, diamonds banked at the end), GOG-142 (best wave per profile)
+  - Asyrafuddin: GOG-47 (weaker story bosses in challenges), GOG-123 (endless enemy system, parent), GOG-152 (level 40 boss kept for story mode only)
+  - Amani: GOG-117 (card data and upgrades), GOG-118 (card selection screen and endless hookup)
+  - Nikmar: GOG-107 (Shard Space boss), GOG-108 (Shard Space enemies, Stretch)
+  - Wafi: GOG-106 (Shard Space backgrounds)
+  - Haikal: GOG-93 to 95 (process document, PR and commit templates, README and team page)
+- **Open on 2 Dec, 00:50 (26 tickets, epics not counted):**
+  - Amani: GOG-9 (cards, parent), GOG-119 to 122 (offensive and defensive cards, balancing, testing). The first offensive cards are merged; GOG-119 is still In Progress.
+  - Imran: GOG-130 to 134 (wave director, endless visuals, run end, side spawns, warning arrows)
+  - Asyrafuddin: GOG-135, GOG-138, GOG-139 (wave cap, wave banner, endless HUD; taken over from Haikal at Haikal's request)
+  - Wafi: GOG-96, GOG-137, GOG-143, GOG-148 (achievements, endless backgrounds)
+  - Muizzuddin: GOG-97, GOG-98 (UI polish, health bar)
+  - Ikhwan: GOG-126, GOG-151 (menu redesign, power-up icons)
+  - Akif: GOG-68, GOG-144, GOG-153, GOG-154 (static analysis, endless playtest, playthrough, test plan and report)
+  - Haikal: GOG-66 (documentation, slides and rehearsal)
+- **Slipped and why (so far):** GOG-98 (health bar) was due 28 Nov and is still In Progress. GOG-135 (wave cap) is due 2 Dec and has not started. GOG-68 (static analysis, due 3 Dec) has not started, so the static analysis evidence is at risk. Some tickets lag behind GitHub: GOG-151 is In Review although its work is merged, and the endless background work was merged under the parent key GOG-131.
+- **Change for this week:** two stretch tickets dropped to protect the core features before the freeze; duplicates closed with comments instead of deleted; every open ticket given a due date; testing work (playthrough, test plan and report) made visible in Jira.
+- **What we would do differently:** see the 2 Dec additions in section 14.
 
 ## 13. Evidence and screenshots
 
@@ -250,6 +310,7 @@ Save images in `docs/process/images/` and date every file name. The "before" scr
 - [ ] `board-after-[date].png`: board with the new columns
 - [ ] `epics-after-[date].png`: epics including Documentation and quality
 - [ ] `workload-after-[date].png`: workload by assignee after reassignment
+- [ ] `list-after-2026-12-02.png`: the list view after the 1-2 Dec cleanup (every open ticket with an owner, due date and parent)
 
 **Later**
 - [ ] Static-analysis results (before and after)
@@ -266,8 +327,17 @@ Save images in `docs/process/images/` and date every file name. The "before" scr
 - Keep Jira clean as we go: correct parents and statuses, and close cancelled tickets.
 - Choose the test framework on day one. We planned JUnit but ended with plain Java test programs, and CI only started running them in the last week.
 
+**Added 2 Dec 2026, from the week 3 cleanup**
+- Agree the ticket structure with the feature owner before creating tickets. Two sets of card tickets (GOG-114 to 116 and GOG-117 to 122) were created for the same work and had to be merged.
+- Check the ticket key before creating a branch. Some menu work was branched under other members' tickets (GOG-113, GOG-114) and some under a parent ticket (GOG-131), which mixes up who did what.
+- Move the ticket when its PR merges. Several tickets stayed In Review or Idea after their work was on `main`, so Jira showed 61% done while the real figure was higher.
+- Give every ticket a due date when it is created. On 1 Dec, 22 open tickets had none.
+- Decide the stretch cut earlier. GOG-136 and GOG-140 were dropped only 3 days before the freeze.
+- Plan the playthrough and test report from the start. GOG-153 and GOG-154 were created 2 days before the freeze, and the weekly playtests never happened.
+- Write dependencies as Jira links, not inside another ticket's "Done when" (as first done with GOG-132 and endless achievements).
+
 ## 15. Links
 
 - Jira project: GOG (gog-spaceinvaders.atlassian.net)
 - Before-state snapshot: [`process/jira-snapshot-2026-11-17.md`](process/jira-snapshot-2026-11-17.md)
-- Documentation epic: GOG-63 (task GOG-66) · Static analysis: GOG-68 · Quality epic: GOG-20 (merged into GOG-63) · Progression epic: GOG-70
+- Documentation epic: GOG-63 (task GOG-66) · Static analysis: GOG-68 · Playthrough: GOG-153 · Test plan and report: GOG-154 · Quality epic: GOG-20 (merged into GOG-63) · Progression epic: GOG-70 (Done)
