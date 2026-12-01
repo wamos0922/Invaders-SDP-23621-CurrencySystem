@@ -49,6 +49,8 @@ public final class FileManager {
 	private static final String COINS_FILE = "coins";
 	/** Name of the file the player's diamond balance is persisted to. */
 	private static final String DIAMONDS_FILE = "diamonds";
+	/** Highest endless wave reached, per profile (GOG-142). */
+	private static final String ENDLESS_BEST_WAVE_FILE = "endless-best-wave";
 	/** Name of the file containing the player's stamina and regen timestamp. */
 	private static final String STAMINA_FILE = "stamina.properties";
 	/** Journal that makes stamina refills atomic across both save files. */
@@ -479,6 +481,27 @@ public final class FileManager {
 		if (!recoverPendingResourceTransaction())
 			return false;
 		return saveBalance(DIAMONDS_FILE, diamonds, "diamond");
+	}
+
+	/**
+	 * Loads the highest endless wave the player has reached (GOG-142).
+	 *
+	 * @return Saved best wave, or 0 if there is none yet.
+	 */
+	public int loadEndlessBestWave() {
+		return loadBalance(ENDLESS_BEST_WAVE_FILE, "endless best wave");
+	}
+
+	/**
+	 * Saves the highest endless wave the player has reached (GOG-142).
+	 *
+	 * @param wave
+	 *            Best wave to persist.
+	 * @return True if it was saved.
+	 */
+	public boolean saveEndlessBestWave(final int wave) {
+		return saveBalance(ENDLESS_BEST_WAVE_FILE, Math.max(0, wave),
+				"endless best wave");
 	}
 
 	/**

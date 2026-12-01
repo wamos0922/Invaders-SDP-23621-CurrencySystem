@@ -9,7 +9,8 @@ import engine.EndlessRunSummary;
 
 /**
  * Shown when an endless run ends (GOG-141): how far the player got and the
- * diamonds the run banked. Space or Enter continues to the score screen.
+ * diamonds the run banked, and the best wave reached (GOG-142). Space,
+ * Enter or Esc continues to the score screen.
  * Opened directly by Core, so it needs no MenuItem entry.
  */
 public class EndlessSummaryScreen extends Screen {
@@ -23,9 +24,14 @@ public class EndlessSummaryScreen extends Screen {
 
 	/** The finished run. */
 	private final EndlessRunSummary summary;
+	/** Best wave reached in any run, this one included. */
+	private final int bestWave;
+	/** True if this run set a new best wave. */
+	private final boolean newBest;
 	/**
-	 * True once Space and Enter are released since the screen opened, so
-	 * the Space held for shooting cannot skip it by accident.
+	 * True once Space, Enter and Esc are released since the screen opened,
+	 * so the Space held for shooting (or the Esc used to quit the run)
+	 * cannot skip it by accident.
 	 */
 	private boolean keysReleased;
 
@@ -38,11 +44,18 @@ public class EndlessSummaryScreen extends Screen {
 	 *            Frames per second.
 	 * @param summary
 	 *            The finished run.
+	 * @param bestWave
+	 *            Best wave reached in any run, this one included.
+	 * @param newBest
+	 *            True if this run set a new best wave.
 	 */
 	public EndlessSummaryScreen(final int width, final int height,
-			final int fps, final EndlessRunSummary summary) {
+			final int fps, final EndlessRunSummary summary,
+			final int bestWave, final boolean newBest) {
 		super(width, height, fps);
 		this.summary = summary;
+		this.bestWave = bestWave;
+		this.newBest = newBest;
 		this.keysReleased = false;
 		this.inputDelay = Core.getCooldown(CLOSE_DELAY);
 		this.inputDelay.reset();
@@ -58,13 +71,14 @@ public class EndlessSummaryScreen extends Screen {
 		return this.returnCode;
 	}
 
-	/** Updates the screen and closes it on Space or Enter. */
+	/** Updates the screen and closes it on Space, Enter or Esc. */
 	protected final void update() {
 		super.update();
 		draw();
 
 		boolean confirm = inputManager.isKeyDown(KeyEvent.VK_SPACE)
-				|| inputManager.isKeyDown(KeyEvent.VK_ENTER);
+				|| inputManager.isKeyDown(KeyEvent.VK_ENTER)
+				|| inputManager.isKeyDown(KeyEvent.VK_ESCAPE);
 		if (!this.keysReleased) {
 			this.keysReleased = !confirm;
 			return;
@@ -81,8 +95,14 @@ public class EndlessSummaryScreen extends Screen {
 		this.drawManager.drawCenteredRegularString(this, "Reached wave "
 				+ (this.summary.getLastWaveCleared() + 1), this.height / 5,
 				Color.GREEN);
+		if (this.newBest)
+			this.drawManager.drawCenteredRegularString(this, "New best!",
+					this.height / 5 + LINE, Color.YELLOW);
+		else
+			this.drawManager.drawCenteredRegularString(this, "Best: wave "
+					+ this.bestWave, this.height / 5 + LINE, MUTED);
 
-		int y = this.height / 5 + 2 * LINE;
+		int y = this.height / 5 + 3 * LINE;
 		y = stat("Waves cleared", this.summary.getWavesCleared(), y);
 		y = stat("Bosses beaten", this.summary.getBossesBeaten(), y);
 		y = stat("Enemies destroyed", this.summary.getKills(), y);
@@ -97,7 +117,7 @@ public class EndlessSummaryScreen extends Screen {
 				+ DiamondManager.getInstance().getDiamonds() + " diamonds",
 				y + 2 * LINE, MUTED);
 
-		this.drawManager.drawKeyHints(this, "space continue");
+		this.drawManager.drawKeyHints(this, "space / esc continue");
 		this.drawManager.completeDrawing(this);
 	}
 
