@@ -11,14 +11,9 @@ import java.util.TreeSet;
 import java.util.logging.Logger;
 
 /**
- * Level completion rewards (GOG-38): a one-time bonus for clearing a story
- * boss level for the first time.
- *
- * <ul>
- * <li>Mid-boss levels (5, 15, 25, 35): coins.</li>
- * <li>Planet boss levels (10, 20, 30): coins and a diamond.</li>
- * <li>The final level (40): the biggest bonus.</li>
- * </ul>
+ * Story completion reward (GOG-38, GOG-100): a one-time bonus for
+ * completing the final story level. Earlier bosses have no separate bonus.
+ * Normal gameplay earnings are unaffected.
  *
  * The bonus is banked straight away through CurrencyManager and
  * DiamondManager. It is never added to the run's pending diamonds, so the
@@ -29,18 +24,10 @@ import java.util.logging.Logger;
  */
 public final class LevelRewards {
 
-	/** Coins for clearing a mid-boss level. */
-	static final int MID_BOSS_COINS = 10;
-	/** Coins for clearing a planet's last level. */
-	static final int PLANET_COINS = 20;
-	/** Diamonds for clearing a planet's last level. */
-	static final int PLANET_DIAMONDS = 1;
 	/** Coins for clearing the final level. */
 	static final int FINAL_COINS = 50;
 	/** Diamonds for clearing the final level. */
 	static final int FINAL_DIAMONDS = 3;
-	/** Levels per planet. */
-	private static final int LEVELS_PER_PLANET = 10;
 	/** Save file listing the levels whose reward was already claimed. */
 	private static final String FILE_NAME = "level-rewards";
 
@@ -97,15 +84,8 @@ public final class LevelRewards {
 	 * @return The bonus, or null if the level gives none.
 	 */
 	public static Reward rewardFor(final int level) {
-		if (level < 1 || level > StoryMode.TOTAL_LEVELS)
-			return null;
 		if (level == StoryMode.TOTAL_LEVELS)
 			return new Reward("Story complete!", FINAL_COINS, FINAL_DIAMONDS);
-		if (level % LEVELS_PER_PLANET == 0)
-			return new Reward("Planet cleared!", PLANET_COINS,
-					PLANET_DIAMONDS);
-		if (level % LEVELS_PER_PLANET == LEVELS_PER_PLANET / 2)
-			return new Reward("Boss defeated!", MID_BOSS_COINS, 0);
 		return null;
 	}
 
