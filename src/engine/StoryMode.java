@@ -344,130 +344,34 @@ public final class StoryMode {
     // ==========================================
 
 
-    public static void onLevelCompleted(
-            final Frame frame,
-            final int level) {
-
-        System.out.println(
-                "[STORY] Completed Level " + level);
-
+    /** Single source of truth for post-level cutscene ranges (inclusive). */
+    static int[] cutscenePanelsAfter(int level) {
         switch (level) {
+            case 5: return new int[]{9, 11};   // Blorp joins the crew.
+            case 10: return new int[]{12, 13}; // Black hole and first alien planet.
+            case 20: return new int[]{14, 17}; // Journey to the second planet.
+            case 30: return new int[]{18, 18}; // Escape from the second planet.
+            case 35: return new int[]{19, 26}; // Human refuge and preparation.
+            case 39: return new int[]{27, 27}; // The final AI weapon.
+            case 40: return new int[]{28, 33}; // Final victory and true ending.
+            default: return null;
+        }
+    }
 
-            // ==================================
-            // LEVEL 5 COMPLETED
-            // ==================================
+    public static boolean hasCutsceneAfter(int level) {
+        return cutscenePanelsAfter(level) != null;
+    }
 
-            case 5:
+    public static void onLevelCompleted(final Frame frame, final int level) {
+        System.out.println("[STORY] Completed Level " + level);
+        int[] panels = cutscenePanelsAfter(level);
+        if (panels == null) return;
+        showPanels(frame, panels[0], panels[1]);
 
-                System.out.println(
-                        "[STORY] Playing Panels 9-11.");
-
-                // Blorp joins the crew.
-                showPanels(frame, 9, 11);
-
-                break;
-
-            // ==================================
-            // LEVEL 10 COMPLETED
-            // ==================================
-
-            case 10:
-
-                System.out.println(
-                        "[STORY] Playing Panels 12-13.");
-
-                // Black hole and first alien planet.
-                showPanels(frame, 12, 13);
-
-                break;
-
-            // ==================================
-            // LEVEL 20 COMPLETED
-            // ==================================
-
-            case 20:
-
-                System.out.println(
-                        "[STORY] Playing Panels 14-17.");
-
-                // Journey to the second alien planet.
-                showPanels(frame, 14, 17);
-
-                break;
-
-            // ==================================
-            // LEVEL 30 COMPLETED
-            // ==================================
-
-            case 30:
-
-                System.out.println(
-                        "[STORY] Playing Panel 18.");
-
-                // Escape from the second planet.
-                showPanels(frame, 18, 18);
-
-                break;
-
-            // ==================================
-            // LEVEL 35 COMPLETED
-            // ==================================
-
-            case 35:
-
-                System.out.println(
-                        "[STORY] Playing Panels 19-26.");
-
-                // Crash landing.
-                // Human refuge.
-                // Dr. Draco.
-                // Five-month preparation.
-                showPanels(frame, 19, 26);
-
-                break;
-
-            // ==================================
-            // LEVEL 39 COMPLETED
-            // ==================================
-
-            case 39:
-
-                System.out.println(
-                        "[STORY] Playing Panel 27.");
-
-                // The final AI weapon.
-                showPanels(frame, 27, 27);
-
-                break;
-
-            // ==================================
-            // LEVEL 40 COMPLETED
-            // ==================================
-
-            case 40:
-
-                System.out.println(
-                        "[STORY] Playing ending: Panels 28-33.");
-
-                // Final victory.
-                // Blorp's sacrifice.
-                // Story ending.
-                showPanels(frame, 28, 33);
-
-                // GOG-24: Award the True Ending
-                // only after the ending cutscene.
-                Core.getAchievementManager()
-                        .recordTrueEndingCompleted();
-
-                System.out.println(
-                        "[STORY] Story Mode completed!");
-
-                break;
-
-            default:
-
-                // Continue to the next gameplay level.
-                break;
+        // GOG-24: Award the True Ending only after the ending cutscene.
+        if (level == TOTAL_LEVELS) {
+            Core.getAchievementManager().recordTrueEndingCompleted();
+            System.out.println("[STORY] Story Mode completed!");
         }
     }
 

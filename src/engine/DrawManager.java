@@ -27,6 +27,7 @@ import entity.Meteor;
 import entity.Particle;
 import entity.Ship;
 import item.ItemAPI;
+import item.ItemIcons;
 import item.ItemSystem;
 
 /**
@@ -800,7 +801,14 @@ public final class DrawManager {
 					: ItemSystem.colorOf(item.effectKind));
 			backBufferGraphics.drawRect(x, ITEM_PANEL_TOP, boxWidth,
 					ITEM_SLOT_HEIGHT);
-			if (item != null) {
+			BufferedImage icon = item == null ? null
+					: ItemIcons.of(item.iconKey);
+			if (icon != null) {
+				backBufferGraphics.drawImage(icon, x + (boxWidth
+						- ItemIcons.SIZE) / 2 + 1, ITEM_PANEL_TOP + (ITEM_SLOT_HEIGHT
+						- ItemIcons.SIZE) / 2 + 1, ItemIcons.SIZE,
+						ItemIcons.SIZE, null);
+			} else if (item != null) {
 				String label = shortItemName(item.effectKind);
 				backBufferGraphics.drawString(label, x + (boxWidth
 						- metrics.stringWidth(label)) / 2, baseline);
@@ -815,7 +823,10 @@ public final class DrawManager {
 			ItemAPI.EffectView effect = view.effects.get(i);
 			if (effect.item.activationMode == ItemAPI.ActivationMode.EQUIPPED)
 				continue;
-			String label = shortItemName(effect.item.effectKind);
+			BufferedImage icon = ItemIcons.of(effect.item.iconKey);
+			// With an icon the label is only the count: icon "x2", icon "8s".
+			String label = icon == null ? shortItemName(effect.item.effectKind)
+					: "";
 			if (effect.stacks != null)
 				label += "x" + effect.stacks;
 			else if (effect.remainingMillis != null)
@@ -824,6 +835,12 @@ public final class DrawManager {
 			backBufferGraphics.setColor(ItemSystem
 					.colorOf(effect.item.effectKind));
 			backBufferGraphics.drawString(label, right, baseline);
+			if (icon != null) {
+				right -= ItemIcons.SIZE + 2;
+				backBufferGraphics.drawImage(icon, right, ITEM_PANEL_TOP
+						+ (ITEM_SLOT_HEIGHT - ItemIcons.SIZE) / 2,
+						ItemIcons.SIZE, ItemIcons.SIZE, null);
+			}
 			right -= 8;
 		}
 

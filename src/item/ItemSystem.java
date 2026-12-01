@@ -401,10 +401,24 @@ public final class ItemSystem {
         for (DropView drop : api.getView().drops) {
             int x = (int) drop.bounds.x, y = (int) drop.bounds.y;
             int w = (int) drop.bounds.width, h = (int) drop.bounds.height;
-            graphics.setColor(colorOf(drop.item.effectKind));
+            Color color = colorOf(drop.item.effectKind);
+            java.awt.image.BufferedImage icon = ItemIcons.of(drop.item.iconKey);
+            if (icon == null) {
+                // No icon file: the old coloured box with the first letter.
+                graphics.setColor(color);
+                graphics.fillRect(x, y, w, h);
+                graphics.setColor(Color.BLACK);
+                graphics.drawString(drop.item.displayName.substring(0, 1), x + w / 4, y + h - 3);
+                continue;
+            }
+            // Dark box with the kind's colour as the border, so the icon reads on any background.
+            graphics.setColor(DROP_FILL);
             graphics.fillRect(x, y, w, h);
-            graphics.setColor(Color.BLACK);
-            graphics.drawString(drop.item.displayName.substring(0, 1), x + w / 4, y + h - 3);
+            // Whole times the icon size, so the pixels stay square.
+            int size = Math.max(1, Math.min(w, h) / ItemIcons.SIZE) * ItemIcons.SIZE;
+            graphics.drawImage(icon, x + (w - size) / 2, y + (h - size) / 2, size, size, null);
+            graphics.setColor(color);
+            graphics.drawRect(x - 1, y - 1, w + 1, h + 1);
         }
     }
 
@@ -530,6 +544,9 @@ public final class ItemSystem {
         rules.put(DropSource.SPECIAL_ENEMY, new DropRule(balance.specialDropProbability, weights, decay));
         return rules;
     }
+
+    /** Fill behind a drop's icon. */
+    private static final Color DROP_FILL = new Color(10, 12, 20, 220);
 
     /** Color that marks an item kind, shared by the drops and the HUD. */
     public static Color colorOf(EffectKind kind) {
