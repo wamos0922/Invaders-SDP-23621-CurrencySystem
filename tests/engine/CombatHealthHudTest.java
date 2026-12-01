@@ -71,8 +71,37 @@ public final class CombatHealthHudTest {
         check(g.getColor().equals(original), "graphics state preserved");
         check(outsideClear(img, 53, 61, 342, 22), "boss bar stays in HUD row");
         check(CombatHealthHud.drawBoss(g, font, 448, 61, null, new Pulse(), 0) == Change.NONE, "no boss safe");
+        // Reuse the real renderer and pulse across different boss instances.
+        // No manual reset: the first frame of every encounter must be silent.
+        int[] hpA = {15}, hpB = {20};
+        boolean[] destroyed = {false};
+        Boss a = testBoss(hpA, 15, destroyed), b = testBoss(hpB, 20, new boolean[]{false});
+        Pulse reused = new Pulse();
+        check(CombatHealthHud.drawBoss(g, font, 448, 61, a, reused, 1000) == Change.NONE, "first boss silent");
+        hpA[0] = 4;
+        check(CombatHealthHud.drawBoss(g, font, 448, 61, a, reused, 1010) == Change.DAMAGE, "same encounter damage");
+        check(reused.trail(1010) == 15, "old encounter damage trail");
+        check(CombatHealthHud.drawBoss(g, font, 448, 61, b, reused, 1020) == Change.NONE, "new boss must not heal");
+        check(reused.intensity(1020) == 0 && reused.trail(1020) == 20, "new boss has no stale animation");
+        hpB[0] = 10;
+        check(CombatHealthHud.drawBoss(g, font, 448, 61, b, reused, 1030) == Change.DAMAGE, "new boss tracks damage");
+        hpB[0] = 12;
+        check(CombatHealthHud.drawBoss(g, font, 448, 61, b, reused, 1040) == Change.HEAL, "real healing still reported");
+        check(CombatHealthHud.drawBoss(g, font, 448, 61, null, reused, 1050) == Change.NONE, "empty wave silent");
+        check(CombatHealthHud.drawBoss(g, font, 448, 61, a, reused, 1060) == Change.NONE, "boss after empty wave silent");
+        destroyed[0] = true;
+        check(CombatHealthHud.drawBoss(g, font, 448, 61, a, reused, 1070) == Change.NONE, "destroyed boss silent");
+        destroyed[0] = false; hpA[0] = 15;
+        check(CombatHealthHud.drawBoss(g, font, 448, 61, a, reused, 1080) == Change.NONE, "reused boss after destruction silent");
         g.dispose();
         System.out.println("CombatHealthHudTest: " + checks + " checks passed");
+    }
+    private static Boss testBoss(int[] hp, int max, boolean[] destroyed) {
+        return (Boss) Proxy.newProxyInstance(Boss.class.getClassLoader(), new Class<?>[]{Boss.class},
+                (obj, method, arguments) -> switch (method.getName()) {
+                    case "getHp" -> hp[0]; case "getMaxHp" -> max; case "isDestroyed" -> destroyed[0];
+                    default -> throw new AssertionError("unexpected boss query: " + method.getName());
+                });
     }
     private static boolean outsideClear(BufferedImage img, int x, int y, int w, int h) {
         for (int py = 0; py < img.getHeight(); py++) for (int px = 0; px < img.getWidth(); px++)

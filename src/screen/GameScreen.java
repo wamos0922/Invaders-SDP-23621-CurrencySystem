@@ -471,6 +471,9 @@ public class GameScreen extends Screen {
 
 	public final void initialize() {
 		super.initialize();
+		// GOG-98: each initialization starts a fresh HUD encounter.
+		this.lifeHud.reset();
+		this.bossHud.reset();
 		this.bossWarningAlarm.setActive(false);
 		this.bossVictory = null;
 		this.cardPickupActive = false;
@@ -1557,8 +1560,6 @@ public class GameScreen extends Screen {
 		if (isStoryFinalBoss()) StoryMusic.stop();
 		this.score = this.initialScore;
 		this.lives = restartLives;
-		this.lifeHud.reset();
-		this.bossHud.reset();
 		this.vulnerableActive = false; // GOG-86
 		this.bulletsShot = this.initialBulletsShot;
 		this.shipsDestroyed = this.initialShipsDestroyed;

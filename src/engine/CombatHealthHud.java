@@ -34,9 +34,20 @@ public final class CombatHealthHud {
         private int phase, peak;
         private long changedAt;
         private boolean initialized;
+        private Boss encounter;
         private Change change = Change.NONE;
 
-        public void reset() { initialized = false; change = Change.NONE; peak = 0; }
+        public void reset() {
+            initialized = false; change = Change.NONE; peak = 0; encounter = null;
+        }
+
+        /** Identity, not boss type or HP, distinguishes successive encounters. */
+        private void beginBoss(Boss boss) {
+            if (encounter != boss) {
+                reset();
+                encounter = boss;
+            }
+        }
 
         public Change observe(double current, int currentPhase, long now) {
             if (!initialized || now < changedAt) {
@@ -174,7 +185,11 @@ public final class CombatHealthHud {
     /** Reads actual boss phase/protection state, not a guessed HP threshold. */
     public static Change drawBoss(Graphics2D target, Font font, int width, int top,
             Boss boss, Pulse pulse, long now) {
-        if (boss == null || boss.isDestroyed()) return Change.NONE;
+        if (boss == null || boss.isDestroyed()) {
+            pulse.reset();
+            return Change.NONE;
+        }
+        pulse.beginBoss(boss);
         String name = "BOSS", status = "";
         int phase = 0;
         Color color = RED;
