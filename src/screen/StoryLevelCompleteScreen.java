@@ -17,11 +17,11 @@ public final class StoryLevelCompleteScreen extends Screen {
     private static final int W = 448, H = 520;
     private static final Rectangle CONTINUE = new Rectangle(34, 378, 380, 43);
     private static final Rectangle EXIT = new Rectangle(34, 433, 380, 39);
-    private static final Color MUTED = new Color(166, 185, 201);
-    private static final Color WHITE = new Color(235, 243, 248);
-    private static final Color GOLD = new Color(255, 211, 126);
-    private static final Color CYAN = new Color(137, 230, 255);
-    private static final Color GREEN = new Color(137, 251, 172);
+    private static final Color MUTED = new Color(170, 178, 190);
+    private static final Color WHITE = Color.WHITE;
+    private static final Color GOLD = new Color(255, 212, 76);
+    private static final Color CYAN = new Color(74, 224, 255);
+    private static final Color GREEN = new Color(80, 255, 105);
 
     /** Immutable snapshot: the view never awards currency or writes a save. */
     record Results(int level, int coins, int diamonds, int bonusCoins, int bonusDiamonds,
@@ -124,62 +124,90 @@ public final class StoryLevelCompleteScreen extends Screen {
         Graphics2D g = (Graphics2D) target.create();
         try {
             g.scale(width / (double) W, height / (double) H);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             Color accent = r.accent();
-            g.setPaint(new GradientPaint(0, 0, new Color(21, 35, 49), 0, H, new Color(6, 10, 18)));
-            g.fillRect(0, 0, W, H);
+            g.setColor(new Color(5, 8, 14)); g.fillRect(0, 0, W, H);
             if (background != null) {
                 g.drawImage(background, 0, 0, W, H, null);
-                g.setColor(new Color(5, 9, 16, 214)); g.fillRect(0, 0, W, H);
+                g.setColor(new Color(0, 0, 0, 152)); g.fillRect(0, 0, W, H);
             }
-            for (int i = 0; i < 42; i++) {
-                int x = (i * 97 + 13) % W, y = (int) ((i * 53L + Math.max(0, elapsed) / 55) % H);
-                g.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 35 + i % 4 * 12));
+            for (int i = 0; i < 28; i++) {
+                int x = (i * 97 + 13) % W, y = (int) ((i * 53L + Math.max(0, elapsed) / 75) % H);
+                g.setColor(new Color(190, 216, 230, 35 + i % 3 * 20));
                 g.fillRect(x, y, 1 + i % 2, 1 + i % 2);
             }
-            g.setColor(new Color(51, 76, 91)); g.drawRect(17, 15, 414, 490);
+            // Arcade-style frame: corner brackets, not a full modern dashboard border.
+            corners(g, 16, 15, 416, 490, accent);
             int act = StoryMode.getChapter(r.level());
             String eyebrow = r.finalLevel() ? "FINAL MISSION / EARTH" : "STORY MODE  /  ACT " + act;
-            text(g, font, eyebrow, 224, 39, 12, MUTED, 370);
+            text(g, font, eyebrow, 224, 36, 11, MUTED, 370);
             int slide = (int) (12 * (1 - fraction(elapsed, 0, 260)));
-            text(g, font, r.title(), 224, 81 - slide, 29, r.finalLevel() ? GOLD : accent, 380);
+            text(g, font, r.title(), 224, 78 - slide, 28, r.finalLevel() ? GOLD : accent, 382);
             String sub = r.finalLevel() ? "HUMANITY IS FREE  /  LEVEL 40" : "LEVEL " + r.level() + " / " + StoryMode.TOTAL_LEVELS;
-            text(g, font, sub, 224, 108, 13, WHITE, 370);
-            card(g, 34, 129, 380, 143, new Color(15, 26, 39), new Color(61, 86, 103));
-            text(g, font, "MISSION REWARDS", 224, 151, 12, MUTED, 340);
-            g.setColor(new Color(58, 77, 89)); g.drawLine(224, 163, 224, 223);
-            coin(g, 89, 183); diamond(g, 279, 183);
-            text(g, font, "+" + shownAmount(r.totalCoins(), elapsed), 151, 193, 25, GOLD, 103);
-            text(g, font, "+" + shownAmount(r.totalDiamonds(), elapsed), 341, 193, 25, CYAN, 103);
+            text(g, font, sub, 224, 105, 13, WHITE, 370);
+            // Small pixel chevrons and a thin divider echo the game's menu/HUD.
+            g.setColor(accent);
+            for (int i = 0; i < 3; i++) {
+                g.fillRect(35 + i * 6, 115, 4, 3); g.fillRect(409 - i * 6, 115, 4, 3);
+            }
+            g.fillRect(59, 116, 330, 1);
+
+            // One flat translucent results area, without rounded cards.
+            g.setColor(new Color(0, 0, 0, 213)); g.fillRect(34, 128, 380, 239);
+            g.setColor(new Color(70, 88, 102)); g.drawRect(34, 128, 379, 238);
+            text(g, font, "LEVEL CLEAR REWARD", 224, 151, 13, accent, 340);
+            g.setColor(new Color(65, 77, 85)); g.drawLine(224, 163, 224, 223);
+            coin(g, 84, 183); diamond(g, 274, 183);
+            text(g, font, "+" + shownAmount(r.totalCoins(), elapsed), 151, 193, 26, GOLD, 103);
+            text(g, font, "+" + shownAmount(r.totalDiamonds(), elapsed), 341, 193, 26, CYAN, 103);
             text(g, font, r.hasBonus() ? "TOTAL COINS" : "COINS COLLECTED", 129, 218, 11, WHITE, 177);
             text(g, font, r.hasBonus() ? "TOTAL DIAMONDS" : "DIAMONDS EARNED", 319, 218, 11, WHITE, 177);
-            String bonus = r.hasBonus() ? "INCLUDES FIRST CLEAR: +" + r.bonusCoins() + " COINS / +" + r.bonusDiamonds() + " DIAMONDS"
+            String bonus = r.hasBonus() ? "FIRST CLEAR: +" + r.bonusCoins() + " COINS / +" + r.bonusDiamonds() + " DIAMONDS"
                     : r.finalLevel() ? "NO NEW FIRST-CLEAR BONUS" : "REWARDS BANKED";
             text(g, font, bonus, 224, 239, 10, r.hasBonus() ? GOLD : GREEN, 350);
-            text(g, font, "WALLET: " + r.coinBalance() + " COINS / " + r.diamondBalance() + " DIAMONDS", 224, 258, 11, MUTED, 350);
-            card(g, 34, 286, 380, 78, new Color(12, 31, 27), new Color(47, 102, 75));
-            text(g, font, r.checkpoint(), 224, 308, 14, GREEN, 350);
-            text(g, font, r.destination(), 224, 328, 12, WHITE, 350);
-            text(g, font, r.level() + " / " + StoryMode.TOTAL_LEVELS + " CLEARED", 224, 345, 10, MUTED, 350);
-            g.setColor(new Color(40, 66, 55)); g.fillRect(54, 352, 340, 5);
-            g.setColor(GREEN); g.fillRect(54, 352, progressWidth(r.level(), elapsed), 5);
-            button(g, font, CONTINUE, r.primary(), !exitSelected, accent);
-            button(g, font, EXIT, r.secondary(), exitSelected, accent);
+            text(g, font, "TOTAL: " + r.coinBalance() + " COINS / " + r.diamondBalance() + " DIAMONDS", 224, 258, 11, MUTED, 350);
+            g.setColor(new Color(65, 77, 85)); g.drawLine(48, 272, 399, 272);
+            text(g, font, r.checkpoint(), 224, 296, 14, GREEN, 350);
+            text(g, font, r.destination(), 224, 318, 12, WHITE, 350);
+            text(g, font, r.level() + " / " + StoryMode.TOTAL_LEVELS + " CLEARED", 224, 340, 10, MUTED, 350);
+            int filled = progressWidth(r.level(), elapsed);
+            // Forty segments, with a slightly wider separator at each chapter boundary.
+            for (int i = 0; i < StoryMode.TOTAL_LEVELS; i++) {
+                int x = 54 + i * 340 / StoryMode.TOTAL_LEVELS;
+                int end = 54 + (i + 1) * 340 / StoryMode.TOTAL_LEVELS;
+                int w = end - x - ((i + 1) % 10 == 0 ? 3 : 1);
+                g.setColor(new Color(37, 51, 53)); g.fillRect(x, 352, w, 5);
+                int active = Math.max(0, Math.min(w, 54 + filled - x));
+                g.setColor(GREEN); g.fillRect(x, 352, active, 5);
+            }
+            button(g, font, CONTINUE, r.primary(), !exitSelected);
+            button(g, font, EXIT, r.secondary(), exitSelected);
             text(g, font, r.note(), 224, 487, 10, MUTED, 370);
             text(g, font, "W/S OR ARROWS  |  ENTER/SPACE  |  ESC", 224, 500, 10, MUTED, 370);
         } finally { g.dispose(); }
     }
 
-    private static void card(Graphics2D g, int x, int y, int w, int h, Color fill, Color edge) {
-        g.setColor(fill); g.fillRoundRect(x, y, w, h, 8, 8);
-        g.setColor(edge); g.drawRoundRect(x, y, w - 1, h - 1, 8, 8);
+    private static void corners(Graphics2D g, int x, int y, int w, int h, Color c) {
+        g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 145));
+        for (int dx : new int[]{x, x + w - 18}) {
+            for (int dy : new int[]{y, y + h - 18}) {
+                g.fillRect(dx, dy == y ? dy : dy + 16, 18, 2);
+                g.fillRect(dx == x ? dx : dx + 16, dy, 2, 18);
+            }
+        }
     }
-    private static void button(Graphics2D g, Font f, Rectangle b, String label, boolean selected, Color accent) {
-        card(g, b.x, b.y, b.width, b.height, selected ? new Color(31, 51, 52) : new Color(17, 26, 38),
-                selected ? accent : new Color(73, 89, 103));
-        if (selected) { g.setColor(accent); g.fillRect(b.x + 3, b.y + 5, 3, b.height - 10); }
-        text(g, f, (selected ? "> " : "") + label, 224, b.y + b.height / 2 + 6, 16,
-                selected ? accent : WHITE, b.width - 22);
+    private static void button(Graphics2D g, Font f, Rectangle b, String label, boolean selected) {
+        g.setColor(selected ? new Color(5, 35, 14, 238) : new Color(0, 0, 0, 210));
+        g.fillRect(b.x, b.y, b.width, b.height);
+        g.setColor(selected ? GREEN : new Color(83, 90, 97));
+        g.drawRect(b.x, b.y, b.width - 1, b.height - 1);
+        if (selected) {
+            g.fillRect(b.x + 1, b.y + 1, 3, b.height - 2);
+            g.fillRect(b.x + b.width - 4, b.y + 1, 3, b.height - 2);
+        }
+        text(g, f, selected ? "> " + label + " <" : label, 224, b.y + b.height / 2 + 6, 16,
+                selected ? GREEN : WHITE, b.width - 22);
     }
     private static void text(Graphics2D g, Font base, String s, int x, int baseline, int size, Color c, int maxWidth) {
         Font f = base.deriveFont(size >= 16 ? Font.BOLD : Font.PLAIN, (float) size);
@@ -188,12 +216,17 @@ public final class StoryLevelCompleteScreen extends Screen {
         g.setColor(c); g.drawString(s, x - g.getFontMetrics().stringWidth(s) / 2, baseline);
     }
     private static void coin(Graphics2D g, int x, int y) {
-        g.setColor(GOLD); g.fillOval(x - 11, y - 11, 22, 22);
-        g.setColor(new Color(157, 107, 38)); g.drawOval(x - 8, y - 8, 16, 16); g.fillRect(x - 1, y - 6, 3, 12);
+        g.setColor(new Color(150, 99, 25));
+        g.fillRect(x - 8, y - 12, 16, 24); g.fillRect(x - 12, y - 8, 24, 16);
+        g.setColor(GOLD);
+        g.fillRect(x - 7, y - 9, 14, 18); g.fillRect(x - 9, y - 6, 18, 12);
+        g.setColor(new Color(176, 117, 24)); g.fillRect(x - 1, y - 6, 3, 12);
+        g.setColor(new Color(255, 245, 167)); g.fillRect(x - 6, y - 8, 5, 2);
     }
     private static void diamond(Graphics2D g, int x, int y) {
-        int[] xs = {x-13, x-7, x+7, x+13, x}, ys = {y-3,y-10,y-10,y-3,y+12};
+        int[] xs = {x-12, x-6, x+6, x+12, x}, ys = {y-4,y-10,y-10,y-4,y+12};
         g.setColor(CYAN); g.fillPolygon(xs, ys, 5);
-        g.setColor(WHITE); g.drawLine(x-13,y-3,x+13,y-3); g.drawLine(x-7,y-10,x,y+12); g.drawLine(x+7,y-10,x,y+12);
+        g.setColor(new Color(23, 135, 184)); g.fillPolygon(new int[]{x,x+12,x},new int[]{y-4,y-4,y+12},3);
+        g.setColor(WHITE); g.drawLine(x-12,y-4,x+12,y-4); g.drawLine(x-6,y-10,x,y+12);
     }
 }
