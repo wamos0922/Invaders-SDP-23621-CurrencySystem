@@ -1709,10 +1709,13 @@ public class GameScreen extends Screen {
 
 			for (Bullet bullet : this.bullets) {
 				// Comet trail, player bullets only. AUTHORED BY: VFX TEAM (Effection)
-				if (this.cometTrailOn && bullet.getSpeed() < 0)
+				if (this.cometTrailOn && bullet.getSpeed() < 0 && !bullet.isRpg())
 					drawManager.drawBulletTrail(bullet);
-				drawManager.drawEntity(bullet, bullet.getPositionX(),
-						bullet.getPositionY());
+				if (bullet.isRpg())
+					drawRpgMissile(drawManager.getWorldGraphics(), bullet);
+				else
+					drawManager.drawEntity(bullet, bullet.getPositionX(),
+							bullet.getPositionY());
 			}
 			// Stop shake offset before full-screen dim.
 			drawManager.setWorldOffset(0, 0);
@@ -1950,6 +1953,7 @@ public class GameScreen extends Screen {
 	 */
 	private void cleanBullets() {
 		Set<Bullet> recyclable = new HashSet<Bullet>();
+		refreshRpgMissileTargets();
 		for (Bullet bullet : this.bullets) {
 			bullet.update();
 			if (bullet.getPositionY() < SEPARATION_LINE_HEIGHT
@@ -2280,7 +2284,26 @@ public class GameScreen extends Screen {
 				bullet.setPiercingCard(true);
 	}
 
-	/** Fires the card's separate orange RPG volley at random live targets. */
+	/** Builds the current set of valid arcade-missile targets. */
+	private List<Entity> getRpgTargets() {
+		List<Entity> targets = new ArrayList<Entity>();
+		if (this.midBoss != null) {
+			for (EnemyShip minion : this.midBoss.getMinions())
+				if (!minion.isDestroyed())
+					targets.add(minion);
+			if (!this.midBoss.isDestroyed())
+				targets.add((Entity) this.midBoss);
+		} else {
+			for (EnemyShip enemy : this.enemyShipFormation)
+				if (!enemy.isDestroyed())
+					targets.add(enemy);
+		}
+		if (this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed())
+			targets.add(this.enemyShipSpecial);
+		return targets;
+	}
+
+	/** Fires independent, slow homing missiles every five seconds. */
 	private void updateExplosiveRpgCard() {
 		if (!EndlessMode.isEnabled() || this.paused || this.levelFinished
 				|| this.ship.isDestroyed())
@@ -2289,43 +2312,43 @@ public class GameScreen extends Screen {
 				EndlessCardManager.EXPLOSIVE_RPG);
 		if (level < 1 || System.currentTimeMillis() - this.lastRpgShotAt < 5000L)
 			return;
-		List<java.awt.Point> targets = new ArrayList<java.awt.Point>();
-		if (this.midBoss != null) {
-			for (EnemyShip minion : this.midBoss.getMinions())
-				if (!minion.isDestroyed())
-					targets.add(new java.awt.Point(minion.getPositionX() + minion.getWidth() / 2,
-							minion.getPositionY() + minion.getHeight() / 2));
-			if (!this.midBoss.isDestroyed()) {
-				Entity boss = (Entity) this.midBoss;
-				targets.add(new java.awt.Point(boss.getPositionX() + boss.getWidth() / 2,
-							boss.getPositionY() + boss.getHeight() / 2));
-			}
-		} else {
-			for (EnemyShip enemy : this.enemyShipFormation)
-				if (!enemy.isDestroyed())
-					targets.add(new java.awt.Point(enemy.getPositionX() + enemy.getWidth() / 2,
-							enemy.getPositionY() + enemy.getHeight() / 2));
-		}
-		if (this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed())
-			targets.add(new java.awt.Point(this.enemyShipSpecial.getPositionX()
-					+ this.enemyShipSpecial.getWidth() / 2, this.enemyShipSpecial.getPositionY()
-					+ this.enemyShipSpecial.getHeight() / 2));
+		List<Entity> targets = getRpgTargets();
 		if (targets.isEmpty())
 			return;
+
 		int count = OffensiveCardMechanics.rpgProjectileCount(level);
-		int shipX = this.ship.getPositionX() + this.ship.getWidth() / 2;
+		int missileWidth = Math.max(14, this.ship.getWidth() / 2);
+		int missileHeight = Math.max(22, this.ship.getHeight() / 2);
+		int launchX = this.ship.getPositionX() + this.ship.getWidth() / 2;
+		int launchY = this.ship.getPositionY();
 		for (int i = 0; i < count; i++) {
-			java.awt.Point target = targets.get((int) (Math.random() * targets.size()));
-			int verticalDelta = target.y - this.ship.getPositionY();
-			int verticalSpeed = verticalDelta >= 0 ? 6 : -6;
-			int verticalDistance = Math.max(1, Math.abs(verticalDelta));
-			int horizontalSpeed = (target.x - shipX) * 6 / verticalDistance;
-			Bullet rpg = BulletPool.getBullet(shipX, this.ship.getPositionY(), verticalSpeed);
-			rpg.setSpeedX(Math.max(-3, Math.min(3, horizontalSpeed)));
-			rpg.setRpg(true);
-			this.bullets.add(rpg);
+			Entity target = targets.get(java.util.concurrent.ThreadLocalRandom
+					.current().nextInt(targets.size()));
+			Bullet missile = new Bullet(launchX - missileWidth / 2,
+					launchY - missileHeight, -2, missileWidth, missileHeight);
+			missile.setRpg(true);
+			missile.setRpgTarget(target);
+			this.bullets.add(missile);
 		}
 		this.lastRpgShotAt = System.currentTimeMillis();
+	}
+
+	/** Reacquires a live target if a missile's previous target disappeared. */
+	private void refreshRpgMissileTargets() {
+		List<Entity> targets = getRpgTargets();
+		for (Bullet bullet : this.bullets) {
+			if (!bullet.isRpg())
+				continue;
+			Entity target = bullet.getRpgTarget();
+			if (target == null || !bullet.isRpgTargetAlive()) {
+				if (targets.isEmpty())
+					bullet.setRpgTarget(null);
+				else
+					bullet.setRpgTarget(targets.get(
+							java.util.concurrent.ThreadLocalRandom.current()
+							.nextInt(targets.size())));
+			}
+		}
 	}
 
 	/** True when an RPG touches any live enemy, boss or boss minion. */
@@ -2371,7 +2394,6 @@ public class GameScreen extends Screen {
 			}
 			Entity boss = (Entity) this.midBoss;
 			if (!this.midBoss.isDestroyed() && insideBlast(boss, centerX, centerY)
-					&& checkCollision(bullet, boss)
 					&& this.midBoss.isHitBy(bullet)) {
 				this.score += this.midBoss.manageCollisionsBoss(bullet);
 				if (this.midBoss.isDestroyed()) {
@@ -2419,58 +2441,95 @@ public class GameScreen extends Screen {
 				enemy.getPositionY() + enemy.getHeight() / 2, x, y);
 	}
 
-	/** Chains once from an eligible normal bullet to the nearest live enemies. */
+	/**
+	 * Chains from the original hit through immediately adjacent formation cells.
+	 * The Jira level value is the TOTAL number of enemies hit, including the
+	 * original bullet target.
+	 */
 	private void triggerCardChainLightning(final Entity source,
 			final Bullet bullet) {
-		if (!EndlessMode.isEnabled())
+		if (!EndlessMode.isEnabled() || source == null
+				|| !(source instanceof EnemyShip))
 			return;
 		int level = EndlessCardSelection.getCardLevel(EndlessCardManager.CHAIN_LIGHTNING);
 		if (level < 1 || !OffensiveCardMechanics.beginChain(bullet))
 			return;
-		int sourceX = source.getPositionX() + source.getWidth() / 2;
-		int sourceY = source.getPositionY() + source.getHeight() / 2;
-		int maximum = OffensiveCardMechanics.chainTargetCount(level);
-		List<EnemyShip> candidates = new ArrayList<EnemyShip>();
-		if (this.midBoss != null)
-			candidates.addAll(this.midBoss.getMinions());
-		else
-			for (EnemyShip enemy : this.enemyShipFormation)
-				candidates.add(enemy);
+
+		int totalTargets = OffensiveCardMechanics.chainTargetCount(level);
+		int additionalTargets = Math.max(0, totalTargets - 1);
+		EnemyShip current = (EnemyShip) source;
 		Set<EnemyShip> chained = new HashSet<EnemyShip>();
-		int linkX = sourceX;
-		int linkY = sourceY;
-		for (int i = 0; i < maximum; i++) {
-			EnemyShip nearest = null;
-			long nearestDistance = Long.MAX_VALUE;
-			for (EnemyShip candidate : candidates) {
-				if (candidate.isDestroyed() || candidate == source || chained.contains(candidate))
-					continue;
-				long dx = candidate.getPositionX() + candidate.getWidth() / 2 - linkX;
-				long dy = candidate.getPositionY() + candidate.getHeight() / 2 - linkY;
-				long distance = dx * dx + dy * dy;
-				if (distance <= 140L * 140L && distance < nearestDistance) {
-					nearestDistance = distance;
-					nearest = candidate;
-				}
-			}
-			if (nearest == null)
+		chained.add(current);
+
+		for (int i = 0; i < additionalTargets; i++) {
+			List<EnemyShip> adjacent = this.midBoss == null
+					? this.enemyShipFormation.getAdjacentEnemies(current)
+					: new ArrayList<EnemyShip>();
+			adjacent.removeIf(candidate -> candidate == null
+					|| candidate.isDestroyed() || chained.contains(candidate));
+			EnemyShip next = OffensiveCardMechanics.chooseRandomAdjacent(
+					adjacent, java.util.concurrent.ThreadLocalRandom.current());
+			if (next == null)
 				break;
-			chained.add(nearest);
-			int targetX = nearest.getPositionX() + nearest.getWidth() / 2;
-			int targetY = nearest.getPositionY() + nearest.getHeight() / 2;
-			this.cardLightningArcs.add(new long[] { linkX, linkY, targetX,
-					targetY, System.currentTimeMillis() });
-			linkX = targetX;
-			linkY = targetY;
-			if (nearest.takeDamage(1)) {
-				if (this.midBoss == null)
-					this.enemyShipFormation.destroy(nearest);
-				else
-					nearest.destroy();
-				rewardKill(nearest);
+
+			chained.add(next);
+			int fromX = current.getPositionX() + current.getWidth() / 2;
+			int fromY = current.getPositionY() + current.getHeight() / 2;
+			int toX = next.getPositionX() + next.getWidth() / 2;
+			int toY = next.getPositionY() + next.getHeight() / 2;
+			this.cardLightningArcs.add(new long[] {
+					fromX, fromY, toX, toY, System.currentTimeMillis() });
+			if (next.takeDamage(1)) {
+				this.enemyShipFormation.destroy(next);
+				rewardKill(next);
 			} else {
 				SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
 			}
+			current = next;
+		}
+	}
+
+	/** Draws a large arcade missile and its individual target-lock reticle. */
+	private void drawRpgMissile(final java.awt.Graphics2D graphics,
+			final Bullet missile) {
+		java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
+		try {
+			int cx = missile.getPositionX() + missile.getWidth() / 2;
+			int cy = missile.getPositionY() + missile.getHeight() / 2;
+			Entity target = missile.getRpgTarget();
+			double angle = -Math.PI / 2.0;
+			if (target != null && missile.isRpgTargetAlive())
+				angle = Math.atan2(target.getPositionY() + target.getHeight() / 2.0 - cy,
+						target.getPositionX() + target.getWidth() / 2.0 - cx);
+			g.translate(cx, cy);
+			g.rotate(angle + Math.PI / 2.0);
+			int w = Math.max(10, missile.getWidth() * 2 / 3);
+			int h = Math.max(18, missile.getHeight());
+			int[] xs = { 0, w / 2, w / 3, w / 3, -w / 3, -w / 3, -w / 2 };
+			int[] ys = { -h / 2, -h / 5, h / 4, h / 2, h / 2, h / 4, -h / 5 };
+			g.setColor(new Color(255, 145, 35));
+			g.fillPolygon(xs, ys, xs.length);
+			g.setColor(new Color(255, 235, 130));
+			g.fillRect(-2, -h / 4, 4, h / 2);
+			g.setColor(new Color(255, 75, 30));
+			g.fillPolygon(new int[] { -w / 4, w / 4, 0 },
+					new int[] { h / 3, h / 3, h / 2 + 5 }, 3);
+		} finally { g.dispose(); }
+		Entity target = missile.getRpgTarget();
+		if (target != null && missile.isRpgTargetAlive()) {
+			int tx = target.getPositionX() + target.getWidth() / 2;
+			int ty = target.getPositionY() + target.getHeight() / 2;
+			int r = 12;
+			g = (java.awt.Graphics2D) graphics.create();
+			try {
+				g.setColor(new Color(255, 80, 65, 220));
+				g.setStroke(new java.awt.BasicStroke(1.5f));
+				g.drawOval(tx - r, ty - r, r * 2, r * 2);
+				g.drawLine(tx - r - 5, ty, tx - 4, ty);
+				g.drawLine(tx + 4, ty, tx + r + 5, ty);
+				g.drawLine(tx, ty - r - 5, tx, ty - 4);
+				g.drawLine(tx, ty + 4, tx, ty + r + 5);
+			} finally { g.dispose(); }
 		}
 	}
 

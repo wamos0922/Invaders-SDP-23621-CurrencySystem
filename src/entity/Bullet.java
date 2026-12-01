@@ -3,6 +3,7 @@ package entity;
 import java.awt.Color;
 
 import engine.DrawManager.SpriteType;
+import entity.Boss;
 
 /**
  * Implements a bullet that moves vertically up or down, optionally drifting
@@ -39,7 +40,14 @@ public class Bullet extends Entity {
 	private long volley;
 	/** True for the separate orange Explosive RPG card projectile. */
 	private boolean rpg;
-	/** True for the red Piercing Bullet card projectile. */
+	/** RPG homing target; used only by the arcade missile card projectile. */
+	private Entity rpgTarget;
+	private double rpgVelocityX;
+	private double rpgVelocityY = -1.8;
+	private double rpgPositionX;
+	private double rpgPositionY;
+	private int rpgAge;
+	/** True for the luminous purple Piercing Bullet card projectile. */
 	private boolean piercingCard;
 	/** Only normal-bullet card projectiles may start Chain Lightning. */
 	private boolean chainEligible;
@@ -96,8 +104,37 @@ public class Bullet extends Entity {
 	 * Updates the bullet's position.
 	 */
 	public final void update() {
+		if (this.rpg) {
+			updateRpgMissile();
+			return;
+		}
 		this.positionX += this.speedX;
 		this.positionY += this.speed;
+	}
+
+	/** Slow, gently weaving homing movement for the fictional arcade RPG. */
+	private void updateRpgMissile() {
+		if (rpgPositionX == 0 && rpgPositionY == 0) {
+			rpgPositionX = positionX;
+			rpgPositionY = positionY;
+		}
+		rpgAge++;
+		if (rpgTarget != null && isRpgTargetAlive(rpgTarget)) {
+			double dx = rpgTarget.getPositionX() + rpgTarget.getWidth() / 2.0
+					- (positionX + getWidth() / 2.0);
+			double dy = rpgTarget.getPositionY() + rpgTarget.getHeight() / 2.0
+					- (positionY + getHeight() / 2.0);
+			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy));
+			double weave = Math.sin(rpgAge * 0.13) * 0.42;
+			double desiredX = dx / distance * 2.35 - dy / distance * weave;
+			double desiredY = dy / distance * 2.35 + dx / distance * weave;
+			rpgVelocityX += (desiredX - rpgVelocityX) * 0.10;
+			rpgVelocityY += (desiredY - rpgVelocityY) * 0.10;
+		}
+		rpgPositionX += rpgVelocityX;
+		rpgPositionY += rpgVelocityY;
+		positionX = (int) Math.round(rpgPositionX);
+		positionY = (int) Math.round(rpgPositionY);
 	}
 
 	/**
@@ -224,10 +261,28 @@ public class Bullet extends Entity {
 			setSprite();
 	}
 	public final boolean isRpg() { return this.rpg; }
-	/** Red tint identifies the separate Piercing Bullet card volley. */
+	public final void setRpgTarget(final Entity target) {
+		this.rpgTarget = target;
+		this.rpgVelocityX = 0.0;
+		this.rpgVelocityY = -1.8;
+		this.rpgPositionX = this.positionX;
+		this.rpgPositionY = this.positionY;
+	}
+	public final Entity getRpgTarget() { return this.rpgTarget; }
+	public final boolean isRpgTargetAlive() {
+		return rpgTarget != null && isRpgTargetAlive(rpgTarget);
+	}
+	private boolean isRpgTargetAlive(final Entity target) {
+		if (target instanceof EnemyShip)
+			return !((EnemyShip) target).isDestroyed();
+		if (target instanceof Boss)
+			return !((Boss) target).isDestroyed();
+		return false;
+	}
+	/** Luminous purple tint identifies the Piercing Bullet card volley. */
 	public final void setPiercingCard(final boolean piercingCard) {
 		this.piercingCard = piercingCard;
-		setColor(piercingCard ? new Color(255, 55, 55) : Color.WHITE);
+		setColor(piercingCard ? new Color(190, 90, 255) : Color.WHITE);
 	}
 	/** Only the centre Multiple Shot projectile is eligible for card chains. */
 	public final void setChainEligible(final boolean eligible) {
@@ -242,6 +297,12 @@ public class Bullet extends Entity {
 	/** Clears all card and legacy visual flags before this bullet is reused. */
 	public final void resetCardFlags() {
 		this.rpg = false;
+		this.rpgTarget = null;
+		this.rpgVelocityX = 0.0;
+		this.rpgVelocityY = -1.8;
+		this.rpgPositionX = 0.0;
+		this.rpgPositionY = 0.0;
+		this.rpgAge = 0;
 		this.piercingCard = false;
 		this.chainEligible = false;
 		this.chainTriggered = false;

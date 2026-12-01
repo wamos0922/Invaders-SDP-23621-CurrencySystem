@@ -1046,6 +1046,56 @@ public class EnemyShipFormation implements Iterable<EnemyShip> {
 		return nextShooter;
 	}
 
+	/** True for one-step horizontal, vertical or diagonal grid neighbours. */
+	public static boolean isAdjacentFormationCell(final int sourceColumn,
+			final int sourceRow, final int targetColumn, final int targetRow) {
+		int columnDistance = Math.abs(targetColumn - sourceColumn);
+		int rowDistance = Math.abs(targetRow - sourceRow);
+		return columnDistance <= 1 && rowDistance <= 1
+				&& columnDistance + rowDistance > 0;
+	}
+
+	/**
+	 * Returns live ships in the eight immediately neighbouring formation
+	 * cells around the supplied ship. Column/row indices are the formation's
+	 * own grid coordinates; no pixel-radius approximation or long jumps.
+	 */
+	public final List<EnemyShip> getAdjacentEnemies(final EnemyShip source) {
+		List<EnemyShip> adjacent = new ArrayList<EnemyShip>();
+		if (source == null)
+			return adjacent;
+		int sourceColumn = -1;
+		int sourceRow = -1;
+		for (int columnIndex = 0; columnIndex < this.enemyShips.size(); columnIndex++) {
+			List<EnemyShip> column = this.enemyShips.get(columnIndex);
+			int rowIndex = column.indexOf(source);
+			if (rowIndex >= 0) {
+				sourceColumn = columnIndex;
+				sourceRow = rowIndex;
+				break;
+			}
+		}
+		if (sourceColumn < 0)
+			return adjacent;
+		for (int columnIndex = sourceColumn - 1;
+				columnIndex <= sourceColumn + 1; columnIndex++) {
+			if (columnIndex < 0 || columnIndex >= this.enemyShips.size())
+				continue;
+			List<EnemyShip> column = this.enemyShips.get(columnIndex);
+			for (int rowIndex = sourceRow - 1; rowIndex <= sourceRow + 1; rowIndex++) {
+				if (!isAdjacentFormationCell(sourceColumn, sourceRow,
+						columnIndex, rowIndex))
+					continue;
+				if (rowIndex < 0 || rowIndex >= column.size())
+					continue;
+				EnemyShip candidate = column.get(rowIndex);
+				if (candidate != null && !candidate.isDestroyed())
+					adjacent.add(candidate);
+			}
+		}
+		return adjacent;
+	}
+
 	/**
 	 * Returns an iterator over the ships in the formation.
 	 *

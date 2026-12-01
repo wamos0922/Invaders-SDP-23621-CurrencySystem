@@ -148,7 +148,7 @@ public final class EndlessCardManager {
         cards.add(new EndlessCard(EXPLOSIVE_RPG, "Explosive Bullet RPG", off,
             "Fires separate RPG projectiles every 5 seconds at randomly selected enemies. Each explodes on impact and damages a 3x3 area.", 1, 2, 4));
         cards.add(new EndlessCard(CHAIN_LIGHTNING, "Chain Lightning", off,
-            "When a normal bullet hits an enemy, lightning chains to nearby enemies. Applies only to the middle Multiple Shot bullet.", 2, 3, 5));
+            "When a normal bullet hits an enemy, lightning jumps randomly through immediately adjacent formation cells. Levels target 2, 3, or 5 enemies total, including the first hit. Applies only to the middle Multiple Shot bullet.", 2, 3, 5));
         cards.add(new EndlessCard(ENERGY_SHIELD, "Energy Shield", def,
             "At the beginning of each level, absorbs a limited number of hits. A shield-absorbed hit is not a clean hit for barrier cards.", 1, 3, 5));
         cards.add(new EndlessCard(FREEZE_ENEMY, "Freeze Enemy", def,
