@@ -6,7 +6,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-import entity.AICommander;
 import entity.AIWarship;
 import entity.Boss;
 import entity.RingDreadnought;
@@ -14,11 +13,12 @@ import entity.TempestQueen;
 
 /**
  * Boss enemy system for endless mode (GOG-125): every 10th wave is one of
- * the four story bosses, nerfed so endless can still be grinded.
+ * the story bosses of Acts 1 to 3, nerfed so endless can still be grinded.
+ * The Act 4 AI Commander is the final boss and is not used in endless.
  *
- * The bosses come from a shuffled deck: waves 10, 20, 30 and 40 use all
- * four in a random order, then the deck is shuffled again for waves 50 to
- * 80, and so on. A new deck never starts with the boss that ended the one
+ * The bosses come from a shuffled deck: waves 10, 20 and 30 use all three
+ * in a random order, then the deck is shuffled again for waves 40 to 60,
+ * and so on. A new deck never starts with the boss that ended the one
  * before, so the same boss never comes twice in a row.
  *
  * Each pass through the deck is a cycle. The first cycle uses the nerfed
@@ -28,16 +28,17 @@ import entity.TempestQueen;
  */
 public final class EndlessBosses {
 
-	/** The story bosses, in story order. */
+	/**
+	 * The story bosses endless can use, in story order. The Act 4 AI
+	 * Commander is the final boss and stays in story mode only (GOG-152).
+	 */
 	public enum Kind {
 		/** Act 1, level 10. */
 		AI_WARSHIP,
 		/** Act 2, level 20. */
 		TEMPEST_QUEEN,
 		/** Act 3, level 30. */
-		RING_DREADNOUGHT,
-		/** Act 4, level 40. */
-		AI_COMMANDER
+		RING_DREADNOUGHT
 	}
 
 	/** A boss every this many waves. */
@@ -84,8 +85,8 @@ public final class EndlessBosses {
 	/**
 	 * @param wave
 	 *            A boss wave.
-	 * @return Which pass through the deck it is: 1 for waves 10-40, 2 for
-	 *         waves 50-80, and so on.
+	 * @return Which pass through the deck it is: 1 for waves 10-30, 2 for
+	 *         waves 40-60, and so on.
 	 */
 	public static int cycle(final int wave) {
 		return (wave / BOSS_EVERY - 1) / Kind.values().length + 1;
@@ -108,8 +109,8 @@ public final class EndlessBosses {
 	}
 
 	/**
-	 * Tester switch: {@code -Dendless.boss=AI_COMMANDER} (or AI_WARSHIP,
-	 * TEMPEST_QUEEN, RING_DREADNOUGHT) makes every endless boss wave that
+	 * Tester switch: {@code -Dendless.boss=RING_DREADNOUGHT} (or
+	 * AI_WARSHIP, TEMPEST_QUEEN) makes every endless boss wave that
 	 * boss. Not set, or a wrong name: the normal shuffled deck.
 	 *
 	 * @return The forced boss, or null.
@@ -169,17 +170,11 @@ public final class EndlessBosses {
 			TempestQueen queen = new TempestQueen(screenWidth / 2 - 24, 100);
 			queen.makeEndless(cycle);
 			return queen;
-		case RING_DREADNOUGHT:
+		default:
 			RingDreadnought dreadnought =
 					new RingDreadnought(screenWidth / 2 - 24, 100);
 			dreadnought.makeEndless(cycle);
 			return dreadnought;
-		default:
-			AICommander commander = new AICommander(
-					screenWidth / 2 - AICommander.WIDTH / 2,
-					AICommander.SPAWN_Y);
-			commander.makeEndless(cycle);
-			return commander;
 		}
 	}
 }
