@@ -120,6 +120,10 @@ public class AIWarship extends Entity implements Boss {
 	private int droneCount = DRONE_COUNT;
 	/** Time between two heals of one drone. */
 	private int healMillis = HEAL_MILLIS;
+	/** Time between aimed shots; longer in challenges (GOG-47). */
+	private int shotMillis = SHOT_MILLIS;
+	/** Aimed bullet speed; slower in challenges (GOG-47). */
+	private int bulletSpeed = BULLET_SPEED;
 	/** Remaining health. */
 	private int hp = MAX_HP;
 	/** True once the level's start countdown has ended (startFight). */
@@ -199,6 +203,15 @@ public class AIWarship extends Entity implements Boss {
 		this.exactX = positionX;
 		this.targetY = positionY;
 		this.startY = -this.height;
+		// Challenges get a weaker boss (GOG-47, BossNerf).
+		if (BossNerf.active()) {
+			this.maxHp = BossNerf.hp(MAX_HP);
+			this.phase2Hp = this.maxHp / 2;
+			this.hp = this.maxHp;
+			this.shotMillis = BossNerf.attackMillis(SHOT_MILLIS);
+			this.bulletSpeed = BossNerf.bulletSpeed(BULLET_SPEED);
+			this.droneCount = BossNerf.WARSHIP_DRONES;
+		}
 	}
 
 	/**
@@ -212,7 +225,7 @@ public class AIWarship extends Entity implements Boss {
 		this.started = true;
 		long now = System.currentTimeMillis();
 		this.introEndsAt = now + INTRO_MILLIS;
-		this.nextShotAt = this.introEndsAt + SHOT_MILLIS;
+		this.nextShotAt = this.introEndsAt + this.shotMillis;
 		this.nextFrameAt = now + ANIMATION_MILLIS;
 	}
 
@@ -403,7 +416,7 @@ public class AIWarship extends Entity implements Boss {
 		long now = System.currentTimeMillis();
 		if (now < this.nextShotAt)
 			return false;
-		this.nextShotAt = now + SHOT_MILLIS;
+		this.nextShotAt = now + this.shotMillis;
 		int y = this.positionY + this.height;
 		bullets.add(aimedBullet(this.positionX + CANNON_INSET, y));
 		bullets.add(aimedBullet(this.positionX + this.width - CANNON_INSET, y));
@@ -413,14 +426,14 @@ public class AIWarship extends Entity implements Boss {
 	/** @return A bullet from the given cannon towards the player. */
 	private Bullet aimedBullet(final int fromX, final int fromY) {
 		int speedX = 0;
-		int speedY = BULLET_SPEED;
+		int speedY = this.bulletSpeed;
 		if (this.aimX >= 0 && this.aimY > fromY) {
 			double dx = this.aimX - fromX;
 			double dy = this.aimY - fromY;
 			double length = Math.sqrt(dx * dx + dy * dy);
-			speedX = (int) Math.round(dx / length * BULLET_SPEED);
+			speedX = (int) Math.round(dx / length * this.bulletSpeed);
 			speedY = Math.max(MIN_BULLET_SPEED_Y,
-					(int) Math.round(dy / length * BULLET_SPEED));
+					(int) Math.round(dy / length * this.bulletSpeed));
 		}
 		Bullet bullet = BulletPool.getBullet(fromX, fromY, speedY);
 		bullet.setSpeedX(speedX);

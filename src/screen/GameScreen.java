@@ -958,10 +958,11 @@ public class GameScreen extends Screen {
 				collectRemainingCoins();
 				this.pendingDiamonds += this.meteors.collectRemaining(); // VFX TEAM (Effection): collects remaining diamonds from the meteor and adds them to pending
 				// Act 1 ends: the AI Warship's wreck opens a black hole
-				// that swallows the player (GOG-74). Not in endless, where
-				// the run goes on (GOG-125).
+				// that swallows the player (GOG-74). Not in endless (GOG-125)
+				// or challenges (GOG-47), where the run goes on.
 				if (this.midBoss instanceof AIWarship
-						&& !EndlessMode.isEnabled()) {
+						&& !EndlessMode.isEnabled()
+						&& !DailyChallenge.isRunning()) {
 					AIWarship warship = (AIWarship) this.midBoss;
 					this.blackHole = new BlackHoleScene(warship.getCenterX(),
 							warship.getCenterY(), System.currentTimeMillis());

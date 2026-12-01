@@ -1059,11 +1059,17 @@ public final class Core {
 				.getEquipped(ItemLoadout.Mode.STORY));
 
 		LocalDate day = LocalDate.now();
-		List<DailyChallenge.Stage> stages = weekly
-				? WeeklyChallenge.stagesFor(day)
-				: DailyChallenge.stagesFor(day);
+		// The bosses are a surprise, picked again each attempt (GOG-47).
+		List<DailyChallenge.Stage> stages = DailyChallenge.withRandomBosses(
+				weekly ? WeeklyChallenge.stagesFor(day)
+						: DailyChallenge.stagesFor(day),
+				new java.util.Random());
+		StringBuilder bosses = new StringBuilder();
+		for (DailyChallenge.Stage stage : stages)
+			if (stage.isBoss())
+				bosses.append(" act ").append(stage.getAct());
 		LOGGER.info("Starting " + (weekly ? "weekly" : "daily")
-				+ " challenge for " + day);
+				+ " challenge for " + day + ", bosses:" + bosses);
 
 		GameState state = new GameState(stages.get(0).getLevel(), 0,
 				MAX_LIVES, 0, 0, 0);
@@ -1072,11 +1078,9 @@ public final class Core {
 		try {
 			for (int i = 0; i < stages.size(); i++) {
 				DailyChallenge.Stage stage = stages.get(i);
+				// No life back before the bosses any more: they are
+				// nerfed instead (GOG-47).
 				int lives = state.getLivesRemaining();
-				// Weekly: one life back before the first boss (GOG-44).
-				if (weekly)
-					lives = WeeklyChallenge.livesForStage(stages, i, lives,
-							MAX_LIVES);
 				// Challenges pay shards, not story diamonds: pending
 				// diamonds are dropped between stages.
 				state = new GameState(stage.getLevel(), state.getScore(),

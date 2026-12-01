@@ -110,10 +110,22 @@ public class TempestQueen extends Entity implements Boss {
 	private int phase2Hp = PHASE_2_HP;
 	/** Shield open time, phase 1. */
 	private int shieldOpenMillis = SHIELD_OPEN_MILLIS;
+	/** Shield closed (she can't be hurt); shorter in challenges (GOG-47). */
+	private int shieldClosedMillis = SHIELD_CLOSED_MILLIS;
 	/** Shield open time, phase 2. */
 	private int shieldOpenPhase2Millis = SHIELD_OPEN_PHASE_2_MILLIS;
 	/** Most mobs alive at once; no limit in story. */
 	private int maxMobs = Integer.MAX_VALUE;
+	/** Time between shots, phase 1; longer in challenges (GOG-47). */
+	private int shotMillis = SHOT_MILLIS;
+	/** Time between shots, phase 2. */
+	private int shotPhase2Millis = SHOT_PHASE_2_MILLIS;
+	/** Shortest wait between two shots of one mob. */
+	private int mobShotMinMillis = MOB_SHOT_MIN_MILLIS;
+	/** Longest wait between two shots of one mob. */
+	private int mobShotMaxMillis = MOB_SHOT_MAX_MILLIS;
+	/** Her bullet speed; slower in challenges (GOG-47). */
+	private int bulletSpeed = BULLET_SPEED;
 	/** True once the level's start countdown has ended (startFight). */
 	private boolean started;
 	/** True once she has been destroyed. */
@@ -177,6 +189,22 @@ public class TempestQueen extends Entity implements Boss {
 		this.shield = new Entity(positionX - SHIELD_OFFSET,
 				positionY - SHIELD_OFFSET, 28 * 2, 20 * 2, SHIELD_COLOR);
 		this.shield.spriteType = SpriteType.GasShield;
+		// Challenges get a weaker boss (GOG-47, BossNerf).
+		if (BossNerf.active()) {
+			this.maxHp = BossNerf.hp(MAX_HP);
+			this.phase2Hp = this.maxHp / 2;
+			this.hp = this.maxHp;
+			this.shotMillis = BossNerf.attackMillis(SHOT_MILLIS);
+			this.shotPhase2Millis = BossNerf.attackMillis(SHOT_PHASE_2_MILLIS);
+			this.mobShotMinMillis = BossNerf.attackMillis(MOB_SHOT_MIN_MILLIS);
+			this.mobShotMaxMillis = BossNerf.attackMillis(MOB_SHOT_MAX_MILLIS);
+			this.bulletSpeed = BossNerf.bulletSpeed(BULLET_SPEED);
+			// Shield up 2 s (story 4 s), down 4 s / 3 s (story 2 / 1.5 s).
+			this.shieldClosedMillis = BossNerf.shieldUpMillis(SHIELD_CLOSED_MILLIS);
+			this.shieldOpenMillis = BossNerf.shieldDownMillis(SHIELD_OPEN_MILLIS);
+			this.shieldOpenPhase2Millis =
+					BossNerf.shieldDownMillis(SHIELD_OPEN_PHASE_2_MILLIS);
+		}
 	}
 
 	/**
@@ -190,8 +218,8 @@ public class TempestQueen extends Entity implements Boss {
 		this.started = true;
 		long now = System.currentTimeMillis();
 		this.introEndsAt = now + INTRO_MILLIS;
-		this.shieldChangesAt = this.introEndsAt + SHIELD_CLOSED_MILLIS;
-		this.nextShotAt = this.introEndsAt + SHOT_MILLIS;
+		this.shieldChangesAt = this.introEndsAt + this.shieldClosedMillis;
+		this.nextShotAt = this.introEndsAt + this.shotMillis;
 		this.nextFrameAt = now + ANIMATION_MILLIS;
 	}
 
@@ -237,7 +265,7 @@ public class TempestQueen extends Entity implements Boss {
 				this.shieldChangesAt = now + (this.phase2
 						? this.shieldOpenPhase2Millis : this.shieldOpenMillis);
 			} else {
-				this.shieldChangesAt = now + SHIELD_CLOSED_MILLIS;
+				this.shieldChangesAt = now + this.shieldClosedMillis;
 				// First shot comes one interval after the shield closes.
 				this.nextShotAt = now + shotInterval();
 			}
@@ -316,8 +344,8 @@ public class TempestQueen extends Entity implements Boss {
 
 	/** @return Random wait before a mob's next shot. */
 	private int nextMobShotDelay() {
-		return MOB_SHOT_MIN_MILLIS + this.random.nextInt(
-				MOB_SHOT_MAX_MILLIS - MOB_SHOT_MIN_MILLIS + 1);
+		return this.mobShotMinMillis + this.random.nextInt(
+				this.mobShotMaxMillis - this.mobShotMinMillis + 1);
 	}
 
 	/**
@@ -366,13 +394,13 @@ public class TempestQueen extends Entity implements Boss {
 			return fired;
 		this.nextShotAt = now + shotInterval();
 		bullets.add(BulletPool.getBullet(this.positionX + this.width / 2,
-				this.positionY + this.height, BULLET_SPEED));
+				this.positionY + this.height, this.bulletSpeed));
 		return true;
 	}
 
 	/** @return Time between shots in the current phase. */
 	private int shotInterval() {
-		return this.phase2 ? SHOT_PHASE_2_MILLIS : SHOT_MILLIS;
+		return this.phase2 ? this.shotPhase2Millis : this.shotMillis;
 	}
 
 	/**

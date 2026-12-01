@@ -144,6 +144,16 @@ public class RingDreadnought extends Entity implements Boss {
 	private int fanPhase2Millis = FAN_PHASE_2_MILLIS;
 	/** Time between shotgun swoops. */
 	private int shotgunMillis = SHOTGUN_MILLIS;
+	/** Time between wing fans, phase 1; longer in challenges (GOG-47). */
+	private int fanMillis = FAN_MILLIS;
+	/** Time between spreading bursts. */
+	private int burstMillis = BURST_MILLIS;
+	/** Fan bullet speed; slower in challenges (GOG-47). */
+	private int fanSpeedY = FAN_SPEED_Y;
+	/** Burst bullet speed. */
+	private int burstSpeedY = BURST_SPEED_Y;
+	/** Shotgun pellet speed. */
+	private int shotgunSpeedY = SHOTGUN_SPEED_Y;
 	/** Sideways speeds of the left wing's fan. */
 	private int[] fanSpeedsX = FAN_SPEEDS_X;
 	/** Sideways speeds of the burst. */
@@ -210,6 +220,19 @@ public class RingDreadnought extends Entity implements Boss {
 		this.exactX = positionX;
 		this.rowY = positionY;
 		this.startY = -this.height;
+		// Challenges get a weaker boss (GOG-47, BossNerf).
+		if (BossNerf.active()) {
+			this.maxHp = BossNerf.hp(MAX_HP);
+			this.phase2Hp = this.maxHp / 2;
+			this.hp = this.maxHp;
+			this.fanMillis = BossNerf.attackMillis(FAN_MILLIS);
+			this.fanPhase2Millis = BossNerf.attackMillis(FAN_PHASE_2_MILLIS);
+			this.burstMillis = BossNerf.attackMillis(BURST_MILLIS);
+			this.shotgunMillis = BossNerf.attackMillis(SHOTGUN_MILLIS);
+			this.fanSpeedY = BossNerf.bulletSpeed(FAN_SPEED_Y);
+			this.burstSpeedY = BossNerf.bulletSpeed(BURST_SPEED_Y);
+			this.shotgunSpeedY = BossNerf.bulletSpeed(SHOTGUN_SPEED_Y);
+		}
 	}
 
 	/**
@@ -224,7 +247,7 @@ public class RingDreadnought extends Entity implements Boss {
 		long now = System.currentTimeMillis();
 		this.introEndsAt = now + INTRO_MILLIS;
 		this.bobStart = this.introEndsAt;
-		this.nextFanAt = this.introEndsAt + FAN_MILLIS / 2;
+		this.nextFanAt = this.introEndsAt + this.fanMillis / 2;
 		this.nextBurstAt = this.nextFanAt + BURST_OFFSET_MILLIS;
 		this.nextFrameAt = now + ANIMATION_MILLIS;
 	}
@@ -418,12 +441,12 @@ public class RingDreadnought extends Entity implements Boss {
 		boolean fired = false;
 		if (now >= this.nextFanAt) {
 			this.nextFanAt = now + (this.phase2 ? this.fanPhase2Millis
-					: FAN_MILLIS);
+					: this.fanMillis);
 			fireFans(bullets);
 			fired = true;
 		}
 		if (now >= this.nextBurstAt) {
-			this.nextBurstAt = now + BURST_MILLIS;
+			this.nextBurstAt = now + this.burstMillis;
 			fireBurst(bullets);
 			fired = true;
 		}
@@ -437,9 +460,9 @@ public class RingDreadnought extends Entity implements Boss {
 	private void fireFans(final Set<Bullet> bullets) {
 		int y = this.positionY + this.height / 2;
 		for (int speedX : this.fanSpeedsX) {
-			bullets.add(bullet(this.positionX, y, FAN_SPEED_Y,
+			bullets.add(bullet(this.positionX, y, this.fanSpeedY,
 					speedX, Integer.MAX_VALUE));
-			bullets.add(bullet(this.positionX + this.width, y, FAN_SPEED_Y,
+			bullets.add(bullet(this.positionX + this.width, y, this.fanSpeedY,
 					-speedX, Integer.MAX_VALUE));
 		}
 	}
@@ -449,7 +472,7 @@ public class RingDreadnought extends Entity implements Boss {
 		int x = this.positionX + this.width / 2;
 		int y = this.positionY + this.height;
 		for (int speed : this.burstSpeedsX)
-			bullets.add(bullet(x, y, BURST_SPEED_Y, speed, Integer.MAX_VALUE));
+			bullets.add(bullet(x, y, this.burstSpeedY, speed, Integer.MAX_VALUE));
 	}
 
 	/** Shotgun: 5 close pellets that vanish after a short distance. */
@@ -457,7 +480,7 @@ public class RingDreadnought extends Entity implements Boss {
 		int x = this.positionX + this.width / 2;
 		int y = this.positionY + this.height;
 		for (int speed : this.shotgunSpeedsX)
-			bullets.add(bullet(x, y, SHOTGUN_SPEED_Y, speed,
+			bullets.add(bullet(x, y, this.shotgunSpeedY, speed,
 					y + SHOTGUN_RANGE));
 	}
 
