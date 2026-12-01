@@ -3,11 +3,12 @@ package screen;
 import java.awt.Color;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
-import java.util.ArrayList;
+import java.awt.image.BufferedImage;
 import java.util.List;
 
 import engine.Core;
 import engine.DrawManager.SpriteType;
+import engine.ItemLoadout;
 import engine.PurchaseManager;
 import entity.Ship.ShipType;
 import shop.Currency;
@@ -19,93 +20,137 @@ import shop.Skin;
 
 /**
  * Implements the ship select screen, shown as "Customize" in the menu.
- * The player chooses the ship and skin for the next run from what they
- * own; locked choices can be looked at but not used, and point to the
- * shop. The ship goes through Core.setSelectedShipType() (Mantis), the
- * skin through {@link PurchaseManager}, as soon as they are chosen.
- * The last row holds two buttons (GOG-50): ITEMS opens the item
- * loadouts, SKILL TREE opens the browsed ship's skill tree (GOG-51).
+ * The page is a hangar (UI redesign): the ships float as cards at the top,
+ * with tabs for what can be equipped below them (Look, Skin, Effect,
+ * Items), a SKILL TREE bar and a grid of choices for the open tab.
+ * The ship goes through Core.setSelectedShipType() (Mantis), looks and
+ * skins through {@link PurchaseManager}. Locked choices can be looked at
+ * but not used, and point to the shop. ITEMS opens the item loadouts
+ * (GOG-50), SKILL TREE the browsed ship's skill tree (GOG-51).
  * Bought shop effects (VFX team) are switched on or off one by one in the
- * Effect row; any number can be on, and the ones that are on play in the
- * preview at the top.
+ * Effect tab; any number can be on, and the ones that are on play in the
+ * preview under the effect tiles.
  */
 public class ShipSelectScreen extends Screen {
 
-	/** Ship, look, colour and effect choices, then the page buttons. */
-	private enum Row {
-		/** Ship type. */
-		SHIP("Ship"),
-		/** Look (shape) of the ship, from the three of its type (A1). */
-		SHAPE("Look"),
-		/** Ship colour. */
+	/** Parts of the page the cursor moves between, top to bottom. */
+	enum Focus {
+		/** The ship cards. */
+		SHIP,
+		/** The section tabs. */
+		TABS,
+		/** The SKILL TREE bar. */
+		SKILL_TREE,
+		/** The tiles of the open tab. */
+		GRID
+	}
+
+	/** Tabs under the ship cards, one per thing to equip. */
+	enum Section {
+		/** Look (shape) of the browsed ship, from the three of its type (A1). */
+		LOOK("Look"),
+		/** Ship colour, for every ship. */
 		SKIN("Skin"),
 		/**
-		 * Shop effects, browsed and switched on/off one by one; any number
-		 * can be on. AUTHORED BY: VFX TEAM (Effection)
+		 * Shop effects, switched on/off one by one; any number can be on.
+		 * AUTHORED BY: VFX TEAM (Effection)
 		 */
 		EFFECT("Effect"),
-		/** SKILL TREE and ITEMS buttons (GOG-50). Replaces the Upgrade row. */
-		MENU("Open");
+		/** Item loadouts (GOG-50), edited on the Items page. */
+		ITEMS("Items");
 
-		/** Label on the left of the row. */
+		/** Label on the tab. */
 		private final String label;
 
-		Row(final String label) {
+		Section(final String label) {
 			this.label = label;
+		}
+
+		/** @return Label on the tab. */
+		String getLabel() {
+			return this.label;
 		}
 	}
 
-	/** Space between the screen edge and the rows. */
-	private static final int MARGIN = 32;
-	/** Height of one row box. */
-	private static final int ROW_HEIGHT = 30;
-	/** Distance between two rows. */
-	private static final int ROW_SPACING = 34;
-	/** Width of the clickable arrow at each end of a row. */
-	private static final int ARROW_WIDTH = 28;
-	/** Size of one sprite pixel in the big preview. */
-	private static final int PREVIEW_PIXEL = 5;
-	/** Colour of locked choices. */
-	private static final Color LOCKED = new Color(255, 70, 70);
-	/** Colour of unselected row borders. */
-	private static final Color BORDER = new Color(70, 70, 70);
-	/** Height of the preview band above the rows (ship and effects). */
-	private static final int PREVIEW_HEIGHT = 88;
+	/** Picture behind the page, in res/backgrounds/menu. */
+	static final String BACKGROUND = "hangar.png";
+	/** How much the picture is darkened (0-255). */
+	static final int BACKGROUND_DIM = 80;
+	/** Tiles in one row of the grid. */
+	static final int COLUMNS = 4;
+	/** Space between the screen edge and the tabs, bar and grid. */
+	static final int MARGIN = 20;
+	/** Top of the centre ship card. */
+	static final int CARD_TOP = 78;
+	/** Size of the centre ship card. */
+	static final int CARD_WIDTH = 150;
+	static final int CARD_HEIGHT = 130;
+	/** Size of the two side cards (previous and next ship). */
+	static final int SIDE_WIDTH = 116;
+	static final int SIDE_HEIGHT = 100;
+	/** Distance between the centres of two cards. */
+	static final int CARD_STEP = 134;
+	/** Size of the arrow buttons on the centre card. */
+	static final int ARROW_SIZE = 22;
+	/** Top and height of the tabs. */
+	static final int TABS_TOP = 218;
+	static final int TAB_HEIGHT = 26;
+	/** Top and height of the SKILL TREE bar. */
+	static final int BAR_TOP = 250;
+	static final int BAR_HEIGHT = 26;
+	/** Top of the first row of tiles; the grid title sits above it. */
+	static final int GRID_TOP = 300;
+	/** Height of a tile and space between tiles. */
+	static final int TILE_HEIGHT = 54;
+	static final int TILE_GAP = 6;
+	/** Baseline of the status line under the grid. */
+	static final int STATUS_Y = 458;
+
+	/** Size of one sprite pixel on the centre card. */
+	private static final int CARD_PIXEL = 3;
+	/** Size of one sprite pixel on side cards and look tiles. */
+	private static final int SMALL_PIXEL = 2;
+	/** Size of the effect icons on their tiles. */
+	private static final int ICON_SIZE = 24;
 	/** Size of one sprite pixel of the ship while effects play. */
-	private static final int EFFECT_PREVIEW_PIXEL = 4;
+	private static final int EFFECT_PREVIEW_PIXEL = 3;
+	/** Colour of locked choices. */
+	private static final Color LOCKED = new Color(255, 90, 90);
+	/** Colour of owned but unused choices. */
+	private static final Color OWNED = new Color(49, 216, 255);
+	/** Colour of unselected borders. */
+	private static final Color BORDER = new Color(43, 51, 64);
+	/** See-through fill of cards, tabs and tiles, so the hangar shows. */
+	private static final Color PANEL = new Color(10, 12, 20, 150);
+	/** Fill of the selected card, tab or tile. */
+	private static final Color PANEL_SELECTED = new Color(6, 30, 12, 170);
+	/** Dimmed text. */
+	private static final Color DIM = new Color(138, 144, 153);
 	/** Highest speed and fire rate among the ships, for the stat bars. */
 	private static final double MAX_SPEED = maxSpeed();
 	private static final double MAX_FIRE_RATE = maxFireRate();
 
-	/** Keys watched for presses (not holds). */
-	private static final int[] KEYS = { KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT,
-			KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_A, KeyEvent.VK_D,
-			KeyEvent.VK_W, KeyEvent.VK_S, KeyEvent.VK_SPACE,
-			KeyEvent.VK_ENTER, KeyEvent.VK_ESCAPE };
+	/** Tab shown last time, so coming back from Items or the skill tree keeps it. */
+	private static Section lastSection = Section.SKIN;
 
+	/** Keys watched for presses (not holds). */
+	private final KeyPresses keys;
 	/** Array of all available ship types. */
 	private final ShipType[] availableShips = ShipType.values();
-	/** All skins. */
 	/** All skins. */
 	private final Skin[] availableSkins = Skin.values();
 	/** Every effect sold in the shop. AUTHORED BY: VFX TEAM (Effection) */
 	private final List<ShopItem> availableEffects =
 			ShopCatalog.getByCategory(ShopCategory.EFFECT);
 
-	/** Row the cursor is on. */
-	private Row row = Row.SHIP;
-	/** Choice shown in each row, which may be locked. */
+	/** Where the cursor is. */
+	private Focus focus = Focus.SHIP;
+	/** Open tab. */
+	private Section section;
+	/** Ship shown on the centre card, which may be locked. */
 	private int shipIndex;
-	/** 0 is the ship's original look, 1 and up its shape skins. */
-	private int shapeIndex;
-	private int skinIndex;
-	private int effectIndex;
-	/** Button selected in the MENU row: 0 = SKILL TREE, 1 = ITEMS. */
-	private int menuButton;
-	/** Key states last frame, so a held key acts once. */
-	private boolean[] keysWereDown;
-	/** Mouse state last frame, so a held button clicks once. */
-	private boolean mouseWasDown;
+	/** Tile under the cursor in the grid. */
+	private int tileIndex;
 
 	/**
 	 * Constructor, establishes the properties of the screen.
@@ -120,16 +165,13 @@ public class ShipSelectScreen extends Screen {
 	public ShipSelectScreen(final int width, final int height, final int fps) {
 		super(width, height, fps);
 		this.returnCode = 1; // Default return to main menu
-
-		PurchaseManager loadout = PurchaseManager.getInstance();
+		this.keys = new KeyPresses(this.inputManager, KeyEvent.VK_LEFT,
+				KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN,
+				KeyEvent.VK_A, KeyEvent.VK_D, KeyEvent.VK_W, KeyEvent.VK_S,
+				KeyEvent.VK_SPACE, KeyEvent.VK_ENTER, KeyEvent.VK_ESCAPE);
 		// Open on the ship chosen last time instead of always the first one.
 		this.shipIndex = Core.getSelectedShipType().ordinal();
-				this.skinIndex = loadout.getSelectedSkin().ordinal();
-		syncShapeIndex();
-		// Start on the first effect the player owns, if any.
-		for (int i = this.availableEffects.size() - 1; i >= 0; i--)
-			if (loadout.isOwned(this.availableEffects.get(i)))
-				this.effectIndex = i;
+		this.section = lastSection;
 	}
 
 	/**
@@ -147,247 +189,395 @@ public class ShipSelectScreen extends Screen {
 	 */
 	protected final void update() {
 		super.update();
-
-		if (this.keysWereDown == null) {
-			// Keys and clicks still held from the menu must not act here.
-			this.keysWereDown = new boolean[KEYS.length];
-			for (int i = 0; i < KEYS.length; i++)
-				this.keysWereDown[i] = this.inputManager.isKeyDown(KEYS[i]);
-			this.mouseWasDown = this.inputManager.isMousePressed();
-		}
-
+		this.keys.startFrame();
 		if (this.inputDelay.checkFinished()) {
 			handleKeys();
 			handleMouse();
 		}
+		this.keys.endFrame();
 		draw();
 	}
 
 	// --- Input ---
 
-	private boolean pressed(final int key) {
-		for (int i = 0; i < KEYS.length; i++)
-			if (KEYS[i] == key)
-				return this.inputManager.isKeyDown(key)
-						&& !this.keysWereDown[i];
-		return false;
-	}
-
 	private void handleKeys() {
-		boolean confirm = pressed(KeyEvent.VK_SPACE)
-				|| pressed(KeyEvent.VK_ENTER);
-		if (confirm && this.row == Row.MENU) {
-			openMenuButton();
-		} else if (confirm && this.row == Row.EFFECT) {
-			toggleEffect();
-		} else if (pressed(KeyEvent.VK_ESCAPE) || confirm) {
-			this.isRunning = false;
-		} else if (pressed(KeyEvent.VK_UP) || pressed(KeyEvent.VK_W)) {
-			this.row = Row.values()[Math.floorMod(this.row.ordinal() - 1,
-					Row.values().length)];
-		} else if (pressed(KeyEvent.VK_DOWN) || pressed(KeyEvent.VK_S)) {
-			this.row = Row.values()[(this.row.ordinal() + 1)
-					% Row.values().length];
-		} else if (pressed(KeyEvent.VK_LEFT) || pressed(KeyEvent.VK_A)) {
-			change(this.row, -1);
-		} else if (pressed(KeyEvent.VK_RIGHT) || pressed(KeyEvent.VK_D)) {
-			change(this.row, 1);
+		boolean confirm = this.keys.pressed(KeyEvent.VK_SPACE)
+				|| this.keys.pressed(KeyEvent.VK_ENTER);
+		int dx = this.keys.pressed(KeyEvent.VK_LEFT)
+				|| this.keys.pressed(KeyEvent.VK_A) ? -1
+				: this.keys.pressed(KeyEvent.VK_RIGHT)
+				|| this.keys.pressed(KeyEvent.VK_D) ? 1 : 0;
+		int dy = this.keys.pressed(KeyEvent.VK_UP)
+				|| this.keys.pressed(KeyEvent.VK_W) ? -1
+				: this.keys.pressed(KeyEvent.VK_DOWN)
+				|| this.keys.pressed(KeyEvent.VK_S) ? 1 : 0;
+		if (this.keys.pressed(KeyEvent.VK_ESCAPE)) {
+			if (this.focus == Focus.GRID)
+				this.focus = Focus.TABS;
+			else
+				this.isRunning = false;
+		} else if (confirm) {
+			confirm();
+		} else if (dx != 0) {
+			moveSideways(dx);
+		} else if (dy != 0) {
+			moveVertically(dy);
 		}
-		for (int i = 0; i < KEYS.length; i++)
-			this.keysWereDown[i] = this.inputManager.isKeyDown(KEYS[i]);
 	}
 
-	/** Clicking a row selects it; clicking its arrows changes it. */
+	/** Space or enter: what it does depends on where the cursor is. */
+	private void confirm() {
+		switch (this.focus) {
+			case SHIP:
+				this.focus = Focus.TABS;
+				break;
+			case TABS:
+				if (this.section == Section.ITEMS)
+					openItems();
+				else
+					enterGrid();
+				break;
+			case SKILL_TREE:
+				openSkillTree();
+				break;
+			default:
+				useTile(this.tileIndex);
+				break;
+		}
+	}
+
+	private void moveSideways(final int step) {
+		switch (this.focus) {
+			case SHIP:
+				changeShip(step);
+				break;
+			case TABS:
+				Section[] all = Section.values();
+				openSection(all[Math.floorMod(this.section.ordinal() + step,
+						all.length)]);
+				break;
+			case GRID:
+				this.tileIndex = moveInGrid(this.tileIndex, tileCount(),
+						step, 0);
+				break;
+			default:
+				break;
+		}
+	}
+
+	private void moveVertically(final int step) {
+		if (this.focus == Focus.GRID) {
+			int next = moveInGrid(this.tileIndex, tileCount(), 0, step);
+			if (next >= 0) {
+				this.tileIndex = next;
+				return;
+			}
+			if (step < 0)
+				this.focus = Focus.SKILL_TREE;
+			return;
+		}
+		Focus[] all = Focus.values();
+		int next = Math.max(0, Math.min(all.length - 1,
+				this.focus.ordinal() + step));
+		if (all[next] == Focus.GRID)
+			enterGrid();
+		else
+			this.focus = all[next];
+	}
+
+	/**
+	 * Moves the cursor in a grid of {@link #COLUMNS} tiles per row.
+	 *
+	 * @param index
+	 *            Tile under the cursor.
+	 * @param count
+	 *            Number of tiles.
+	 * @param dx
+	 *            -1 left, 1 right (wraps around the whole grid).
+	 * @param dy
+	 *            -1 up, 1 down.
+	 * @return New tile, or -1 when moving up from the first row.
+	 */
+	static int moveInGrid(final int index, final int count, final int dx,
+			final int dy) {
+		if (count <= 0)
+			return dy < 0 ? -1 : 0;
+		if (dx != 0)
+			return Math.floorMod(index + dx, count);
+		int next = index + dy * COLUMNS;
+		if (next < 0)
+			return -1;
+		if (next >= count)
+			return index;
+		return next;
+	}
+
+	/** Clicking a card, tab, the bar or a tile acts on it. */
 	private void handleMouse() {
-		boolean down = this.inputManager.isMousePressed();
-		boolean clicked = down && !this.mouseWasDown;
-		this.mouseWasDown = down;
-		if (!clicked)
+		if (!this.keys.clicked())
 			return;
-		int x = this.inputManager.getMouseX();
-		int y = this.inputManager.getMouseY();
-		for (Row each : Row.values()) {
-			Rectangle area = rowArea(each);
-			if (!area.contains(x, y))
-				continue;
-			this.row = each;
-			if (each == Row.MENU) {
-				// Left half is SKILL TREE, right half is ITEMS.
-				this.menuButton = x < area.x + area.width / 2 ? 0 : 1;
-				openMenuButton();
-			} else if (x < area.x + ARROW_WIDTH)
-				change(each, -1);
-			else if (x >= area.x + area.width - ARROW_WIDTH)
-				change(each, 1);
-			else if (each == Row.EFFECT)
-				toggleEffect();
+		int x = this.keys.mouseX();
+		int y = this.keys.mouseY();
+		if (arrowArea(-1).contains(x, y) || sideCardArea(-1).contains(x, y)) {
+			this.focus = Focus.SHIP;
+			changeShip(-1);
+		} else if (arrowArea(1).contains(x, y)
+				|| sideCardArea(1).contains(x, y)) {
+			this.focus = Focus.SHIP;
+			changeShip(1);
+		} else if (centreCardArea().contains(x, y)) {
+			this.focus = Focus.SHIP;
+		} else if (barArea().contains(x, y)) {
+			this.focus = Focus.SKILL_TREE;
+			openSkillTree();
+		} else {
+			for (Section each : Section.values())
+				if (tabArea(this.width, each).contains(x, y)) {
+					this.focus = Focus.TABS;
+					if (each == Section.ITEMS && this.section == each)
+						openItems();
+					openSection(each);
+					return;
+				}
+			for (int i = 0; i < tileCount(); i++)
+				if (tileArea(this.width, i).contains(x, y)) {
+					this.focus = Focus.GRID;
+					this.tileIndex = i;
+					useTile(i);
+					return;
+				}
+		}
+	}
+
+	// --- Actions ---
+
+	/**
+	 * Shows the next or previous ship, and uses it right away when it is
+	 * unlocked.
+	 *
+	 * @param step
+	 *            1 for next, -1 for previous.
+	 */
+	private void changeShip(final int step) {
+		this.shipIndex = Math.floorMod(this.shipIndex + step,
+				this.availableShips.length);
+		ShipType ship = browsedShip();
+		if (PurchaseManager.getInstance().isShipUnlocked(ship)) {
+			// Remember the choice for the menu and the game (Mantis).
+			Core.setSelectedShipType(ship);
+			this.logger.info("Ship selected: " + ship);
+		}
+		if (this.section == Section.LOOK)
+			this.tileIndex = Math.min(this.tileIndex, tileCount() - 1);
+	}
+
+	private void openSection(final Section next) {
+		this.section = next;
+		lastSection = next;
+		this.tileIndex = equippedTile();
+	}
+
+	/** Moves the cursor into the grid, on the tile in use. */
+	private void enterGrid() {
+		if (this.section == Section.ITEMS) {
+			this.focus = Focus.SKILL_TREE;
 			return;
+		}
+		this.focus = Focus.GRID;
+		this.tileIndex = equippedTile();
+	}
+
+	/**
+	 * Uses a tile: equips a look or skin, or switches an effect on or off.
+	 * Locked tiles do nothing; the status line says where to get them.
+	 */
+	private void useTile(final int index) {
+		PurchaseManager purchases = PurchaseManager.getInstance();
+		switch (this.section) {
+			case LOOK:
+				ShapeSkin shape = lookAt(index);
+				if (purchases.selectShape(browsedShip(), shape))
+					this.logger.info("Ship look selected: " + (shape == null
+							? "original" : shape.name()));
+				break;
+			case SKIN:
+				purchases.selectSkin(this.availableSkins[index]);
+				break;
+			case EFFECT:
+				// AUTHORED BY: VFX TEAM (Effection)
+				purchases.toggleEffect(this.availableEffects.get(index));
+				break;
+			default:
+				openItems();
+				break;
 		}
 	}
 
 	/**
-	 * Shows the next or previous choice in a row, and uses it right away
-	 * when it is unlocked.
-	 *
-	 * @param which
-	 *            Row to change.
-	 * @param step
-	 *            1 for next, -1 for previous.
+	 * Opens the skill tree on the ship shown on the centre card (GOG-51).
 	 */
-	private void change(final Row which, final int step) {
-		PurchaseManager loadout = PurchaseManager.getInstance();
-		switch (which) {
-			case SHIP:
-				this.shipIndex = Math.floorMod(this.shipIndex + step,
-						this.availableShips.length);
-				ShipType ship = this.availableShips[this.shipIndex];
-				if (loadout.isShipUnlocked(ship)) {
-					// Remember the choice for the menu and the game (Mantis).
-					Core.setSelectedShipType(ship);
-					this.logger.info("Ship selected: " + ship);
-				}
-				// Each ship has its own looks: show the one it wears.
-				syncShapeIndex();
-				break;
-			case SHAPE:
-				int looks = browsableShapes().size() + 1;
-				this.shapeIndex = Math.floorMod(this.shapeIndex + step, looks);
-				if (loadout.selectShape(this.availableShips[this.shipIndex],
-						browsedShape()))
-					this.logger.info("Ship look selected: " + (browsedShape()
-							== null ? "original" : browsedShape().name()));
-				break;
-			case SKIN:
-				this.skinIndex = Math.floorMod(this.skinIndex + step,
-						this.availableSkins.length);
-								loadout.selectSkin(this.availableSkins[this.skinIndex]);
-				break;
-			case MENU:
-				// Left/right moves between SKILL TREE and ITEMS.
-				this.menuButton = Math.floorMod(this.menuButton + step, 2);
-				break;
-		default:
-			// Browsing only: effects are switched with space or a click.
-			if (!this.availableEffects.isEmpty())
-				this.effectIndex = Math.floorMod(this.effectIndex + step,
-						this.availableEffects.size());
-			break;
-		}
+	private void openSkillTree() {
+		SkillTreeScreen.openOn(browsedShip());
+		this.returnCode = SkillTreeScreen.CODE;
+		this.isRunning = false;
+	}
+
+	/** Opens the Items page (GOG-50). */
+	private void openItems() {
+		lastSection = Section.ITEMS;
+		this.returnCode = ItemsScreen.CODE;
+		this.isRunning = false;
+	}
+
+	// --- State ---
+
+	private ShipType browsedShip() {
+		return this.availableShips[this.shipIndex];
 	}
 
 	/** @return Looks of the browsed ship, not counting its original one. */
 	private List<ShapeSkin> browsableShapes() {
-		return ShapeSkin.forShip(this.availableShips[this.shipIndex]);
+		return ShapeSkin.forShip(browsedShip());
 	}
 
-	/** @return Look shown in the look row, or null for the original one. */
-	private ShapeSkin browsedShape() {
+	/** @return Look of a Look tile; tile 0 (null) is the original one. */
+	private ShapeSkin lookAt(final int index) {
 		List<ShapeSkin> shapes = browsableShapes();
-		return this.shapeIndex <= 0 || this.shapeIndex > shapes.size()
-				? null : shapes.get(this.shapeIndex - 1);
+		return index <= 0 || index > shapes.size() ? null
+				: shapes.get(index - 1);
 	}
 
-	/** Moves the look row to the look the browsed ship wears. */
-	private void syncShapeIndex() {
-		ShapeSkin worn = PurchaseManager.getInstance().getSelectedShape(
-				this.availableShips[this.shipIndex]);
-		this.shapeIndex = worn == null ? 0
-				: browsableShapes().indexOf(worn) + 1;
-	}
-	
-	/**
-	 * Opens the page of the selected MENU button. The skill tree opens on
-	 * the ship shown in the Ship row (GOG-51).
-	 */
-	private void openMenuButton() {
-		if (this.menuButton == 0) {
-			SkillTreeScreen.openOn(this.availableShips[this.shipIndex]);
-			this.returnCode = SkillTreeScreen.CODE;
-		} else {
-			this.returnCode = ItemsScreen.CODE;
-		}
-		this.isRunning = false;
-	}
-	/**
-	 * Switches the browsed effect on or off, if it is owned. Other effects
-	 * stay as they are. AUTHORED BY: VFX TEAM (Effection)
-	 */
-	private void toggleEffect() {
-		PurchaseManager.getInstance().toggleEffect(browsedEffect());
-	}
-
-	/** @return Effect shown in the effect row, or null if none are sold. */
-	private ShopItem browsedEffect() {
-		return this.availableEffects.isEmpty() ? null
-				: this.availableEffects.get(this.effectIndex);
-	}
-
-	// --- State of each row ---
-
-	private boolean isUnlocked(final Row which) {
-		PurchaseManager loadout = PurchaseManager.getInstance();
-		switch (which) {
-			case SHIP:
-				return loadout.isShipUnlocked(this.availableShips[this.shipIndex]);
-			case SHAPE:
-				return browsedShape() == null
-						|| loadout.isShapeUnlocked(browsedShape());
-						case SKIN:
-				return loadout.isSkinUnlocked(this.availableSkins[this.skinIndex]);
-			case MENU:
-				return true;
-		default:
-			// No effects sold yet: nothing to unlock.
-			// No effects sold yet: nothing to unlock.
-			return browsedEffect() == null
-					|| loadout.isOwned(browsedEffect());
-		}
-	}
-
-	private String choiceName(final Row which) {
-		switch (which) {
-			case SHIP:
-				return ShopCatalog.shipName(this.availableShips[this.shipIndex]);
-			case SHAPE:
-				return browsedShape() == null ? "Original"
-						: browsedShape().getDisplayName();
+	/** @return Number of tiles in the open tab. */
+	private int tileCount() {
+		switch (this.section) {
+			case LOOK:
+				return browsableShapes().size() + 1;
 			case SKIN:
-				return this.availableSkins[this.skinIndex].getDisplayName();
+				return this.availableSkins.length;
 			case EFFECT:
-				ShopItem effect = browsedEffect();
-				return effect == null ? "None" : effect.getName();
+				return this.availableEffects.size();
 			default:
-				return this.menuButton == 0 ? "Skill tree" : "Items";
+				return 0;
 		}
 	}
 
-	/**
-	 * @param which
-	 *            Row.
-	 * @return Shop entry that unlocks the row's current choice, or null.
-	 */
-	private ShopItem shopEntry(final Row which) {
-		switch (which) {
-			case SHIP:
+	/** @return Tile of the look or skin in use (first tile otherwise). */
+	private int equippedTile() {
+		PurchaseManager purchases = PurchaseManager.getInstance();
+		switch (this.section) {
+			case LOOK:
+				ShapeSkin worn = purchases.getSelectedShape(browsedShip());
+				return worn == null ? 0 : browsableShapes().indexOf(worn) + 1;
+			case SKIN:
+				return purchases.getSelectedSkin().ordinal();
+			default:
+				return 0;
+		}
+	}
+
+	/** @return True if a tile of the open tab can be used. */
+	private boolean isTileUnlocked(final int index) {
+		PurchaseManager purchases = PurchaseManager.getInstance();
+		switch (this.section) {
+			case LOOK:
+				return lookAt(index) == null
+						|| purchases.isShapeUnlocked(lookAt(index));
+			case SKIN:
+				return purchases.isSkinUnlocked(this.availableSkins[index]);
+			case EFFECT:
+				return purchases.isOwned(this.availableEffects.get(index));
+			default:
+				return true;
+		}
+	}
+
+	/** @return True if a tile of the open tab is in use (or switched on). */
+	private boolean isTileInUse(final int index) {
+		if (this.section == Section.EFFECT)
+			return PurchaseManager.getInstance().isEffectOn(
+					this.availableEffects.get(index));
+		if (this.section == Section.LOOK && !PurchaseManager.getInstance()
+				.isShipUnlocked(browsedShip()))
+			return false;
+		return isTileUnlocked(index) && index == equippedTile();
+	}
+
+	/** @return Shop entry that unlocks a tile of the open tab, or null. */
+	private ShopItem tileEntry(final int index) {
+		switch (this.section) {
+			case LOOK:
+				return lookAt(index) == null ? null : ShopCatalog.findByRef(
+						ShopCategory.SHAPE, lookAt(index).name());
+			case SKIN:
 				return ShopCatalog.findByRef(ShopCategory.SKIN,
-						this.availableSkins[this.skinIndex].name());
-			case MENU:
+						this.availableSkins[index].name());
+			case EFFECT:
+				return this.availableEffects.get(index);
+			default:
 				return null;
-		default:
-			return browsedEffect();
+		}
+	}
+
+	/** @return Name on a tile of the open tab. */
+	private String tileName(final int index) {
+		switch (this.section) {
+			case LOOK:
+				return lookAt(index) == null ? "Original"
+						: lookAt(index).getDisplayName();
+			case SKIN:
+				return this.availableSkins[index].getDisplayName();
+			default:
+				return this.availableEffects.get(index).getName();
 		}
 	}
 
 	// --- Layout ---
 
-	private int previewTop() {
-		return this.height / 8 + 24;
+	/** @return Area of the centre ship card. */
+	Rectangle centreCardArea() {
+		return new Rectangle(this.width / 2 - CARD_WIDTH / 2, CARD_TOP,
+				CARD_WIDTH, CARD_HEIGHT);
 	}
 
-	private Rectangle rowArea(final Row which) {
-		int top = previewTop() + PREVIEW_HEIGHT + which.ordinal() * ROW_SPACING;
-		return new Rectangle(MARGIN, top, this.width - MARGIN * 2,
-				ROW_HEIGHT);
+	/** @return Area of the side card left (-1) or right (1) of the centre. */
+	Rectangle sideCardArea(final int side) {
+		int centreX = this.width / 2 + side * CARD_STEP;
+		return new Rectangle(centreX - SIDE_WIDTH / 2,
+				CARD_TOP + (CARD_HEIGHT - SIDE_HEIGHT) / 2, SIDE_WIDTH,
+				SIDE_HEIGHT);
+	}
+
+	/** @return Arrow button on the left (-1) or right (1) of the centre card. */
+	Rectangle arrowArea(final int side) {
+		Rectangle card = centreCardArea();
+		int x = side < 0 ? card.x - ARROW_SIZE / 2
+				: card.x + card.width - ARROW_SIZE / 2;
+		return new Rectangle(x, card.y + card.height / 2 - ARROW_SIZE / 2,
+				ARROW_SIZE, ARROW_SIZE);
+	}
+
+	/** @return Area of a tab. */
+	static Rectangle tabArea(final int width, final Section which) {
+		int count = Section.values().length;
+		int gap = 4;
+		int tabWidth = (width - MARGIN * 2 - gap * (count - 1)) / count;
+		return new Rectangle(MARGIN + which.ordinal() * (tabWidth + gap),
+				TABS_TOP, tabWidth, TAB_HEIGHT);
+	}
+
+	/** @return Area of the SKILL TREE bar. */
+	Rectangle barArea() {
+		return new Rectangle(MARGIN, BAR_TOP, this.width - MARGIN * 2,
+				BAR_HEIGHT);
+	}
+
+	/** @return Area of a tile, {@link #COLUMNS} per row. */
+	static Rectangle tileArea(final int width, final int index) {
+		int tileWidth = (width - MARGIN * 2 - TILE_GAP * (COLUMNS - 1))
+				/ COLUMNS;
+		return new Rectangle(MARGIN + index % COLUMNS * (tileWidth + TILE_GAP),
+				GRID_TOP + index / COLUMNS * (TILE_HEIGHT + TILE_GAP),
+				tileWidth, TILE_HEIGHT);
 	}
 
 	// --- Drawing ---
@@ -397,57 +587,354 @@ public class ShipSelectScreen extends Screen {
 	 */
 	private void draw() {
 		drawManager.initDrawing(this);
+		MenuBackground.drawImage(drawManager, this,
+				MenuBackground.art(BACKGROUND), BACKGROUND_DIM);
 
 		drawManager.drawScreenTitle(this, MenuItem.SHIP_SELECT.getTitle());
-		drawPreview();
-		for (Row each : Row.values())
-			drawRow(each);
-		drawInfo();
+		drawSideCard(-1);
+		drawSideCard(1);
+		drawCentreCard();
+		drawArrow(-1);
+		drawArrow(1);
+		for (Section each : Section.values())
+			drawTab(each);
+		drawBar();
+		if (this.section == Section.ITEMS)
+			drawItemsSummary();
+		else
+			drawGrid();
+		drawStatus();
 
-		drawManager.drawKeyHints(this, this.row == Row.EFFECT
-				? "up/down row | left/right browse | space on/off | esc back"
-				: this.row == Row.MENU
-				? "up/down row | left/right button | space open | esc back"
-				: "up/down row | left/right change | esc back");
-
+		drawManager.drawKeyHints(this, hint());
 		drawManager.completeDrawing(this);
 	}
 
-	/**
-	 * The browsed ship, in the browsed skin, drawn large. Effects that are
-	 * switched on play around it (VFX team).
-	 */
-	private void drawPreview() {
-		ShipType type = this.availableShips[this.shipIndex];
-		Skin skin = this.availableSkins[this.skinIndex];
-		boolean dim = !isUnlocked(Row.SHIP) || !isUnlocked(Row.SHAPE)
-				|| !isUnlocked(Row.SKIN);
-		SpriteType sprite = browsedShape() == null ? type.getIdleSprite()
-				: browsedShape().getSprite();
-		int rowsTop = rowArea(Row.SHIP).y;
+	/** @return Key hints for where the cursor is. */
+	private String hint() {
+		switch (this.focus) {
+			case SHIP:
+				return "left/right ship | down tabs | esc back";
+			case TABS:
+				return this.section == Section.ITEMS
+						? "left/right tab | space open items | esc back"
+						: "left/right tab | space choose | esc back";
+			case SKILL_TREE:
+				return "space open skill tree | up/down move | esc back";
+			default:
+				return this.section == Section.EFFECT
+						? "arrows effect | space on/off | esc tabs"
+						: "arrows choose | space equip | esc tabs";
+		}
+	}
 
-		// Effects that are on, shown together. AUTHORED BY: VFX TEAM (Effection)
+	/** A see-through box with a border, green when selected. */
+	private void drawPanel(final Rectangle area, final boolean selected,
+			final Color border) {
+		drawManager.fillBox(area.x, area.y, area.width, area.height,
+				selected ? PANEL_SELECTED : PANEL);
+		drawManager.drawBox(area.x, area.y, area.width, area.height, border);
+	}
+
+	/** @return Sprite of a ship in the look it wears. */
+	private SpriteType wornSprite(final ShipType type) {
+		ShapeSkin worn = PurchaseManager.getInstance().getSelectedShape(type);
+		return worn == null ? type.getIdleSprite() : worn.getSprite();
+	}
+
+	/** @return Skin colour now, darkened when locked. */
+	private Color skinColor(final boolean dim) {
+		Skin skin = PurchaseManager.getInstance().getSelectedSkin();
+		return shipColor(skin, System.currentTimeMillis(), dim);
+	}
+
+	/** Draws a sprite centred on a point. */
+	private void drawSpriteCentred(final SpriteType sprite, final int centreX,
+			final int centreY, final int pixel, final Color color) {
+		int[] size = drawManager.getSpriteSize(sprite);
+		drawManager.drawSpriteScaled(sprite, centreX - size[0] * pixel / 2,
+				centreY - size[1] * pixel / 2, pixel, color);
+	}
+
+	/** Previous or next ship, smaller and dimmed. */
+	private void drawSideCard(final int side) {
+		Rectangle area = sideCardArea(side);
+		ShipType type = this.availableShips[Math.floorMod(this.shipIndex
+				+ side, this.availableShips.length)];
+		drawPanel(area, false, BORDER);
+		boolean unlocked = PurchaseManager.getInstance().isShipUnlocked(type);
+		Color sprite = skinColor(true);
+		drawSpriteCentred(wornSprite(type), area.x + area.width / 2,
+				area.y + 40, SMALL_PIXEL, unlocked ? sprite
+						: sprite.darker());
+		String name = ShopCatalog.shipName(type).toUpperCase();
+		drawManager.drawSmallString(name, area.x + area.width / 2
+				- drawManager.getSmallStringWidth(name) / 2, area.y + 76, DIM);
+	}
+
+	/** The browsed ship: state, sprite, name and stats. */
+	private void drawCentreCard() {
+		Rectangle area = centreCardArea();
+		ShipType type = browsedShip();
+		PurchaseManager purchases = PurchaseManager.getInstance();
+		boolean unlocked = purchases.isShipUnlocked(type);
+		boolean equipped = unlocked && Core.getSelectedShipType() == type;
+		boolean active = this.focus == Focus.SHIP;
+		drawPanel(area, active, active ? Color.GREEN
+				: unlocked ? new Color(31, 122, 46) : BORDER);
+
+		String tag = equipped ? "EQUIPPED" : unlocked ? "OWNED"
+				: "LOCKED - SHOP";
+		Color tagColor = equipped ? Color.GREEN : unlocked ? OWNED : LOCKED;
+		drawManager.drawSmallString(tag, area.x + area.width / 2
+				- drawManager.getSmallStringWidth(tag) / 2, area.y + 16,
+				tagColor);
+		drawSpriteCentred(wornSprite(type), area.x + area.width / 2,
+				area.y + 40, CARD_PIXEL, skinColor(!unlocked));
+		String name = ShopCatalog.shipName(type).toUpperCase();
+		drawManager.drawRegularString(name, area.x + area.width / 2
+				- drawManager.getRegularStringWidth(name) / 2, area.y + 76,
+				unlocked ? Color.GREEN : Color.WHITE);
+
+		double fireRate = type.getBulletsPerShot() * 1000.0
+				/ type.getShootingInterval();
+		drawStat(area, "SPEED", type.getSpeed() / MAX_SPEED,
+				Integer.toString(type.getSpeed()), area.y + 94);
+		drawStat(area, "SHOTS/S", fireRate / MAX_FIRE_RATE,
+				String.format("%.2f", fireRate), area.y + 108);
+		drawStat(area, "BULLETS", type.getBulletsPerShot() / 2.0,
+				Integer.toString(type.getBulletsPerShot()), area.y + 122);
+	}
+
+	private void drawArrow(final int side) {
+		Rectangle area = arrowArea(side);
+		boolean active = this.focus == Focus.SHIP;
+		drawManager.fillBox(area.x, area.y, area.width, area.height,
+				new Color(5, 6, 13));
+		drawManager.drawBox(area.x, area.y, area.width, area.height,
+				active ? Color.GREEN : DIM);
+		String arrow = side < 0 ? "<" : ">";
+		drawManager.drawRegularString(arrow, area.x + area.width / 2
+				- drawManager.getRegularStringWidth(arrow) / 2,
+				area.y + area.height - 6, active ? Color.GREEN : DIM);
+	}
+
+	private void drawTab(final Section which) {
+		Rectangle area = tabArea(this.width, which);
+		boolean open = which == this.section;
+		boolean active = open && this.focus == Focus.TABS;
+		drawPanel(area, open, active ? Color.GREEN
+				: open ? new Color(31, 122, 46) : BORDER);
+		String label = which.getLabel().toUpperCase();
+		drawManager.drawSmallString(label, area.x + area.width / 2
+				- drawManager.getSmallStringWidth(label) / 2, area.y + 17,
+				open ? Color.GREEN : Color.WHITE);
+	}
+
+	/** SKILL TREE bar: opens the browsed ship's tree (converter inside). */
+	private void drawBar() {
+		Rectangle area = barArea();
+		boolean active = this.focus == Focus.SKILL_TREE;
+		drawPanel(area, active, active ? Color.GREEN : new Color(31, 122, 46));
+		drawManager.drawSmallString("SKILL TREE", area.x + 10, area.y + 17,
+				Color.GREEN);
+		String detail = ShopCatalog.shipName(browsedShip()).toUpperCase()
+				+ " + SHARED - CONVERTER INSIDE";
+		drawManager.drawSmallString(detail, area.x + 18
+				+ drawManager.getSmallStringWidth("SKILL TREE"), area.y + 17,
+				DIM);
+		drawManager.drawRegularString(">", area.x + area.width - 16,
+				area.y + 19, Color.GREEN);
+	}
+
+	/** Title of the open tab, its tiles, and the effect preview. */
+	private void drawGrid() {
+		String title;
+		switch (this.section) {
+			case LOOK:
+				title = "LOOK - FOR " + ShopCatalog.shipName(browsedShip())
+						.toUpperCase() + " ONLY";
+				break;
+			case SKIN:
+				title = "SKIN - THE COLOUR OF EVERY SHIP";
+				break;
+			default:
+				title = "EFFECT - LOOK ONLY, NO GAMEPLAY CHANGE";
+				break;
+		}
+		drawManager.drawSmallString(title, MARGIN, GRID_TOP - 8, DIM);
+		for (int i = 0; i < tileCount(); i++)
+			drawTile(i);
+		if (this.section == Section.EFFECT)
+			drawEffects();
+	}
+
+	private void drawTile(final int index) {
+		Rectangle area = tileArea(this.width, index);
+		boolean cursor = this.focus == Focus.GRID && index == this.tileIndex;
+		boolean unlocked = isTileUnlocked(index);
+		boolean inUse = isTileInUse(index);
+		drawPanel(area, cursor, cursor ? Color.GREEN
+				: inUse ? new Color(31, 122, 46) : BORDER);
+
+		int centreX = area.x + area.width / 2;
+		int pictureY = area.y + 18;
+		switch (this.section) {
+			case LOOK:
+				ShapeSkin shape = lookAt(index);
+				drawSpriteCentred(shape == null ? browsedShip().getIdleSprite()
+						: shape.getSprite(), centreX, pictureY, SMALL_PIXEL,
+						skinColor(!unlocked));
+				break;
+			case SKIN:
+				Color swatch = this.availableSkins[index].colorAt(
+						System.currentTimeMillis());
+				if (!unlocked)
+					swatch = swatch.darker().darker();
+				// Square swatch, no ball.
+				drawManager.fillBox(centreX - 9, pictureY - 9, 18, 18, swatch);
+				break;
+			default:
+				BufferedImage icon = ShopIcons.of(this.availableEffects
+						.get(index));
+				if (icon != null)
+					drawManager.drawImage(icon, centreX - ICON_SIZE / 2,
+							pictureY - ICON_SIZE / 2, ICON_SIZE, ICON_SIZE);
+				break;
+		}
+
+		String name = tileName(index).toUpperCase();
+		if (drawManager.getSmallStringWidth(name) > area.width - 4)
+			name = name.substring(0, Math.min(name.length(), 9)) + ".";
+		drawManager.drawSmallString(name, centreX
+				- drawManager.getSmallStringWidth(name) / 2, area.y + 40,
+				unlocked ? Color.WHITE : DIM);
+		String state = !unlocked ? "LOCKED"
+				: this.section == Section.EFFECT ? (inUse ? "ON" : "OFF")
+				: inUse ? "EQUIPPED" : "OWNED";
+		Color stateColor = !unlocked ? LOCKED : inUse ? Color.GREEN
+				: this.section == Section.EFFECT ? DIM : OWNED;
+		drawManager.drawSmallString(state, centreX
+				- drawManager.getSmallStringWidth(state) / 2, area.y + 51,
+				stateColor);
+	}
+
+	/**
+	 * Under the effect tiles: the effects that are on, playing around the
+	 * ship. AUTHORED BY: VFX TEAM (Effection)
+	 */
+	private void drawEffects() {
 		PurchaseManager effects = PurchaseManager.getInstance();
 		boolean lightning = effects.isEffectOn("lightning_chain");
 		boolean comet = effects.isEffectOn("comet_trail");
 		boolean ghost = effects.isEffectOn("ghost_trail");
-		if (lightning || comet || ghost) {
-			int shipHeight = drawManager.getSpriteSize(sprite)[1]
-					* EFFECT_PREVIEW_PIXEL;
-			drawEffectPreview(sprite, skin, dim,
-					this.width / 2, previewTop() - 8,
-					rowsTop - 12 - shipHeight, EFFECT_PREVIEW_PIXEL,
-					lightning, comet, ghost);
+		int top = tileArea(this.width, tileCount() - 1).y + TILE_HEIGHT + 10;
+		if (!lightning && !comet && !ghost) {
+			String text = "SWITCH AN EFFECT ON TO SEE IT HERE";
+			drawManager.drawSmallString(text, this.width / 2
+					- drawManager.getSmallStringWidth(text) / 2, top + 40,
+					DIM);
 			return;
 		}
+		ShipType type = browsedShip();
+		SpriteType sprite = wornSprite(type);
+		boolean dim = !PurchaseManager.getInstance().isShipUnlocked(type);
+		int shipHeight = drawManager.getSpriteSize(sprite)[1]
+				* EFFECT_PREVIEW_PIXEL;
+		drawEffectPreview(sprite, PurchaseManager.getInstance()
+				.getSelectedSkin(), dim, this.width / 2, top,
+				STATUS_Y - 20 - shipHeight, EFFECT_PREVIEW_PIXEL,
+				lightning, comet, ghost);
+	}
 
-		Color color = skin.colorAt(System.currentTimeMillis());
-		if (dim)
-			color = color.darker().darker();
-		int[] size = drawManager.getSpriteSize(sprite);
-		drawManager.drawSpriteScaled(sprite, this.width / 2 - size[0]
-				* PREVIEW_PIXEL / 2, rowsTop - 12 - size[1] * PREVIEW_PIXEL,
-				PREVIEW_PIXEL, color);
+	/** ITEMS tab: what is equipped, and how to change it. */
+	private void drawItemsSummary() {
+		drawManager.drawSmallString("ITEMS - WORK ON EVERY SHIP", MARGIN,
+				GRID_TOP - 8, DIM);
+		ItemLoadout loadout = ItemLoadout.getInstance();
+		int index = 0;
+		for (ItemLoadout.Mode mode : ItemLoadout.Mode.values())
+			for (int slot = 0; slot < mode.getSlots(); slot++)
+				drawLoadoutTile(index++, mode, loadout.get(mode, slot));
+	}
+
+	private void drawLoadoutTile(final int index, final ItemLoadout.Mode mode,
+			final String itemId) {
+		Rectangle area = tileArea(this.width, index);
+		ShopItem item = itemId == null ? null
+				: ShopCatalog.findByRef(ShopCategory.UPGRADE, itemId);
+		drawPanel(area, false, item == null ? BORDER : new Color(31, 122, 46));
+		int centreX = area.x + area.width / 2;
+		String label = mode.getDisplayName().toUpperCase();
+		drawManager.drawSmallString(label, centreX
+				- drawManager.getSmallStringWidth(label) / 2, area.y + 12, DIM);
+		BufferedImage icon = item == null ? null : ShopIcons.of(item);
+		if (icon != null)
+			drawManager.drawImage(icon, centreX - 10, area.y + 16, 20, 20);
+		String name = item == null ? "- EMPTY -" : item.getName().toUpperCase();
+		if (drawManager.getSmallStringWidth(name) > area.width - 4)
+			name = name.substring(0, Math.min(name.length(), 9)) + ".";
+		drawManager.drawSmallString(name, centreX
+				- drawManager.getSmallStringWidth(name) / 2, area.y + 49,
+				item == null ? DIM : Color.WHITE);
+	}
+
+	/** One line under the grid about the choice under the cursor. */
+	private void drawStatus() {
+		String status;
+		Color color = Color.GREEN;
+		ShipType ship = browsedShip();
+		PurchaseManager purchases = PurchaseManager.getInstance();
+		if (this.focus == Focus.SHIP && !purchases.isShipUnlocked(ship)) {
+			status = lockedText(ShopCatalog.findByRef(ShopCategory.SHIP,
+					ship.name()));
+			color = LOCKED;
+		} else if (this.focus == Focus.SHIP) {
+			status = ShopCatalog.shipName(ship) + " is equipped";
+		} else if (this.focus == Focus.SKILL_TREE) {
+			status = "Space to open the " + ShopCatalog.shipName(ship)
+					+ " skill tree";
+		} else if (this.section == Section.ITEMS) {
+			status = "Space to equip items for Endless and Story";
+		} else if (this.focus == Focus.TABS) {
+			status = this.section == Section.EFFECT
+					? "Space to switch effects on or off"
+					: "Space to choose a " + this.section.getLabel()
+							.toLowerCase();
+			color = DIM;
+		} else if (!isTileUnlocked(this.tileIndex)) {
+			status = lockedText(tileEntry(this.tileIndex));
+			color = LOCKED;
+		} else if (this.section == Section.EFFECT) {
+			// AUTHORED BY: VFX TEAM (Effection)
+			boolean on = isTileInUse(this.tileIndex);
+			status = tileName(this.tileIndex) + (on
+					? " is on - space to switch off"
+					: " is off - space to switch on");
+			color = on ? Color.GREEN : DIM;
+		} else {
+			status = tileName(this.tileIndex) + (isTileInUse(this.tileIndex)
+					? " is equipped" : " - space to equip");
+		}
+		status = status.toUpperCase();
+		drawManager.drawSmallString(status, this.width / 2
+				- drawManager.getSmallStringWidth(status) / 2, STATUS_Y,
+				color);
+		if (this.section == Section.SKIN && this.focus == Focus.GRID
+				&& this.availableSkins[this.tileIndex].isLimited()) {
+			String tag = "LIMITED EDITION";
+			drawManager.drawSmallString(tag, this.width / 2
+					- drawManager.getSmallStringWidth(tag) / 2,
+					STATUS_Y + 14, new Color(255, 120, 200));
+		}
+	}
+
+	/** @return Text for a locked choice, with its price when it is sold. */
+	private static String lockedText(final ShopItem entry) {
+		if (entry != null && !ShopCatalog.isOnSale(entry,
+				java.time.LocalDate.now()))
+			return "Limited edition - no longer sold";
+		return "Locked - buy it in the Shop"
+				+ (entry == null ? "" : " for " + priceText(entry));
 	}
 
 	// --- Effect preview. AUTHORED BY: VFX TEAM (Effection) ---
@@ -648,196 +1135,6 @@ public class ShipSelectScreen extends Screen {
 		return dim ? color.darker().darker() : color;
 	}
 
-	private void drawRow(final Row which) {
-		Rectangle area = rowArea(which);
-		if (which == Row.MENU) {
-			drawMenuButtons(area);
-			return;
-		}
-		boolean active = which == this.row;
-		boolean unlocked = isUnlocked(which);
-		Color accent = unlocked ? Color.GREEN : LOCKED;
-
-		if (active)
-			drawManager.fillBox(area.x, area.y, area.width, area.height,
-					new Color(accent.getRed(), accent.getGreen(),
-							accent.getBlue(), 40));
-		drawManager.drawBox(area.x, area.y, area.width, area.height,
-				active ? accent : BORDER);
-
-		int baseline = area.y + 20;
-		Color arrowColor = active ? accent : Color.GRAY;
-		drawManager.drawRegularString("<", area.x + 10, baseline, arrowColor);
-		drawManager.drawRegularString(">", area.x + area.width - 10
-						- drawManager.getRegularStringWidth(">"), baseline,
-				arrowColor);
-		drawManager.drawSmallString(which.label.toUpperCase(),
-				area.x + ARROW_WIDTH + 4, area.y + 18, Color.GRAY);
-
-		String name = choiceName(which);
-		Color nameColor = !unlocked ? Color.GRAY
-				: active ? Color.GREEN : Color.WHITE;
-		if (which == Row.EFFECT && browsedEffect() != null) {
-			drawEffectRowName(area, name, nameColor, active);
-			return;
-		}
-		drawManager.drawRegularString(name, area.x + area.width / 2
-						- drawManager.getRegularStringWidth(name) / 2 + 16, baseline,
-				nameColor);
-	}
-
-	/**
-	 * MENU row: two buttons side by side, SKILL TREE and ITEMS (GOG-50).
-	 *
-	 * @param area
-	 *            Row area.
-	 */
-	private void drawMenuButtons(final Rectangle area) {
-		String[] labels = { "SKILL TREE", "ITEMS" };
-		int gap = 8;
-		int buttonWidth = (area.width - gap) / 2;
-		for (int i = 0; i < labels.length; i++) {
-			int x = area.x + i * (buttonWidth + gap);
-			boolean selected = this.row == Row.MENU && this.menuButton == i;
-			if (selected)
-				drawManager.fillBox(x, area.y, buttonWidth, area.height,
-						new Color(0, 255, 0, 40));
-			drawManager.drawBox(x, area.y, buttonWidth, area.height,
-					selected ? Color.GREEN : BORDER);
-			drawManager.drawRegularString(labels[i], x + buttonWidth / 2
-					- drawManager.getRegularStringWidth(labels[i]) / 2,
-					area.y + 20, selected ? Color.GREEN : Color.WHITE);
-		}
-	}
-
-	/**
-	 * Effect row: the name, then an ON / OFF / LOCKED tag at the end.
-	 * AUTHORED BY: VFX TEAM (Effection)
-	 *
-	 * @param area
-	 *            Row area.
-	 * @param name
-	 *            Effect name.
-	 * @param nameColor
-	 *            Colour of the name.
-	 * @param active
-	 *            True if the cursor is on the row.
-	 */
-	private void drawEffectRowName(final Rectangle area, final String name,
-			final Color nameColor, final boolean active) {
-		ShopItem effect = browsedEffect();
-		boolean owned = PurchaseManager.getInstance().isOwned(effect);
-		boolean on = PurchaseManager.getInstance().isEffectOn(effect);
-		String tag = !owned ? "LOCKED" : on ? "ON" : "OFF";
-		Color tagColor = !owned ? LOCKED : on ? Color.GREEN : Color.GRAY;
-
-		int tagWidth = Math.max(drawManager.getSmallStringWidth("LOCKED"),
-				drawManager.getSmallStringWidth(tag)) + 10;
-		int tagHeight = drawManager.getSmallLineHeight() + 4;
-		int tagX = area.x + area.width - ARROW_WIDTH - 2 - tagWidth;
-		int tagY = area.y + (area.height - tagHeight) / 2;
-		if (on)
-			drawManager.fillBox(tagX, tagY, tagWidth, tagHeight, Color.GREEN);
-		else
-			drawManager.drawBox(tagX, tagY, tagWidth, tagHeight,
-					active ? tagColor : BORDER);
-		drawManager.drawSmallString(tag, tagX + (tagWidth
-				- drawManager.getSmallStringWidth(tag)) / 2, tagY + tagHeight
-				- 5, on ? Color.BLACK : tagColor);
-
-		// Centre the name between the row label and the tag.
-		int left = area.x + ARROW_WIDTH + 4
-				+ drawManager.getSmallStringWidth(Row.EFFECT.label
-						.toUpperCase()) + 6;
-		int right = tagX - 6;
-		int baseline = area.y + 20;
-		if (drawManager.getRegularStringWidth(name) <= right - left)
-			drawManager.drawRegularString(name, (left + right) / 2
-					- drawManager.getRegularStringWidth(name) / 2, baseline,
-					nameColor);
-		else
-			drawManager.drawSmallString(name, (left + right) / 2
-					- drawManager.getSmallStringWidth(name) / 2,
-					area.y + 18, nameColor);
-	}
-
-	/** Ship stats, then what the selected row's choice means. */
-	private void drawInfo() {
-		Rectangle last = rowArea(Row.MENU);
-		int lineHeight = drawManager.getSmallLineHeight();
-		int y = last.y + last.height + 22;
-
-		ShipType type = this.availableShips[this.shipIndex];
-		double fireRate = type.getBulletsPerShot() * 1000.0
-				/ type.getShootingInterval();
-		drawStat("SPEED", type.getSpeed() / MAX_SPEED,
-				Integer.toString(type.getSpeed()), y);
-		drawStat("SHOTS PER SEC", fireRate / MAX_FIRE_RATE,
-				String.format("%.2f", fireRate), y + lineHeight + 4);
-		drawStat("BULLETS", type.getBulletsPerShot() / 2.0,
-				Integer.toString(type.getBulletsPerShot()),
-				y + (lineHeight + 4) * 2);
-
-		y += (lineHeight + 4) * 3 + 14;
-		String status;
-		Color color;
-		if (this.row == Row.EFFECT && browsedEffect() != null
-				&& isUnlocked(this.row)) {
-			// AUTHORED BY: VFX TEAM (Effection)
-			ShopItem effect = browsedEffect();
-			boolean on = PurchaseManager.getInstance().isEffectOn(effect);
-			status = effect.getName() + (on
-					? " is on - space to switch off"
-										: " is off - space to switch on");
-		color = on ? Color.GREEN : Color.GRAY;
-		} else if (this.row == Row.MENU) {
-			status = this.menuButton == 0
-					? "Space to open the " + ShopCatalog.shipName(
-							this.availableShips[this.shipIndex])
-							+ " skill tree"
-					: "Space to equip items for Endless and Story";
-			color = Color.GREEN;
-		} else if (isUnlocked(this.row)) {
-			status = this.row == Row.EFFECT ? "No effects in the shop yet"
-					: choiceName(this.row) + " is equipped";
-			color = browsedEffect() == null && this.row == Row.EFFECT
-					? Color.GRAY : Color.GREEN;
-		} else {
-			ShopItem entry = shopEntry(this.row);
-			if (entry != null && !ShopCatalog.isOnSale(entry,
-					java.time.LocalDate.now()))
-				status = "Limited edition - no longer sold";
-			else
-				status = "Locked - buy it in the Shop"
-						+ (entry == null ? "" : " for " + priceText(entry));
-			color = LOCKED;
-		}
-		if (this.row == Row.SKIN
-				&& this.availableSkins[this.skinIndex].isLimited()) {
-			String tag = "LIMITED EDITION";
-			drawManager.drawSmallString(tag, this.width / 2
-							- drawManager.getSmallStringWidth(tag) / 2,
-					y - lineHeight - 4, new Color(255, 120, 200));
-		}
-		status = status.toUpperCase();
-		drawManager.drawSmallString(status, this.width / 2
-								- drawManager.getSmallStringWidth(status) / 2, y, color);
-
-		if (this.row == Row.EFFECT) {
-			ShopItem effect = browsedEffect();
-			if (effect != null) {
-				int lineY = y + lineHeight + 4;
-				for (String line : wrap(effect.getDescription().toUpperCase(),
-						this.width - MARGIN * 2)) {
-					drawManager.drawSmallString(line, this.width / 2
-									- drawManager.getSmallStringWidth(line) / 2,
-							lineY, Color.GRAY);
-					lineY += lineHeight;
-				}
-			}
-		}
-	}
-
 	/**
 	 * @param entry
 	 *            Shop entry.
@@ -858,44 +1155,19 @@ public class ShipSelectScreen extends Screen {
 		return text.toString();
 	}
 
-	private void drawStat(final String label, final double ratio,
-						  final String value, final int baseline) {
-		int barLeft = MARGIN + 120;
-		int barWidth = this.width - MARGIN * 2 - 120 - 40;
-		drawManager.drawSmallString(label, MARGIN + 4, baseline, Color.GRAY);
-		drawManager.drawBox(barLeft, baseline - 8, barWidth, 8, BORDER);
-		drawManager.fillBox(barLeft + 1, baseline - 7,
-				(int) Math.round((barWidth - 1) * Math.min(1, ratio)), 7,
+	/** One stat bar on the centre card. */
+	private void drawStat(final Rectangle card, final String label,
+			final double ratio, final String value, final int baseline) {
+		int barLeft = card.x + 58;
+		int barWidth = card.width - 58 - 34;
+		drawManager.drawSmallString(label, card.x + 8, baseline, DIM);
+		drawManager.fillBox(barLeft, baseline - 7, barWidth, 6,
+				new Color(27, 34, 44));
+		drawManager.fillBox(barLeft, baseline - 7,
+				(int) Math.round(barWidth * Math.min(1, ratio)), 6,
 				Color.GREEN);
-		drawManager.drawSmallString(value, barLeft + barWidth + 8, baseline,
+		drawManager.drawSmallString(value, barLeft + barWidth + 4, baseline,
 				Color.WHITE);
-	}
-
-	/**
-	 * Splits text into lines that fit a width in the small font.
-	 *
-	 * @param text
-	 *            Text to split.
-	 * @param maxWidth
-	 *            Widest a line may be.
-	 * @return Lines, in order.
-	 */
-	private List<String> wrap(final String text, final int maxWidth) {
-		List<String> lines = new ArrayList<String>();
-		StringBuilder line = new StringBuilder();
-		for (String word : text.split(" ")) {
-			String candidate = line.length() == 0 ? word : line + " " + word;
-			if (line.length() > 0
-					&& drawManager.getSmallStringWidth(candidate) > maxWidth) {
-				lines.add(line.toString());
-				line = new StringBuilder(word);
-			} else {
-				line = new StringBuilder(candidate);
-			}
-		}
-		if (line.length() > 0)
-			lines.add(line.toString());
-		return lines;
 	}
 
 	private static double maxSpeed() {
