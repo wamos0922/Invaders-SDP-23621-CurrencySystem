@@ -68,12 +68,9 @@ public final class StorySaveManager {
         return saveState(previous, previous.toGameState(), false, true, name, 0);
     }
 
-    /** Matches StoryMode.onLevelCompleted; other levels have no story panels. */
+    /** Delegate to the same mapping used by StoryMode playback. */
     public static boolean hasCutsceneAfter(int level) {
-        switch (level) {
-            case 5: case 10: case 20: case 30: case 35: case 39: case 40: return true;
-            default: return false;
-        }
+        return StoryMode.hasCutsceneAfter(level);
     }
 
     /** Save the next level before its cutscene; never mark the ending complete yet. */

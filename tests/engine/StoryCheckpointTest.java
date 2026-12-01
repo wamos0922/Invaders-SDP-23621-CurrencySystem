@@ -4,7 +4,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Properties;
-import java.util.Arrays;
 
 /** GOG-101: exercise the real checkpoint files, without touching existing profiles. */
 public final class StoryCheckpointTest {
@@ -35,10 +34,18 @@ public final class StoryCheckpointTest {
             check(a.started && a.introComplete && a.level == 1, "continue Level 1 without tutorial");
             check(a.name.equals("GOG101 test A") && a.storyName.equals("Pilot"), "profile and pilot distinct");
             check(!reload(b).introComplete, "other profile untouched");
+            check(!StoryRun.canEnter(true, a, () -> false), "no pending panels: energy required");
+            check(!StoryRun.canEnter(true, null, () -> false), "missing profile: energy required");
+            check(StoryRun.canEnter(false, a, () -> true), "ordinary run with energy allowed");
+            int nextPanel = 9;
             for (int level = 1; level <= 40; level++) {
-                final int n = level;
-                boolean milestone = Arrays.stream(new int[]{5,10,20,30,35,39,40}).anyMatch(i -> i == n);
+                int[] panels = StoryMode.cutscenePanelsAfter(level);
+                boolean milestone = panels != null;
                 check(StorySaveManager.hasCutsceneAfter(level) == milestone, "milestone " + level);
+                if (milestone) {
+                    check(panels[0] == nextPanel && panels[1] >= panels[0], "contiguous panel range");
+                    nextPanel = panels[1] + 1;
+                }
                 a = reload(StorySaveManager.checkpointAfterClear(a, state(level+1), level));
                 check(a.level == level+1 && a.pendingCutscene == (milestone ? level : 0), "saved transition " + level);
                 check(!a.completed && a.introComplete, "ending not marked prematurely");
@@ -47,13 +54,18 @@ public final class StoryCheckpointTest {
                 check(StorySaveManager.canReplay(a, level), "cleared level replayable");
                 if (level < 40) check(!StorySaveManager.canReplay(a, level+1), "future level locked");
                 if (milestone) {
+                    check(StoryRun.canEnter(true, a, () -> false), "pending panels allowed at zero energy");
+                    check(!StoryRun.canEnter(false, a, () -> false), "other modes still require energy");
+                    check(StoryRun.tryStart(a.toGameState(), () -> false) == null, "gameplay still charges energy");
                     a = reload(StorySaveManager.checkpoint(a, a.toGameState(), false));
                     check(a.pendingCutscene == level, "same-level migration keeps pending panels");
                     a = reload(StorySaveManager.completeCutscene(a));
                     check(a.pendingCutscene == 0 && a.completed == (level == 40), "playback marks completion");
                     check(a.storyName.equals("Pilot"), "pilot name survives cutscene");
+                    check(!StoryRun.canEnter(true, a, () -> false), "completed panels no longer exempt energy");
                 }
             }
+            check(nextPanel == 34, "all post-intro panels covered through the ending");
             check(a.completed && a.level == 41, "final ending complete");
             a = reload(StorySaveManager.resetStory(a, state(1)));
             check(!a.completed && !a.introComplete && a.pendingCutscene == 0 && a.level == 1,

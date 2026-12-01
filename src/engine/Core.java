@@ -169,9 +169,8 @@ public final class Core {
 						break;
 					}
 					// Pending panels may be watched without stamina; gameplay still charges below.
-					boolean resumePanels = choice == StoryOptionsPanel.Choice.CONTINUE
-							&& slot.pendingCutscene != 0;
-					if (!resumePanels && !StaminaManager.getInstance().canStartRun()) {
+					if (!StoryRun.canEnter(choice == StoryOptionsPanel.Choice.CONTINUE, slot,
+							() -> StaminaManager.getInstance().canStartRun())) {
 						currentScreen = new TitleScreen(width, height, FPS, true);
 						returnCode = frame.setScreen(currentScreen);
 						break;
@@ -231,14 +230,16 @@ public final class Core {
 				case 2:
 				case 8:
 
-					// A replay can bypass the title menu's normal selection path.
-					// Check stamina before tutorials or other run-start side effects.
-					if (!StaminaManager.getInstance().canStartRun()) {
+					boolean endless = returnCode == 8;
+					StorySaveManager.Slot activeSave = ProfileSession.getActive();
+					// Only loading a pending Story cutscene bypasses the early energy check.
+					// StoryRun.tryStart still charges for gameplay after the panels finish.
+					if (!StoryRun.canEnter(!endless && startLevel == 1, activeSave,
+							() -> StaminaManager.getInstance().canStartRun())) {
 						currentScreen = new TitleScreen(width, height, FPS, true);
 						returnCode = frame.setScreen(currentScreen);
 						break;
 					}
-					boolean endless = returnCode == 8;
 					EndlessMode.setEnabled(endless);
 					// Card selection replaces the old five-wave checkpoint popup.
 					// GOG-141 banks Endless diamonds once, when the run ends.
@@ -249,9 +250,6 @@ public final class Core {
 					ItemSystem.setRunEquipment(ItemLoadout.getInstance()
 							.getEquipped(endless ? ItemLoadout.Mode.ENDLESS
 									: ItemLoadout.Mode.STORY));
-
-					StorySaveManager.Slot activeSave =
-							ProfileSession.getActive();
 
 					LOGGER.info(endless
 							? "Starting Endless Mode"

@@ -1435,7 +1435,7 @@ public class GameScreen extends Screen {
 			case QUIT:
 				// The boss is already cleared. Skip to the normal completion screen,
 				// where the player can exit without losing the checkpoint.
-				if (hasBossVictoryScene() && this.levelFinished && this.lives > 0) {
+				if (canSkipBossVictory()) {
 					this.paused = false;
 					this.isRunning = false;
 					break;
@@ -1550,6 +1550,11 @@ public class GameScreen extends Screen {
 
 	private boolean hasBossVictoryScene() {
 		return isStoryAttempt() && (this.blackHole != null || this.bossVictory != null);
+	}
+
+	/** Keep the pause label and action in agreement. */
+	private boolean canSkipBossVictory() {
+		return hasBossVictoryScene() && this.levelFinished && this.lives > 0;
 	}
 
 	/** GOG-101: cinematic layer only; keep the normal pause menu and achievement queue. */
@@ -1772,7 +1777,7 @@ public class GameScreen extends Screen {
 		if (this.paused) {
 			String[] options = { PauseOption.RESUME.getLabel(),
 					restartLabel(),
-					hasBossVictoryScene() && this.lives > 0 ? "Skip animation" : PauseOption.QUIT.getLabel() };
+					canSkipBossVictory() ? "Skip animation" : PauseOption.QUIT.getLabel() };
 			drawManager.drawPauseMenu(this, options,
 					this.pauseSelection.ordinal());
 			drawManager.drawKeyHints(this,
