@@ -401,6 +401,8 @@ public class ShipSelectScreen extends Screen {
 	 * Locked tiles do nothing; the status line says where to get them.
 	 */
 	private void useTile(final int index) {
+		if (this.section != Section.ITEMS && !isTileUnlocked(index))
+			return;
 		PurchaseManager purchases = PurchaseManager.getInstance();
 		switch (this.section) {
 			case LOOK:

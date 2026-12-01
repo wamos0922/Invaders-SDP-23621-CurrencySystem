@@ -370,11 +370,12 @@ public final class PurchaseManager {
 	 *            Ship type.
 	 * @param shape
 	 *            Look of that ship; null for the original look.
-	 * @return false if the look is locked or belongs to another ship type;
-	 *         nothing changes then.
+	 * @return false if the ship or the look is locked, or the look belongs
+	 *         to another ship type; nothing changes then.
 	 */
 	public boolean selectShape(final ShipType type, final ShapeSkin shape) {
-		if (type == null)
+		// A locked ship can't wear any look, not even its original one.
+		if (type == null || !isShipUnlocked(type))
 			return false;
 		if (shape != null && (shape.getShipType() != type
 				|| !isShapeUnlocked(shape)))
