@@ -28,6 +28,7 @@ import engine.DeveloperGame;
 import engine.EndlessMode;
 import engine.StaminaManager;
 import engine.StoryRun;
+import engine.StoryLevelRewards;
 import engine.GameSettings;
 import engine.GameState;
 import engine.Achievement;
@@ -962,9 +963,8 @@ public class GameScreen extends Screen {
 			this.levelFinished = true;
 			this.screenFinishedCooldown.reset();
 
-			// Level cleared alive: level N is worth N diamonds, kept pending
-			// until cashed out (see engine.DiamondManager), and coins still
-			// falling are collected so the last kills' drops aren't lost.
+			// GOG-99: Story uses a tuned base reward; other modes retain
+			// the level-number rule. Existing banking and drops are unchanged.
 			if (isCleared && this.lives > 0) {
 				this.levelsCompletedRun++; // Sharpshooter tiers (Mantis)
 				SoundManager.getInstance().stopBgm();
@@ -974,7 +974,8 @@ public class GameScreen extends Screen {
 					StoryMusic.stop();
 				}
 				SoundManager.getInstance().playSfx(Sound.VICTORY);
-				this.pendingDiamonds += this.level;
+				this.pendingDiamonds += StoryLevelRewards.diamondsFor(
+						this.level, isStoryAttempt());
 				collectRemainingCoins();
 				this.pendingDiamonds += this.meteors.collectRemaining(); // VFX TEAM (Effection): collects remaining diamonds from the meteor and adds them to pending
 				// Act 1 ends: the AI Warship's wreck opens a black hole

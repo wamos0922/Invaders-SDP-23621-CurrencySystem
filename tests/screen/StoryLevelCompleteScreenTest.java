@@ -15,15 +15,22 @@ public final class StoryLevelCompleteScreenTest {
         for (int level = 1; level <= 40; level++) {
             boolean ending = level == 40;
             boolean pending = engine.StoryMode.hasCutsceneAfter(level) && !ending;
-            var r = new StoryLevelCompleteScreen.Results(level, 12, 2, ending ? 50 : 0,
+            int bonusCoins = switch (level) {
+                case 10 -> 20;
+                case 20 -> 30;
+                case 30 -> 40;
+                case 40 -> 50;
+                default -> 0;
+            };
+            var r = new StoryLevelCompleteScreen.Results(level, 12, 2, bonusCoins,
                     ending ? 3 : 0, 100, 24, level + 1, ending, pending);
             check(r.boss() == (level % 10 == 0 && !ending), "boss theme " + level);
             check(r.finalLevel() == ending, "final theme " + level);
-            check(r.totalCoins() == (ending ? 62 : 12), "coins including actual bonus");
+            check(r.totalCoins() == (12 + bonusCoins), "coins including actual bonus");
             check(r.totalDiamonds() == (ending ? 5 : 2), "diamonds including actual bonus");
             check(!r.destination().contains("41"), "no Level 41 destination");
             check(r.primary().equals(ending ? "VIEW FINAL RESULTS" : pending ? "CONTINUE STORY" : "CONTINUE"), "primary action");
-            check(r.hasBonus() == ending, "no recurring boss bonus");
+            check(r.hasBonus() == (bonusCoins > 0), "boss first-clear bonus");
             check(StoryLevelCompleteScreen.progressWidth(level, 800) == Math.round(340f * level / 40), "progress");
             BufferedImage img = new BufferedImage(448, 520, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = img.createGraphics();
@@ -41,6 +48,10 @@ public final class StoryLevelCompleteScreenTest {
         check(StoryLevelCompleteScreen.shownAmount(50,0)==0,"counter starts at zero");
         check(StoryLevelCompleteScreen.shownAmount(50,900)==50,"counter completes");
         check(StoryLevelCompleteScreen.shownAmount(0,900)==0,"zero reward");
+        var alreadyClaimedBoss = new StoryLevelCompleteScreen.Results(20, 4, 5, 0, 0,
+                100, 10, 21, false, true);
+        check(!alreadyClaimedBoss.hasBonus() && alreadyClaimedBoss.totalCoins() == 4,
+                "already claimed boss bonus not displayed as new");
         var replayedEnding = new StoryLevelCompleteScreen.Results(40, 4, 0, 0, 0, 100, 10, 41, true, false);
         check(!replayedEnding.hasBonus() && replayedEnding.totalCoins()==4 && replayedEnding.totalDiamonds()==0,
                 "already claimed final bonus not displayed as earned again");
