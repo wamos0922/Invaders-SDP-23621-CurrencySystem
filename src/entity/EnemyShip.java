@@ -199,6 +199,23 @@ public class EnemyShip extends Entity {
 		return this.type;
 	}
 
+	/**
+	 * Recolours the enemy, e.g. Shard Space enemies in the mode's rarity
+	 * colour (GOG-108). Shield and extra health still show first.
+	 *
+	 * @param color
+	 *            Colour shown once shield and extra health are gone.
+	 */
+	public final void setBaseColor(final Color color) {
+		this.baseColor = java.util.Objects.requireNonNull(color);
+		refreshColor();
+	}
+
+	/** @return Colour shown once shield and extra health are gone. */
+	public final Color getBaseColor() {
+		return this.baseColor;
+	}
+
 	/** @return Hits the shield can still absorb, 0 when it is down. */
 	public final int getShield() {
 		return this.shield;

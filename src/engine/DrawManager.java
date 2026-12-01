@@ -247,7 +247,19 @@ public final class DrawManager {
 		MoonletPod2,
 		/** Level 30 boss Ring Dreadnought, two frames, 24 x 16 (GoG, GOG-81). */
 		RingDreadnought1,
-		RingDreadnought2
+		RingDreadnought2,
+		/** Shard Space Shardling, front rows, two frames (GoG, GOG-108). */
+		ShardSpaceShardling1,
+		ShardSpaceShardling2,
+		/** Shard Space Prism, middle rows, two frames (GoG, GOG-108). */
+		ShardSpacePrism1,
+		ShardSpacePrism2,
+		/** Shard Space Geode, top row, splits on death (GoG, GOG-108). */
+		ShardSpaceGeode1,
+		ShardSpaceGeode2,
+		/** Shard Space Shardlet from a Geode, two frames, 8 x 6 (GoG, GOG-108). */
+		ShardSpaceShardlet1,
+		ShardSpaceShardlet2
 	};
 
 	/**
@@ -380,6 +392,16 @@ public final class DrawManager {
 			// Level 30 boss Ring Dreadnought (GoG, GOG-81)
 			spriteMap.put(SpriteType.RingDreadnought1, new boolean[24][16]);
 			spriteMap.put(SpriteType.RingDreadnought2, new boolean[24][16]);
+
+			// Shard Space enemies (GoG, GOG-108)
+			spriteMap.put(SpriteType.ShardSpaceShardling1, new boolean[12][8]);
+			spriteMap.put(SpriteType.ShardSpaceShardling2, new boolean[12][8]);
+			spriteMap.put(SpriteType.ShardSpacePrism1, new boolean[12][8]);
+			spriteMap.put(SpriteType.ShardSpacePrism2, new boolean[12][8]);
+			spriteMap.put(SpriteType.ShardSpaceGeode1, new boolean[12][8]);
+			spriteMap.put(SpriteType.ShardSpaceGeode2, new boolean[12][8]);
+			spriteMap.put(SpriteType.ShardSpaceShardlet1, new boolean[8][6]);
+			spriteMap.put(SpriteType.ShardSpaceShardlet2, new boolean[8][6]);
 
 			fileManager.loadSprite(spriteMap);
 			logger.info("Finished loading the sprites.");

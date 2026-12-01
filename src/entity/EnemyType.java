@@ -137,7 +137,30 @@ public enum EnemyType {
 	 * player can shoot its bullets down (GOG-86).
 	 */
 	STINGER(SpriteType.Stinger1, SpriteType.Stinger2, new Color(0xb98aff),
-			30, 0);
+			30, 0),
+
+	/*
+	 * Shard Space enemies (GOG-108). Their colour here is Common's; each
+	 * run tints them with its mode's rarity colour.
+	 */
+	/** Shard Space, front rows. No ability. */
+	SHARDLING(SpriteType.ShardSpaceShardling1, SpriteType.ShardSpaceShardling2,
+			new Color(0xa7b0c2), 10, 0),
+
+	/** Shard Space, middle rows (and the top row below Epic). No ability. */
+	PRISM(SpriteType.ShardSpacePrism1, SpriteType.ShardSpacePrism2,
+			new Color(0xa7b0c2), 20, 0),
+
+	/**
+	 * Shard Space, top row from Epic up. Split: when it dies it shatters
+	 * into {@link #GEODE_SHARDLETS} Shardlets in its place.
+	 */
+	GEODE(SpriteType.ShardSpaceGeode1, SpriteType.ShardSpaceGeode2,
+			new Color(0xa7b0c2), 30, 0),
+
+	/** Small piece of a Geode, {@link #SHARDLET_WIDTH} px wide. No ability. */
+	SHARDLET(SpriteType.ShardSpaceShardlet1, SpriteType.ShardSpaceShardlet2,
+			new Color(0xa7b0c2), 10, 0);
 
 	/** How long a Polar freeze bullet locks the player ship. */
 	public static final int FREEZE_MILLIS = 3000;
@@ -171,6 +194,14 @@ public enum EnemyType {
 	 * to each other and one boom can't chain (GOG-86).
 	 */
 	public static final EnemyType MITE_ROW_FILLER = STAR_EATER;
+	/** Shardlets a Geode splits into. */
+	public static final int GEODE_SHARDLETS = 2;
+	/** Shardlet size on screen (8 x 6 sprite). */
+	public static final int SHARDLET_WIDTH = 16;
+	/** Shardlet height on screen. */
+	public static final int SHARDLET_HEIGHT = 12;
+	/** Shardlets land this far outside the Geode's left and right edges. */
+	public static final int SHARDLET_SPREAD = 4;
 	/** Sideways speeds of the 3 shrapnel bullets a Mite sprays. */
 	public static final int[] MITE_SHRAPNEL_SPEED_X = {-1, 0, 1};
 	/** How long a Stinger hit leaves the player at 1 life. */
@@ -225,7 +256,7 @@ public enum EnemyType {
 		return this == POLAR || this == JELLY || this == BEETLE
 				|| this == COMET || this == MITE || this == STINGER
 				|| this == HALO_LANCER || this == ORBIT_FIGHTER
-				|| this == HEX_SENTINEL;
+				|| this == HEX_SENTINEL || this == GEODE;
 	}
 
 	/** @return First animation frame, null for NORMAL. */

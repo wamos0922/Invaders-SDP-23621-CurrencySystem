@@ -1,6 +1,5 @@
 package screen;
 
-
 import java.awt.Color;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
@@ -13,6 +12,8 @@ import java.util.LinkedList;
 import java.util.Queue;
 import java.util.Set;
 
+import endless.EndlessCardSelection;
+import endless.EndlessCardVisuals;
 import engine.soundEngine.Sound;
 import engine.soundEngine.SoundManager;
 import story.StoryMusic;
@@ -264,6 +265,12 @@ public class GameScreen extends Screen {
 	private boolean quickStoryIntro;
 	/** Checks if the level is finished. */
 	private boolean levelFinished;
+	/** GOG-9 collectible card drop shown after milestone waves are cleared. */
+	private boolean cardPickupActive;
+	private boolean cardPickupCollected;
+	private double cardPickupX;
+	private double cardPickupY;
+	private long cardPickupStartedAt;
 	/** True once the boss's clock was started at the end of the countdown (GOG-75). */
 	private boolean bossFightStarted;
 	/** Visual clock for the incoming-boss warning (GOG-101). */
@@ -442,6 +449,11 @@ public class GameScreen extends Screen {
 	public final void initialize() {
 		super.initialize();
 		this.bossWarningAlarm.setActive(false);
+		this.cardPickupActive = false;
+		this.cardPickupCollected = false;
+		this.cardPickupX = 0;
+		this.cardPickupY = 0;
+		this.cardPickupStartedAt = 0;
 		this.superweaponSequence = null;
 		this.superweaponRewarded = false;
 		this.developerF8Held = false;
@@ -855,6 +867,12 @@ public class GameScreen extends Screen {
 		this.pendingDiamonds += this.meteors.update(this.ship, this.lives > 0); // VFX TEAM (Effection): updates the meteor and its diamonds, returns the diamonds to be added to pending
 		handleItemEvents();
 		updateAchievementPopup();
+		boolean isCleared = this.midBoss != null
+				? this.midBoss.isDestroyed() : this.enemyShipFormation.isEmpty();
+		if (isCleared && this.lives > 0 && EndlessMode.isEnabled()
+				&& EndlessCardSelection.isSelectionWave(this.level)
+				&& !this.cardPickupCollected)
+			updateEndlessCardPickup();
 		// End of Act 1: the black hole pulls the ship in (GOG-74).
 		if (this.blackHole != null)
 			this.blackHole.pull(this.ship, System.currentTimeMillis());
@@ -872,9 +890,32 @@ public class GameScreen extends Screen {
 			beginSuperweapon();
 			return;
 		}
-		boolean isCleared = this.midBoss != null
-				? this.midBoss.isDestroyed() : this.enemyShipFormation.isEmpty();
+		if (isCleared && this.lives > 0 && EndlessMode.isEnabled()
+				&& EndlessCardSelection.isSelectionWave(this.level)
+				&& !this.cardPickupCollected)
+			return;
 		finishLevelIfReady(isCleared);
+	}
+
+	/** Drops a small blinking, vertically spinning card for the player to collect. */
+	private void updateEndlessCardPickup() {
+		if (!this.cardPickupActive) {
+			this.cardPickupActive = true;
+			this.cardPickupX = this.width / 2.0;
+			this.cardPickupY = SEPARATION_LINE_HEIGHT + 70;
+			this.cardPickupStartedAt = System.currentTimeMillis();
+		}
+		if (this.cardPickupY < this.height - 95)
+			this.cardPickupY = Math.min(this.height - 95, this.cardPickupY + 2.0);
+		double shipX = this.ship.getPositionX() + this.ship.getWidth() / 2.0;
+		double shipY = this.ship.getPositionY() + this.ship.getHeight() / 2.0;
+		if (Math.abs(shipX - this.cardPickupX) < (this.ship.getWidth() + 22) / 2.0
+				&& Math.abs(shipY - this.cardPickupY) < (this.ship.getHeight() + 30) / 2.0) {
+			this.cardPickupCollected = true;
+			this.cardPickupActive = false;
+			EndlessCardSelection.markPickupCollected(this.level);
+			this.logger.info("GOG-9 card pickup collected at wave " + this.level);
+		}
 	}
 
 	/** The same original reward/achievement/exit flow for both kinds of encounter. */
@@ -1556,6 +1597,13 @@ public class GameScreen extends Screen {
 			for (Coin coin : this.coins)
 				drawManager.drawCoin(coin, coin.getPositionX(),
 						coin.getPositionY());
+			if (this.cardPickupActive && !this.cardPickupCollected) {
+				double spin = (System.currentTimeMillis()
+						- this.cardPickupStartedAt) * 0.014;
+				EndlessCardVisuals.drawFlip(drawManager.getWorldGraphics(),
+						EndlessCardVisuals.pickupFrame(), this.cardPickupX,
+						this.cardPickupY, 22, 30, spin, true);
+			}
 			this.meteors.draw(drawManager); // VFX TEAM (Effection): draws the meteor and its diamonds
 			drawManager.drawItemDrops(this.items); // Item System (Team CS)
 			// HUD must stay still: remove shake offset.
