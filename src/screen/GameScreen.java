@@ -423,6 +423,14 @@ public class GameScreen extends Screen {
 			// The story animations belong to the story art (GOG-106).
 			this.backgroundEffects = null;
 		}
+		// GOG-131: endless has its own background (art by Wafi, GOG-137).
+		// Without the image, endless keeps its usual background.
+		java.awt.image.BufferedImage endlessBackground = EndlessMode
+				.isEnabled() ? engine.EndlessBackground.get() : null;
+		if (endlessBackground != null) {
+			this.storyBackground = endlessBackground;
+			this.backgroundEffects = null;
+		}
 		this.score = gameState.getScore();
 		this.lives = gameState.getLivesRemaining();
 		if (this.bonusLife)
@@ -1178,7 +1186,8 @@ public class GameScreen extends Screen {
 		drawManager.initDrawing(this);
 		if (this.storyBackground != null) {
 			drawManager.drawBackground(this, this.storyBackground);
-			this.backgroundEffects.draw(drawManager, this);
+			if (this.backgroundEffects != null)
+				this.backgroundEffects.draw(drawManager, this);
 		}
 		SuperweaponFight fight = this.superweaponSequence.getFight();
 		java.awt.Graphics2D g = drawManager.getWorldGraphics();

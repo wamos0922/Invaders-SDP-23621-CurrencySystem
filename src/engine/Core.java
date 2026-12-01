@@ -577,9 +577,15 @@ public final class Core {
 								+ summary.getBossesBeaten() + " bosses, "
 								+ summary.getDiamondsBanked()
 								+ " diamonds banked.");
+						// Best wave record, then hooks such as endless
+						// achievements (GOG-142).
+						boolean newBest = EndlessBestWave.record(
+								summary.getLastWaveCleared() + 1);
+						EndlessMode.fireRunEnded(summary);
 						// Show the run's result before the score screen.
 						currentScreen = new EndlessSummaryScreen(width,
-								height, FPS, summary);
+								height, FPS, summary, EndlessBestWave.get(),
+								newBest);
 						frame.setScreen(currentScreen);
 					} else {
 						gameState = withPendingDiamonds(gameState, 0);
