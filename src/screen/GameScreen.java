@@ -1433,6 +1433,13 @@ public class GameScreen extends Screen {
 				restartLevel();
 				break;
 			case QUIT:
+				// The boss is already cleared. Skip to the normal completion screen,
+				// where the player can exit without losing the checkpoint.
+				if (hasBossVictoryScene() && this.levelFinished && this.lives > 0) {
+					this.paused = false;
+					this.isRunning = false;
+					break;
+				}
 				// Stop the custom final boss soundtrack immediately on quit.
 				StoryMusic.stop();
 				// No dedicated "abandon" path exists in the screen flow,
@@ -1441,7 +1448,6 @@ public class GameScreen extends Screen {
 				// which already offers "back to menu" / "play again".
 				this.lives = 0;
 				this.paused = false;
-				if (hasBossVictoryScene()) this.isRunning = false;
 				break;
 			default:
 				break;
@@ -1766,7 +1772,7 @@ public class GameScreen extends Screen {
 		if (this.paused) {
 			String[] options = { PauseOption.RESUME.getLabel(),
 					restartLabel(),
-					PauseOption.QUIT.getLabel() };
+					hasBossVictoryScene() && this.lives > 0 ? "Skip animation" : PauseOption.QUIT.getLabel() };
 			drawManager.drawPauseMenu(this, options,
 					this.pauseSelection.ordinal());
 			drawManager.drawKeyHints(this,

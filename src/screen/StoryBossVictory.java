@@ -24,7 +24,8 @@ final class StoryBossVictory {
         if (level != 20 && level != 30) throw new IllegalArgumentException("Story boss exit");
         this.level = level; this.width = width; this.height = height;
         this.bx = bx; this.by = by; this.sx = sx; this.sy = sy;
-        this.escapeY = Math.max(sy, Math.min(height - 35, by + 65));
+        // Leave room below the player for every arriving enemy, even at the bottom edge.
+        this.escapeY = Math.max(35, Math.min(height - 105, Math.max(sy - 62, by + 65)));
         this.started = now;
     }
 
@@ -60,16 +61,16 @@ final class StoryBossVictory {
         double cx = width/2.0;
         double flank = Math.min(width*.34, 56 + (row%2)*30);
         double x = cx + side*flank;
-        double y = escapeY - 72 + row*28;
+        double y = escapeY - 76 + row*27 + (side > 0 ? 8 : 0);
         // Stagger entry so the ships stream into a two-sided encirclement.
-        double in = smooth(progress(t, FLEET_IN+row*80, FLEET_READY));
+        double in = smooth(progress(t, FLEET_IN+row*80+(side > 0 ? 90 : 0), FLEET_READY));
         double edge = side < 0 ? -40 : width+40;
         if (t < FLEE) return new Point2D.Double(mix(edge,x,in), y);
         // Break formation and converge behind the escaping ship, without collisions.
-        int delay = 340+row*85;
+        int delay = 340+row*85+(side > 0 ? 110 : 0);
         Point2D.Double leader = player(Math.max(FLEE,t-delay));
-        double chase = smooth(progress(t,FLEE+row*55,FLEE+950+row*55));
-        double tailX = leader.x + side*(25+(row%2)*24);
+        double chase = smooth(progress(t,FLEE+row*55+(side > 0 ? 95 : 0),FLEE+950+row*55+(side > 0 ? 95 : 0)));
+        double tailX = leader.x + side*(25+(row%2)*24) + 5*Math.sin(t/170.0+index);
         double tailY = leader.y + 44+row*19;
         return new Point2D.Double(mix(x,tailX,chase),mix(y,tailY,chase));
     }

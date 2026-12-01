@@ -17,9 +17,13 @@ public final class StoryBossVictoryTest {
         for(int i=0;i<10;i++) {
             check(i<5?fleet.enemy(i,900).x<0:fleet.enemy(i,900).x>448,"offscreen approach");
             check(i<5?fleet.enemy(i,2350).x<224:fleet.enemy(i,2350).x>224,"surround both sides");
+            check(fleet.enemy(i,2350).y>=8 && fleet.enemy(i,2350).y<=512,
+                    "formation fully visible at bottom-edge start");
             check(fleet.enemy(i,4100).y>fleet.player(4100).y,"pursuers behind ship");
             check(fleet.enemy(i,2600).distance(fleet.enemy(i,2599))<1,"continuous formation handoff");
         }
+        check(fleet.enemy(0,2350).y != fleet.enemy(5,2350).y, "staggered flanks");
+        check(fleet.player(2350).y <= 415, "leave space for the fleet");
         check(fleet.player(4100).x==180&&fleet.player(4100).y==110,"pass destroyed boss center");
         check(fleet.player(5050).y<0,"player escapes");
         check(fleet.fade(5400)==0&&fleet.fade(6100)==255,"chase fade");
