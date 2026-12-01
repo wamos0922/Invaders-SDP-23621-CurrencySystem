@@ -326,6 +326,39 @@ public final class AICommanderTest {
         advance(boss, AICommander.IDLE_MILLIS);
         int away = boss.getHaloGapX() < 224 ? 420 : 30;
         check(haloHits(boss, shipAt(away, 467)) == 1, "Outside the gap: exactly one hit");
+        // Story halo contact is a single non-damaging slow in either phase.
+        for (int phase = 1; phase <= 2; phase++) {
+            AICommander slowBoss = phase == 1 ? started() : phase2();
+            slowBoss.setTarget(224, 474);
+            if (phase == 1) {
+                findField(AICommander.class, "phase1Attacks").setInt(slowBoss, 1);
+                advance(slowBoss, AICommander.IDLE_MILLIS + 1);
+            } else {
+                advanceTo(slowBoss, AICommander.BARRAGE_END + 1);
+                slowBoss.takePlayerHits(null);
+                runUntil(slowBoss, "HALO", 30000);
+            }
+            check(action(slowBoss).equals("HALO"), "Story halo starts");
+            Ship player = (Ship) shipAt(slowBoss.getHaloGapX() < 224 ? 420 : 30, 467);
+            int normalSpeed = player.getSpeed(), damage = 0;
+            int[] contacts = {0};
+            while (action(slowBoss).equals("HALO")) {
+                advance(slowBoss, 16);
+                damage += slowBoss.takePlayerHits(player, () -> {
+                    contacts[0]++;
+                    player.slowFromHalo();
+                });
+            }
+            check(damage == 0 && contacts[0] == 1, "Story halo slows once without damage");
+            check(player.isHaloSlowedAt(System.currentTimeMillis())
+                    && player.getSpeed() == Math.round(normalSpeed * .5), "movement speed halved");
+            long until = findField(Ship.class, "haloSlowUntil").getLong(player);
+            check(player.isHaloSlowedAt(until - 1) && !player.isHaloSlowedAt(until), "slow expires");
+            player.resumeAfterPause(1000);
+            check(findField(Ship.class, "haloSlowUntil").getLong(player) == until + 1000, "pause preserves slow");
+            player.clearHaloSlow();
+            check(player.getSpeed() == normalSpeed, "new encounter clears slow");
+        }
         // The far edge isn't safe: she is at one side, the player waits at the other.
         for (int side = 0; side < 2; side++) {
             AICommander far = started();

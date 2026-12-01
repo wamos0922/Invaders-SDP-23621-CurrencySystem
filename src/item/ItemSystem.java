@@ -335,6 +335,11 @@ public final class ItemSystem {
             enemy.getPositionY() + enemy.getHeight() / 2.0);
     }
 
+    /** Roll a normal falling life pickup for a successful Story final-boss hit. */
+    public void onFinalBossHit(boolean superweapon, double x, double y) {
+        if (isLevelActive()) manager.onFinalBossHit(superweapon, x, y);
+    }
+
     /** Called when the player is hit, before taking a life. true means the shield blocked it, so no damage. */
     public boolean tryBlockHit() { return api.tryBlockHit(); }
 

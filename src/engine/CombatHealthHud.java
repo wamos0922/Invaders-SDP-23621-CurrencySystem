@@ -226,7 +226,7 @@ public final class CombatHealthHud {
         return event;
     }
 
-    /** Two independent, continuous, unnumbered meters within y=61..82. */
+    /** One continuous, layered, unnumbered meter within y=61..82. */
     public static Change drawSuperweapon(Graphics2D target, Font font, int width,
             double shield, double maxShield, double hull, double maxHull, boolean phaseTwo,
             boolean reflecting, Pulse shieldPulse, Pulse hullPulse, long now) {
@@ -239,12 +239,32 @@ public final class CombatHealthHud {
             Color border = hullPulse.change == Change.PHASE
                     ? blend(RED, Color.WHITE, hullPulse.intensity(now)) : RED;
             panel(g, x, 61, w, 22, border);
-            int left = x + 5, half = (w - 15) / 2, right = left + half + 5;
-            label(g, "SUPERWEAPON / SHIELD", left, 70, half, ICE);
-            right(g, (phaseTwo ? "PHASE II" : "PHASE I") + (reflecting ? " / REFLECT" : "") + " / HULL",
-                    x + w - 5, 70, half, RED);
-            bar(g, left, 73, half, 7, maxShield, shieldPulse, ICE, false, now);
-            bar(g, right, 73, w - 15 - half, 7, maxHull, hullPulse, RED, reflecting, now);
+            int left = x + 5, meterWidth = w - 10;
+            label(g, "SUPERWEAPON", left, 70, w / 2 - 5, RED);
+            right(g, (phaseTwo ? "PHASE II / HULL" : "PHASE I / SHIELD")
+                    + (reflecting ? " / REFLECT" : ""),
+                    x + w - 5, 70, w / 2 - 5, phaseTwo ? RED : Color.WHITE);
+            bar(g, left, 73, meterWidth, 7, maxHull, hullPulse, RED, reflecting, now);
+            // Same scale width, independent health fractions: white covers red, never clears it.
+            int inner = meterWidth - 2;
+            int fill = filledWidth(shieldPulse.value, maxShield, inner);
+            int trail = filledWidth(shieldPulse.trail(now), maxShield, inner);
+            if (trail > fill) {
+                g.setColor(new Color(255, 255, 255, (int) (110 * shieldPulse.intensity(now))));
+                g.fillRect(left + 1 + fill, 74, trail - fill, 5);
+            }
+            if (fill > 0) {
+                Color white = new Color(235, 245, 255);
+                if (shieldPulse.change == Change.HEAL)
+                    white = blend(white, GREEN, shieldPulse.intensity(now) * .85);
+                g.setColor(white); g.fillRect(left + 1, 74, fill, 5);
+                g.setColor(Color.WHITE); g.fillRect(left + 1, 74, fill, 1);
+                if (reflecting) {
+                    g.setColor(LOCKED);
+                    for (int i = 0; i < fill; i += 5)
+                        g.drawLine(left + 1 + i, 75, left + 1 + Math.min(fill - 1, i + 2), 78);
+                }
+            }
         } finally { g.dispose(); }
         return hullEvent == Change.PHASE ? hullEvent
                 : shieldEvent == Change.HEAL || hullEvent == Change.HEAL ? Change.HEAL

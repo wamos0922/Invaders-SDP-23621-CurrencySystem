@@ -110,7 +110,21 @@ public final class SuperweaponPowerUpTest {
         f=fight();collect(f,PowerUp.SUPPORT);advance(f,36);a=f.getAllies().get(0);
         check(f.trigger(Attack.BOMB),"bomb during arrival");bomb=f.getBombs().get(0);bomb.x=a.x;bomb.y=a.y-2;
         advance(f,1);check(a.getLives()==1&&a.isArriving(),"arriving ally ignores bomb");
-        f=fight();check(f.dropForDeveloper(PowerUp.SPEED,24),"missable drop");advance(f,250);check(f.getPickup()==null&&!f.isPowerActive(PowerUp.SPEED),"missed drop doesn't activate");
+        // Missed drops land, stay collectible, and expire without activating.
+        f=fight();check(f.dropForDeveloper(PowerUp.SPEED,24),"missable drop");
+        double floor=f.getPlayerY()+SuperweaponFight.PLAYER_HEIGHT-9;
+        while(f.getPickup()!=null && f.getPickup().y<floor)f.tick(0,false);
+        check(f.getPickup()!=null&&f.getPickup().y==floor,"pickup lands at floor");
+        advance(f,SuperweaponFight.PICKUP_GROUND_FRAMES-1);
+        check(f.getPickup()!=null&&f.getPickup().y==floor&&!f.isPowerActive(PowerUp.SPEED),"pickup waits eight seconds");
+        advance(f,1);check(f.getPickup()==null&&!f.isPowerActive(PowerUp.SPEED),"missed drop expires without activating");
+        for(PowerUp type:PowerUp.values()){
+            f=fight();check(f.dropForDeveloper(type,24),"drop "+type);
+            while(f.getPickup()!=null && f.getPickup().y<floor)f.tick(0,false);
+            advance(f,120);f.setPlayerX(11);f.tick(0,false);
+            check(f.getPickup()==null&&f.isPowerActive(type),"late floor pickup "+type);
+            if(type!=PowerUp.SUPPORT)check(f.getPowerFramesRemaining(type)==type.duration,"full duration after landing");
+        }
         f=fight();collect(f,PowerUp.PENETRATION);f.defeatForDeveloper();check(f.isWon()&&!f.isPowerActive(PowerUp.PENETRATION),"victory clears powers");
         f=new SuperweaponFight(448,520,true,105);advance(f,359);check(f.getPickup()==null,"no early drop");advance(f,1);check(f.getPickup()!=null,"automatic drop starts at 6 sec");
         BufferedImage im=new BufferedImage(448,520,BufferedImage.TYPE_INT_ARGB);Graphics2D g=im.createGraphics();f.draw(g);g.dispose();

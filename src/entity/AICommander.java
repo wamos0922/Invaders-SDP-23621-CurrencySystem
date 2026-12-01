@@ -859,6 +859,11 @@ public class AICommander extends Entity implements Boss {
 	 */
 	@Override
 	public final int takePlayerHits(final Entity ship) {
+		return takePlayerHits(ship, null);
+	}
+
+	/** Story can route halo contact to a non-damaging status effect. */
+	public final int takePlayerHits(final Entity ship, final Runnable haloContact) {
 		if (this.started && !this.destroyed && ship != null && !isIntro()) {
 			long t = actionTime();
 			Rectangle body = new Rectangle(ship.getPositionX(),
@@ -875,7 +880,8 @@ public class AICommander extends Entity implements Boss {
 			if (this.action == Action.HALO && !this.haloHitDone
 					&& waveHits(body, t)) {
 				this.haloHitDone = true;
-				this.pendingHits++;
+				if (haloContact == null) this.pendingHits++;
+				else haloContact.run();
 			}
 		}
 		int hits = this.pendingHits;
