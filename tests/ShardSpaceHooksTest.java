@@ -3,12 +3,13 @@ import engine.ShardSpace.Mode;
 import engine.ShardSpaceBackgrounds;
 import engine.ShardSpaceBosses;
 import engine.ShardSpaceEnemies;
+import entity.ShardSpaceBoss;
 
 /**
- * Standalone checks for the Shard Space hooks (GOG-49). Until Ammar and
- * Wafi fill them in, every hook must answer "none", so GameScreen keeps
- * the story boss, enemies and background. When your part is in, change
- * the matching check to expect your boss, formation or image.
+ * Standalone checks for the Shard Space hooks (GOG-49). A hook that is not
+ * filled in yet must answer "none", so GameScreen keeps the story enemies.
+ * When your part is in, change the matching check to expect your boss,
+ * formation or image.
  */
 public final class ShardSpaceHooksTest {
     private static int checks;
@@ -30,7 +31,8 @@ public final class ShardSpaceHooksTest {
             check(ShardSpaceBackgrounds.forMode(mode) != null, mode + " background exists");
             check(ShardSpaceBackgrounds.forMode(mode).getWidth() == 448
                     && ShardSpaceBackgrounds.forMode(mode).getHeight() == 520, mode + " background size");
-            check(ShardSpaceBosses.create(mode, 448) == null, mode + " boss placeholder");
+            // GOG-107: every mode has the Shard Guardian.
+            check(ShardSpaceBosses.create(mode, 448) instanceof ShardSpaceBoss, mode + " boss");
             check(ShardSpaceEnemies.createFormation(settings, mode) == null,
                     mode + " enemies placeholder");
         }

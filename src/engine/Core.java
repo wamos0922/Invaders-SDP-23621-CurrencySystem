@@ -238,12 +238,14 @@ public final class Core {
 					}
 					boolean endless = returnCode == 8;
 					EndlessMode.setEnabled(endless);
-					// Bank diamonds every few waves in endless (GOG-109).
-					if (endless) {
-						EndlessCheckpoint.install(null);
-						EndlessCardSelection.install(frame, width, height, FPS);
-					}
-					// Equip this mode's items for the run (GOG-50).
+                    EndlessMode.setEnabled(endless);
+
+                    // GOG-9: install card selection for Endless Mode.
+                    if (endless) {
+                        EndlessCardSelection.install(frame, width, height, FPS);
+                    }
+
+                    // Equip this mode's items for the run (GOG-50).
 					ItemSystem.setRunEquipment(ItemLoadout.getInstance()
 							.getEquipped(endless ? ItemLoadout.Mode.ENDLESS
 									: ItemLoadout.Mode.STORY));
@@ -374,6 +376,10 @@ public final class Core {
 					}
 
 					boolean exitStoryAfterClear = false;
+					// Endless pays the whole run at the end (GOG-141).
+					int endlessFirstWave = gameState.getLevel();
+					int walletAtStart = DiamondManager.getInstance()
+							.getDiamonds();
 
 					do {
 						int currentLevel = gameState.getLevel();
@@ -554,10 +560,24 @@ public final class Core {
 						break;
 					}
 
-					// Endless Mode retains its existing diamond settlement.
-					gameState = endless
-							? settlePendingDiamonds(gameState)
-							: withPendingDiamonds(gameState, 0);
+					// Endless banks every diamond of the run, even after
+					// dying (GOG-141); story already banked per level.
+					if (endless) {
+						gameState = EndlessRunSummary.bankPending(gameState);
+						EndlessRunSummary summary = EndlessRunSummary.of(
+								gameState, endlessFirstWave, walletAtStart);
+						LOGGER.info("Endless run over: wave "
+								+ summary.getLastWaveCleared() + ", "
+								+ summary.getBossesBeaten() + " bosses, "
+								+ summary.getDiamondsBanked()
+								+ " diamonds banked.");
+						// Show the run's result before the score screen.
+						currentScreen = new EndlessSummaryScreen(width,
+								height, FPS, summary);
+						frame.setScreen(currentScreen);
+					} else {
+						gameState = withPendingDiamonds(gameState, 0);
+					}
 
 					LOGGER.info(
 							"Starting score screen with score "
@@ -969,25 +989,6 @@ public final class Core {
 		return withPendingDiamonds(state, 0);
 	}
 
-	/**
-	 * Shows what an endless checkpoint banked (GOG-109).
-	 *
-	 * @param clearedWave
-	 *            Checkpoint wave that was just cleared.
-	 * @param banked
-	 *            Diamonds that were banked.
-	 * @param width
-	 *            Screen width.
-	 * @param height
-	 *            Screen height.
-	 */
-	private static void showCheckpoint(final int clearedWave,
-			final int banked, final int width, final int height) {
-		currentScreen = new CheckpointScreen(width, height, FPS,
-				clearedWave, banked);
-		frame.setScreen(currentScreen);
-	}
-
 	private static void showLevelReward(
 			int clearedLevel,
 			int width,
@@ -1178,45 +1179,6 @@ public final class Core {
 					ShardReward.takeLastPaid());
 			frame.setScreen(currentScreen);
 		}
-	}
-
-	/**
-	 * Endless Mode's existing diamond settlement.
-	 */
-	private static GameState settlePendingDiamonds(
-			GameState gameState) {
-
-		int pending =
-				gameState.getPendingDiamonds();
-
-		if (pending <= 0) {
-			return gameState;
-		}
-
-		if (gameState.getLivesRemaining() > 0) {
-			DiamondManager.getInstance()
-					.addDiamonds(pending);
-
-			LOGGER.info(
-					"Run completed, banked "
-							+ pending
-							+ " diamonds.");
-		} else {
-			LOGGER.info(
-					"Run lost, "
-							+ pending
-							+ " pending diamonds forfeited.");
-		}
-
-		return new GameState(
-				gameState.getLevel(),
-				gameState.getScore(),
-				gameState.getLivesRemaining(),
-				gameState.getBulletsShot(),
-				gameState.getShipsDestroyed(),
-				0,
-				gameState.getLevelsCompletedRun(),
-				gameState.getCoinsCollected());
 	}
 
 	private Core() {
