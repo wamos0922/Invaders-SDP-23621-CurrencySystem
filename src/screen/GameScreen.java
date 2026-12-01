@@ -1063,6 +1063,9 @@ public class GameScreen extends Screen {
 				commander.getPositionX(), commander.getPositionY());
 		SuperweaponFight fight = this.superweaponSequence.getFight();
 		fight.setCometTrailEnabled(this.cometTrailOn);
+		fight.setPlayerBossHitListener((x, y) -> {
+			if (isStoryAttempt()) this.items.onFinalBossHit(true, x, y);
+		});
 		if (this.ghostTrail != null) this.ghostTrail.clear();
 		this.lightningChain.reset();
 		fight.setDroneDestroyedListener(drone -> {
@@ -2157,11 +2160,19 @@ public class GameScreen extends Screen {
 					} else if (!this.midBoss.isDestroyed()
 							&& checkCollision(bullet, (Entity) this.midBoss)
 							&& this.midBoss.isHitBy(bullet)) { // gaps in the art, GOG-77
+						int hpBefore = this.midBoss.getHp();
 						this.score += this.midBoss.manageCollisionsBoss(bullet);
 						// Heavy Impact: every 5th boss hit counts twice (GOG-89).
 						if (!this.midBoss.isDestroyed()
 								&& this.skillShots.heavyImpact())
 							this.score += this.midBoss.manageCollisionsBoss(bullet);
+						// Only genuine, nonlethal hits on the Story Commander can drop life.
+						if (!this.midBoss.isDestroyed() && this.lives > 0
+								&& isStoryFinalBoss() && isStoryAttempt()
+								&& this.midBoss.getHp() < hpBefore)
+							this.items.onFinalBossHit(false,
+									bullet.getPositionX() + bullet.getWidth() / 2.0,
+									bullet.getPositionY());
 						if (this.midBoss.isDestroyed()) {
 							this.shipsDestroyed++;
 							this.screenShake.trigger();

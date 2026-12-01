@@ -172,6 +172,7 @@ public final class SuperweaponFight {
     private boolean enemiesFrozen;
     private boolean cometTrailEnabled;
     private java.util.function.Consumer<Drone> droneDestroyedListener = drone -> {};
+    private java.util.function.BiConsumer<Double, Double> playerBossHitListener = (x, y) -> {};
     private java.util.function.BooleanSupplier hitBlocker=()->false;
     private int hitFlashUntil;
     // Visual-only timestamps. Never affect attack scheduling, RNG or hit detection.
@@ -202,6 +203,10 @@ public final class SuperweaponFight {
     public void setCometTrailEnabled(boolean enabled){cometTrailEnabled=enabled;}
     public void setDroneDestroyedListener(java.util.function.Consumer<Drone> listener){
         droneDestroyedListener=java.util.Objects.requireNonNull(listener);
+    }
+    /** Successful nonlethal player hits, for the Story item's drop system. */
+    public void setPlayerBossHitListener(java.util.function.BiConsumer<Double, Double> listener){
+        playerBossHitListener=java.util.Objects.requireNonNull(listener);
     }
     /** Import a real Ship.shoot projectile, preserving velocity and dimensions. */
     public void addPlayerProjectile(double x,double y,double vx,double vy,int w,int h){
@@ -331,9 +336,9 @@ public final class SuperweaponFight {
     }
     /** A single player hit, returning false if the reflective barrier blocks it. */
     public boolean hitBoss(double x,double y){
-        return hitBoss(x,y,1,false);
+        return hitBoss(x,y,1,false,false);
     }
-    private boolean hitBoss(double x,double y,double damage,boolean piercing){
+    private boolean hitBoss(double x,double y,double damage,boolean piercing,boolean ally){
         if(ended())return false;
         if(isReflecting()&&!piercing){
             addAimed(x,y+8,playerCenter(),getPlayerY()+8,4,Kind.REFLECTED);
@@ -349,6 +354,8 @@ public final class SuperweaponFight {
             hostile.clear();beams.clear();bombs.clear();drones.clear();friendly.clear();
             reflectiveUntil=0;megaStarted=false;wave=null;slowedUntil=0;frozenUntil=0;vulnerableUntil=0;protectedUntil=0;
 
+        }else if(!ally){
+            playerBossHitListener.accept(x,y);
         }
         return true;
     }
@@ -647,7 +654,7 @@ public final class SuperweaponFight {
             if(consumed){it.remove();continue;}
             if(playerShotHitsHull(s,previousY)){
                 it.remove();
-                boolean accepted=hitBoss(s.x,s.y,s.ally?ALLY_DAMAGE:s.explosive?2:1,s.piercing);
+                boolean accepted=hitBoss(s.x,s.y,s.ally?ALLY_DAMAGE:s.explosive?2:1,s.piercing,s.ally);
                 if(accepted&&s.explosive)blasts.add(new Blast(s.x,s.y,frame+15,true));
                 if(isWon())return;continue;
             }

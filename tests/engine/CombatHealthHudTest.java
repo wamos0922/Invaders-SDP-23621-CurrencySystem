@@ -59,6 +59,21 @@ public final class CombatHealthHudTest {
             int w = Math.min(420, width - 12);
             check(outsideClear(img, (width-w)/2, 61, w, 22), "superweapon HUD stays above sprite y=84");
         }
+        // Inspect the actual shared meter, not merely its bounds.
+        BufferedImage layered = new BufferedImage(448, 100, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D lg = layered.createGraphics();
+        Pulse ls = new Pulse(), lh = new Pulse();
+        CombatHealthHud.drawSuperweapon(lg, font, 448, 11, 22, 36, 36, false, false, ls, lh, 0);
+        Color white = new Color(layered.getRGB(50, 76), true);
+        Color red = new Color(layered.getRGB(350, 76), true);
+        check(white.getRed() > 200 && white.getGreen() > 200, "white shield covers hull on left");
+        check(red.getRed() > 200 && red.getGreen() < 100, "red hull visible beyond shield");
+        CombatHealthHud.drawSuperweapon(lg, font, 448, 0, 22, 36, 36, true, false, ls, lh, 100);
+        CombatHealthHud.drawSuperweapon(lg, font, 448, 0, 22, 18, 36, true, false, ls, lh, 600);
+        CombatHealthHud.drawSuperweapon(lg, font, 448, 0, 22, 18, 36, true, false, ls, lh, 1100);
+        check(new Color(layered.getRGB(50, 76)).getGreen() < 100, "broken shield exposes red hull");
+        check(new Color(layered.getRGB(350, 76)).getRed() < 100, "hull depletion exposes empty track");
+        lg.dispose();
         Boss generic = (Boss) Proxy.newProxyInstance(Boss.class.getClassLoader(), new Class<?>[]{Boss.class},
                 (obj, method, arguments) -> switch (method.getName()) {
                     case "getHp" -> 5; case "getMaxHp" -> 10; case "isDestroyed" -> false;

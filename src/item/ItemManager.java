@@ -152,7 +152,15 @@ public final class ItemManager {
     void onEnemyDefeated(DropSource source, double x, double y) {
         requireActive(); ItemAPI.required(source, "source");
         ItemAPI.finite(x, "x"); ItemAPI.finite(y, "y");
-        DropView spawned = drops.spawn(source, x, y, effects.stacksByItemId());
+        emitSpawned(drops.spawn(source, x, y, effects.stacksByItemId()));
+    }
+
+    void onFinalBossHit(boolean superweapon, double x, double y) {
+        requireActive();
+        emitSpawned(drops.spawnFinalBossLife(superweapon, x, y));
+    }
+
+    private void emitSpawned(DropView spawned) {
         if (spawned != null)
             emit(EventType.ITEM_SPAWNED, spawned.item.itemId, spawned.dropId,
                 null, null, null, null, null, null, spawned.bounds);

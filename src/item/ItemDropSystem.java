@@ -100,6 +100,20 @@ class ItemDropSystem {
         }
         ItemInfo info = definitions.find(selected);
         if (info == null) throw new IllegalStateException("unknown item: " + selected);
+        return registerDrop(info, cx, cy);
+    }
+
+    /** Story final encounters only: one roll per accepted, nonlethal player hit. */
+    DropView spawnFinalBossLife(boolean superweapon, double cx, double cy) {
+        requireActive();
+        ItemAPI.finite(cx, "cx");
+        ItemAPI.finite(cy, "cy");
+        double chance = superweapon ? 0.15 : 0.10;
+        if (random.nextDouble() >= chance) return null;
+        return registerDrop(definitions.find("life"), cx, cy);
+    }
+
+    private DropView registerDrop(ItemInfo info, double cx, double cy) {
         if (nextDropId == Long.MAX_VALUE) throw new IllegalStateException("drop IDs exhausted");
         double x = Math.max(rules.left, Math.min(rules.right - rules.pickupWidth,
             cx - rules.pickupWidth / 2));
