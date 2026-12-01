@@ -16,8 +16,9 @@ import item.ItemSystem;
  *
  * <ol>
  * <li>A level-4 wave from a random story act.</li>
- * <li>A boss from a random story act (BOSS_STAGES of them, each from a
- * different act).</li>
+ * <li>A boss from a random story act 1 to 3 (BOSS_STAGES of them, each
+ * from a different act). The Act 4 AI Commander is the final boss and
+ * stays in story mode (GOG-47, like endless in GOG-152).</li>
  * </ol>
  *
  * The picks are seeded by the date, so everyone gets the same challenge on
@@ -26,14 +27,18 @@ import item.ItemSystem;
  * stamina and story rewards are not touched.
  *
  * Shard rewards and the once-per-day rule belong to GOG-46 (Ikhwan): they
- * plug in through {@link #setRewardHandler(RewardHandler)}. Nerfed bosses
- * belong to GOG-47 (Nikmar); until then the bosses are at normal strength.
+ * plug in through {@link #setRewardHandler(RewardHandler)}. The bosses are
+ * nerfed while a challenge runs (GOG-47, {@code entity.BossNerf}).
  */
 public final class DailyChallenge {
 
 	/** Number of story acts the waves can come from. */
 	public static final int ACTS = StoryMode.TOTAL_LEVELS
 			/ StoryMode.LEVELS_PER_CHAPTER;
+	/** Menu text of a boss stage: the boss is a surprise (GOG-47). */
+	public static final String BOSS_LABEL = "??? boss";
+	/** Acts whose boss can be a challenge boss: 1 to 3, not Act 4. */
+	public static final int BOSS_ACTS = ACTS - 1;
 	/** Which level of an act the first wave uses. */
 	static final int WAVE_LEVEL_IN_ACT = 4;
 	/**
@@ -83,9 +88,13 @@ public final class DailyChallenge {
 			return this.boss;
 		}
 
-		/** @return Short description for menus, e.g. "Act 2 boss". */
+		/**
+		 * @return Short description for menus, e.g. "Act 2 level 4". A boss
+		 *         stage shows {@link DailyChallenge#BOSS_LABEL}: its boss is
+		 *         a surprise, picked each attempt.
+		 */
 		public String describe() {
-			return this.boss ? "Act " + this.act + " boss"
+			return this.boss ? BOSS_LABEL
 					: "Act " + this.act + " level " + (this.level
 							- (this.act - 1) * StoryMode.LEVELS_PER_CHAPTER);
 		}
@@ -126,15 +135,47 @@ public final class DailyChallenge {
 				false));
 
 		List<Integer> bossActs = new ArrayList<Integer>();
-		for (int act = 1; act <= ACTS; act++)
+		for (int act = 1; act <= BOSS_ACTS; act++)
 			bossActs.add(act);
 		Collections.shuffle(bossActs, random);
-		for (int i = 0; i < Math.min(BOSS_STAGES, ACTS); i++) {
+		for (int i = 0; i < Math.min(BOSS_STAGES, BOSS_ACTS); i++) {
 			int act = bossActs.get(i);
 			stages.add(new Stage(levelOf(act, StoryMode.LEVELS_PER_CHAPTER),
 					act, true));
 		}
 		return stages;
+	}
+
+	/**
+	 * Picks the bosses of one attempt (GOG-47): every boss stage gets a
+	 * random Act 1-3 boss, a different one for each boss stage, and is
+	 * played as that act's boss level, so the background and music match
+	 * the boss. A new attempt picks again. Wave stages stay as they are.
+	 *
+	 * @param stages
+	 *            The day's or week's stages.
+	 * @param random
+	 *            Picks the bosses.
+	 * @return The stages to play, in the same order.
+	 */
+	public static List<Stage> withRandomBosses(final List<Stage> stages,
+			final Random random) {
+		List<Integer> bossActs = new ArrayList<Integer>();
+		for (int act = 1; act <= BOSS_ACTS; act++)
+			bossActs.add(act);
+		Collections.shuffle(bossActs, random);
+		List<Stage> picked = new ArrayList<Stage>();
+		int next = 0;
+		for (Stage stage : stages) {
+			if (!stage.isBoss()) {
+				picked.add(stage);
+				continue;
+			}
+			int act = bossActs.get(next++ % bossActs.size());
+			picked.add(new Stage(levelOf(act, StoryMode.LEVELS_PER_CHAPTER),
+					act, true));
+		}
+		return picked;
 	}
 
 	/** @return Today's stages, by the computer's local date. */
