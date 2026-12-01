@@ -114,6 +114,12 @@ public class ShopScreen extends Screen {
 	private static final Color BORDER = new Color(70, 70, 70);
 	/** Colour of the LIMITED tag. */
 	private static final Color LIMITED = new Color(255, 120, 200);
+	/** Cargo bay picture behind the shop (UI redesign). */
+	private static final String BACKGROUND = "cargo_bay.png";
+	/** Darkness over the cargo bay. */
+	private static final int BACKGROUND_DIM = 90;
+	/** See-through dark fill behind rows, tabs and the detail panel. */
+	private static final Color PANEL_FILL = new Color(6, 8, 16, 205);
 
 	/** Keys watched for presses (not holds). */
 	private static final int[] KEYS = { KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT,
@@ -491,6 +497,8 @@ public class ShopScreen extends Screen {
 	 */
 	private void draw() {
 		this.drawManager.initDrawing(this);
+		MenuBackground.drawImage(this.drawManager, this,
+				MenuBackground.art(BACKGROUND), BACKGROUND_DIM);
 		this.drawManager.drawScreenTitle(this, MenuItem.SHOP.getTitle());
 		drawBalances();
 		drawTabs();
@@ -524,6 +532,8 @@ public class ShopScreen extends Screen {
 		for (Tab each : Tab.values()) {
 			Rectangle area = tabArea(each);
 			boolean active = each == this.tab;
+			this.drawManager.fillBox(area.x, area.y, area.width, area.height,
+					PANEL_FILL);
 			if (active)
 				this.drawManager.fillBox(area.x, area.y, area.width,
 						area.height, tint(each.color));
@@ -551,6 +561,8 @@ public class ShopScreen extends Screen {
 			boolean isSelected = index == this.selected;
 			boolean soldOut = purchases.isMaxed(entry.item);
 
+			this.drawManager.fillBox(area.x, area.y, area.width, area.height,
+					PANEL_FILL);
 			if (isSelected)
 				this.drawManager.fillBox(area.x, area.y, area.width,
 						area.height, tint(this.tab.color));
@@ -559,8 +571,16 @@ public class ShopScreen extends Screen {
 
 			Color nameColor = isSelected ? this.tab.color
 					: soldOut ? Color.GRAY : Color.WHITE;
+			// Items and effects show their pixel icon before the name.
+			java.awt.image.BufferedImage icon = ShopIcons.of(entry.item);
+			int textX = area.x + 6;
+			if (icon != null) {
+				this.drawManager.drawImage(icon, area.x + 4,
+						area.y + (area.height - 16) / 2, 16, 16);
+				textX = area.x + 24;
+			}
 			this.drawManager.drawSmallString(entry.item.getName()
-					.toUpperCase(), area.x + 6, area.y + 12, nameColor);
+					.toUpperCase(), textX, area.y + 12, nameColor);
 			String tag = null;
 			Color tagColor = Color.YELLOW;
 			if (entry.discounted) {
@@ -577,13 +597,13 @@ public class ShopScreen extends Screen {
 			int baseline = area.y + 24;
 			if (soldOut) {
 				this.drawManager.drawSmallString(entry.item.isRepeatable()
-								? "MAX LEVEL" : "OWNED", area.x + 6, baseline,
+								? "MAX LEVEL" : "OWNED", textX, baseline,
 						Color.GRAY);
 			} else if (!ShopCatalog.isOnSale(entry.item, LocalDate.now())) {
-				this.drawManager.drawSmallString("ENDED", area.x + 6,
+				this.drawManager.drawSmallString("ENDED", textX,
 						baseline, Color.GRAY);
 			} else {
-				int x = drawPrice(entry, Currency.COINS, area.x + 6,
+				int x = drawPrice(entry, Currency.COINS, textX,
 						baseline);
 				drawPrice(entry, Currency.DIAMONDS, x, baseline);
 			}
@@ -641,6 +661,8 @@ public class ShopScreen extends Screen {
 	/** Right-hand panel: preview, description, price and BUY. */
 	private void drawDetail() {
 		Rectangle area = detailArea();
+		this.drawManager.fillBox(area.x, area.y, area.width, area.height,
+				PANEL_FILL);
 		this.drawManager.drawBox(area.x, area.y, area.width, area.height,
 				BORDER);
 		if (this.entries.isEmpty()) {
@@ -957,6 +979,12 @@ public class ShopScreen extends Screen {
 				drawEffectPreview(item, centerX, top);
 				break;
 			default: {
+				// Items: their pixel icon, three times bigger.
+				java.awt.image.BufferedImage icon = ShopIcons.of(item);
+				if (icon != null) {
+					this.drawManager.drawImage(icon, centerX - 24, top, 48, 48);
+					break;
+				}
 				Color color = itemColor(item);
 				int badge = 30;
 				int left = centerX - badge / 2;
