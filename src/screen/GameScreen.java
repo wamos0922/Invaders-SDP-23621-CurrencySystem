@@ -261,7 +261,7 @@ public class GameScreen extends Screen {
 	private int coinsCollected;
 	/** Moment the game starts. */
 	private long gameStartTime;
-	/** Short introduction for normal Story levels only (GOG-101). */
+	/** Short introduction for all Story levels (GOG-101). */
 	private boolean quickStoryIntro;
 	/** Checks if the level is finished. */
 	private boolean levelFinished;
@@ -273,6 +273,11 @@ public class GameScreen extends Screen {
 	private long cardPickupStartedAt;
 	/** True once the boss's clock was started at the end of the countdown (GOG-75). */
 	private boolean bossFightStarted;
+	/** Visual clock for the incoming-boss warning (GOG-101). */
+	private long bossWarningStartedAt;
+	private final BossWarningAlarm bossWarningAlarm = new BossWarningAlarm(
+			() -> SoundManager.getInstance().playSfx(Sound.BOSS_WARNING),
+			() -> SoundManager.getInstance().stopSfx(Sound.BOSS_WARNING));
 	/**
 	 * End of Act 1 (GOG-74): the black hole that swallows the player after
 	 * the AI Warship is destroyed; null on every other level.
@@ -443,6 +448,7 @@ public class GameScreen extends Screen {
 
 	public final void initialize() {
 		super.initialize();
+		this.bossWarningAlarm.setActive(false);
 		this.cardPickupActive = false;
 		this.cardPickupCollected = false;
 		this.cardPickupX = 0;
@@ -555,7 +561,7 @@ public class GameScreen extends Screen {
 		this.meteors = new MeteorManager(this.level, this.width, this.height,SEPARATION_LINE_HEIGHT);
 		this.pointsEffect = new PointsEffect(SEPARATION_LINE_HEIGHT);
 		this.scoreBoostPopups = new ArrayList<long[]>(); // Item System (Team CS)
-		this.quickStoryIntro = StoryLevelIntro.isEnabled(isStoryAttempt(), this.midBoss != null);
+		this.quickStoryIntro = StoryLevelIntro.isEnabled(isStoryAttempt());
 		final int startDelay = this.quickStoryIntro ? StoryLevelIntro.COUNTDOWN_MS : INPUT_DELAY;
 		// Warp In effect, null if not bought or switched off. AUTHORED BY: VFX TEAM (Effection) */
 		if (PurchaseManager.getInstance().isEffectOn("warp_in")) {
@@ -639,6 +645,7 @@ public class GameScreen extends Screen {
 			clearedNormally = !this.isRunning && this.levelFinished
 					&& !this.gameOverActive && this.lives > 0;
 		} finally {
+			this.bossWarningAlarm.setActive(false);
 			if (DEVELOPER) DeveloperGame.endLevelSkipInput();
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.damageDim);
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.lightningChain);
@@ -739,6 +746,7 @@ public class GameScreen extends Screen {
 			// warning and timers don't run out during it (GOG-75).
 			if (this.midBoss != null && !this.bossFightStarted) {
 				this.midBoss.startFight();
+				this.bossWarningStartedAt = System.currentTimeMillis();
 				this.bossFightStarted = true;
 			}
 
@@ -1001,6 +1009,21 @@ public class GameScreen extends Screen {
 		this.superweaponSequence = new SuperweaponSequence(this.width, this.height,
 				INVINCIBLE, System.nanoTime(), this.lives, this.ship.getPositionX(),
 				commander.getPositionX(), commander.getPositionY());
+		SuperweaponFight fight = this.superweaponSequence.getFight();
+		fight.setCometTrailEnabled(this.cometTrailOn);
+		if (this.ghostTrail != null) this.ghostTrail.clear();
+		this.lightningChain.reset();
+		fight.setDroneDestroyedListener(drone -> {
+			int x = (int) Math.round(drone.x), y = (int) Math.round(drone.y);
+			if (this.lightningOn) {
+				List<java.awt.Point> alive = new ArrayList<>();
+				for (SuperweaponFight.Drone other : fight.getDrones())
+					alive.add(new java.awt.Point((int) Math.round(other.x), (int) Math.round(other.y)));
+				this.lightningChain.onKill(x, y, alive);
+			}
+			this.screenShake.trigger();
+			this.pointsEffect.spawn(x, y, this.items.scoreFor(100));
+		});
 		this.superweaponSequence.getFight().setHitBlocker(() ->
 				this.capstones.dashInvincible(System.currentTimeMillis())
 						|| this.armor.tryBlockHit(System.currentTimeMillis())
@@ -1082,6 +1105,8 @@ public class GameScreen extends Screen {
 		this.ship.setPositionY(fight.getPlayerY());
 		this.ship.setSkinColor(fight.isFrozen() ? new Color(74,185,232)
 				: fight.isSlowed() ? new Color(255,172,65) : this.skin.colorAt(System.currentTimeMillis()));
+		updateLowHealthEffect();
+		this.ship.setBlinking(this.lowHealthActive);
 		this.ship.update(this.lives > 0);
 		if (this.lives < previousLives) {
 			this.tookDamage = true;
@@ -1097,6 +1122,7 @@ public class GameScreen extends Screen {
 		int drones = fight.getDefeatedDrones() - previousDrones;
 		this.shipsDestroyed += drones;
 		if (drones > 0) this.score += this.items.scoreFor(drones * 100);
+		this.lightningChain.update();
 		updateCoins();
 		updateAchievementPopup();
 		if (fight.isLost()) {
@@ -1129,12 +1155,32 @@ public class GameScreen extends Screen {
 		java.awt.Graphics2D g = drawManager.getWorldGraphics();
 		java.awt.Font font = drawManager.getPixelFont(12f, false);
 		if (!this.paused) {
+			boolean active = this.superweaponSequence.isFightActive() && !fight.isWon() && !fight.isLost();
+			if (active) {
+				this.screenShake.update();
+				drawManager.setWorldOffset(this.screenShake.getOffsetX(), this.screenShake.getOffsetY());
+			}
 			this.superweaponSequence.drawWorld(g);
+			if (this.ghostTrail != null) {
+				if (active && !fight.isRecovering())
+					this.ghostTrail.draw(drawManager, this.ship, this.skin.colorAt(System.currentTimeMillis()),
+							engine.GhostTrail.isBoosting(this.items));
+				else this.ghostTrail.clear();
+			}
 			if (!fight.isLost() && (!fight.isRecovering() || (fight.getFrame()/6)%2 == 0))
 				drawManager.drawEntity(this.ship, this.ship.getPositionX(), this.ship.getPositionY());
 			drawManager.drawItemShield(this.ship, this.items);
+			if (active && this.armor.shieldActive(System.currentTimeMillis()))
+				drawManager.drawBox(this.ship.getPositionX() - 4, this.ship.getPositionY() - 4,
+						this.ship.getWidth() + 8, this.ship.getHeight() + 8, new Color(120, 220, 255));
+			if (active) drawManager.drawLightningChain(this.lightningChain);
 			for (Coin coin : this.coins) drawManager.drawCoin(coin, coin.getPositionX(), coin.getPositionY());
 			drawManager.drawItemDrops(this.items);
+			drawManager.setWorldOffset(0, 0);
+			if (active) {
+				drawManager.drawDamageDim(this, this.damageDim);
+				drawManager.drawPointsEffect(this, this.pointsEffect);
+			}
 			fight.drawStoryStatus(g, font);
 		}
 		// Same score, lives, currency, level and item HUD as the first encounter.
@@ -1168,6 +1214,7 @@ public class GameScreen extends Screen {
 	 * Any further inquiries please contact us.
 	 */
 	private void startGameOverSequence() {
+		this.bossWarningAlarm.setActive(false);
 		SoundManager.getInstance().stopBgm();
 		// The final boss music stops as soon as the player runs out of lives.
 		StoryMusic.stop();
@@ -1364,7 +1411,7 @@ public class GameScreen extends Screen {
 	private void resumeGameplay() {
 		if (this.paused && this.quickStoryIntro) {
 			long elapsedAtPause = this.pauseStartedAt - this.gameStartTime;
-			if (StoryLevelIntro.isVisible(elapsedAtPause)) {
+			if (StoryLevelIntro.isVisible(elapsedAtPause, this.midBoss != null)) {
 				long pausedMillis = Math.max(0L, System.currentTimeMillis() - this.pauseStartedAt);
 				this.gameStartTime += pausedMillis;
 				if (!StoryLevelIntro.combatReady(elapsedAtPause))
@@ -1373,8 +1420,9 @@ public class GameScreen extends Screen {
 			}
 		}
 		if (this.paused && this.midBoss != null) {
-			this.midBoss.resumeAfterPause(
-					System.currentTimeMillis() - this.pauseStartedAt);
+			long pausedMillis = System.currentTimeMillis() - this.pauseStartedAt;
+			this.midBoss.resumeAfterPause(pausedMillis);
+			if (this.bossFightStarted) this.bossWarningStartedAt += pausedMillis;
 		}
 		// Pausing doesn't use up the 1-life period (GOG-86).
 		if (this.paused && this.vulnerableActive)
@@ -1597,11 +1645,20 @@ public class GameScreen extends Screen {
 		// Boss health bar: fixed overlay a row below the item HUD slots
 		// (y 43-59, Team CS), so the two never collide.
 		drawManager.drawBossHealthBar(this, this.midBoss, 64);
-		// Blinking boss warning before the boss appears (GOG-75). A boss can
-		// give more than one line, split by "\n", centred as a block (GOG-77).
-		if (this.midBoss != null && this.midBoss.getWarningText() != null
-				&& (System.currentTimeMillis() / 250) % 2 == 0) {
-			String[] lines = this.midBoss.getWarningText().split("\n");
+		// GOG-101: upgrade only the incoming Story boss warning. Other
+		// boss hints (e.g. repair drones) and other modes keep their old UI.
+		String warning = this.midBoss == null ? null : this.midBoss.getWarningText();
+		boolean incoming = BossWarningOverlay.isIncoming(isStoryAttempt(), this.level, warning);
+		boolean warningVisible = incoming && !this.paused && !this.levelFinished && this.lives > 0;
+		// The alarm plays over BGM, once per visible warning (not every frame).
+		this.bossWarningAlarm.setActive(warningVisible && !SoundManager.getInstance().isMuted());
+		if (incoming) {
+			if (warningVisible)
+				BossWarningOverlay.draw(drawManager.getWorldGraphics(),
+						drawManager.getPixelFont(16f, true), this.width, this.height,
+						this.level, System.currentTimeMillis() - this.bossWarningStartedAt);
+		} else if (warning != null && (System.currentTimeMillis() / 250) % 2 == 0) {
+			String[] lines = warning.split("\n");
 			int top = this.height / 2
 					- (lines.length - 1) * WARNING_LINE_HEIGHT / 2;
 			for (int i = 0; i < lines.length; i++)
@@ -1626,7 +1683,7 @@ public class GameScreen extends Screen {
 		// stays visible instead of being painted over).
 		if (!this.paused && this.quickStoryIntro && !this.levelFinished && this.lives > 0) {
 			long elapsed = System.currentTimeMillis() - this.gameStartTime;
-			if (StoryLevelIntro.isVisible(elapsed)) {
+			if (StoryLevelIntro.isVisible(elapsed, this.midBoss != null)) {
 				StoryLevelIntro.draw(drawManager.getWorldGraphics(),
 						drawManager.getPixelFont(16f, true), this.width, this.height,
 						this.level, elapsed);

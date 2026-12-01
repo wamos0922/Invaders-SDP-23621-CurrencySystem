@@ -31,6 +31,9 @@ public interface AudioBackend {
 	 */
 	void playSfx(Sound sound, float volume);
 
+	/** Stops a specific effect without changing the background music. */
+	default void stopSfx(Sound sound) { }
+
 	/**
 	 * Starts background music, replacing whatever was playing before. The
 	 * music loops until it is stopped.
