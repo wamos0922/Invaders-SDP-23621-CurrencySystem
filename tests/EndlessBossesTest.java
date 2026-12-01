@@ -68,11 +68,7 @@ public final class EndlessBossesTest {
         warshipNerf();
         queenNerf();
         dreadnoughtNerf();
-        commanderNerf();
         dreadnoughtVolleysLeaveWiderGaps();
-        commanderFiresFewerSlowerBullets();
-        commanderBarrageCanBeDodged();
-        commanderShockwaveIsEasier();
         endlessScreensSpawnBosses();
         rammingABossCostsALife();
         EndlessMode.setEnabled(false);
@@ -83,14 +79,14 @@ public final class EndlessBossesTest {
         for (int wave = 1; wave <= 200; wave++)
             check(EndlessBosses.isBossWave(wave) == (wave % 10 == 0),
                     "Wave " + wave + " boss wave only every 10");
-        check(EndlessBosses.cycle(10) == 1 && EndlessBosses.cycle(40) == 1,
-                "Waves 10-40 are cycle 1");
-        check(EndlessBosses.cycle(50) == 2 && EndlessBosses.cycle(80) == 2,
-                "Waves 50-80 are cycle 2");
-        check(EndlessBosses.cycle(90) == 3, "Wave 90 starts cycle 3");
+        check(EndlessBosses.cycle(10) == 1 && EndlessBosses.cycle(30) == 1,
+                "Waves 10-30 are cycle 1");
+        check(EndlessBosses.cycle(40) == 2 && EndlessBosses.cycle(60) == 2,
+                "Waves 40-60 are cycle 2");
+        check(EndlessBosses.cycle(70) == 3, "Wave 70 starts cycle 3");
     }
 
-    /** Every 4 boss waves use all 4 bosses; never the same boss twice in a row. */
+    /** Every 3 boss waves use all 3 bosses; never the same boss twice in a row. */
     private static void deckShowsEveryBossBeforeRepeating() {
         Set<Kind> firstBosses = EnumSet.noneOf(Kind.class);
         for (long seed = 0; seed < 300; seed++) {
@@ -98,8 +94,8 @@ public final class EndlessBossesTest {
             Kind previous = null;
             for (int deck = 0; deck < 10; deck++) {
                 Set<Kind> seen = EnumSet.noneOf(Kind.class);
-                for (int i = 1; i <= 4; i++) {
-                    int wave = (deck * 4 + i) * 10;
+                for (int i = 1; i <= 3; i++) {
+                    int wave = (deck * 3 + i) * 10;
                     Kind boss = EndlessBosses.bossFor(wave);
                     check(boss == EndlessBosses.bossFor(wave),
                             "Same wave gives the same boss");
@@ -108,24 +104,28 @@ public final class EndlessBossesTest {
                     seen.add(boss);
                     previous = boss;
                 }
-                check(seen.size() == 4, "Deck " + (deck + 1)
-                        + " has all 4 bosses (seed " + seed + ")");
+                check(seen.size() == 3, "Deck " + (deck + 1)
+                        + " has all 3 bosses (seed " + seed + ")");
             }
             firstBosses.add(EndlessBosses.bossFor(10));
         }
-        check(firstBosses.size() == 4, "Any boss can be the first boss");
+        check(firstBosses.size() == 3, "Any of the 3 bosses can be the first boss");
+        check(Kind.values().length == 3, "Only the Act 1-3 bosses are in the deck");
 
-        // Tester switch forces one boss; a wrong name is ignored.
-        System.setProperty(EndlessBosses.FORCE_BOSS_SWITCH, "ai_commander");
-        check(EndlessBosses.bossFor(10) == Kind.AI_COMMANDER
-                && EndlessBosses.bossFor(20) == Kind.AI_COMMANDER,
-                "Switch forces the AI Commander");
-        System.setProperty(EndlessBosses.FORCE_BOSS_SWITCH, "nobody");
-        EndlessBosses.newRun(new Random(3));
-        Set<Kind> deck = EnumSet.noneOf(Kind.class);
-        for (int wave = 10; wave <= 40; wave += 10)
-            deck.add(EndlessBosses.bossFor(wave));
-        check(deck.size() == 4, "Wrong name: normal deck");
+        // Tester switch forces one boss; a wrong name is ignored, and the
+        // AI Commander (story only) can't be forced into endless either.
+        System.setProperty(EndlessBosses.FORCE_BOSS_SWITCH, "ring_dreadnought");
+        check(EndlessBosses.bossFor(10) == Kind.RING_DREADNOUGHT
+                && EndlessBosses.bossFor(20) == Kind.RING_DREADNOUGHT,
+                "Switch forces the Ring Dreadnought");
+        for (String name : new String[] {"nobody", "AI_COMMANDER"}) {
+            System.setProperty(EndlessBosses.FORCE_BOSS_SWITCH, name);
+            EndlessBosses.newRun(new Random(3));
+            Set<Kind> deck = EnumSet.noneOf(Kind.class);
+            for (int wave = 10; wave <= 30; wave += 10)
+                deck.add(EndlessBosses.bossFor(wave));
+            check(deck.size() == 3, name + ": normal deck");
+        }
         System.clearProperty(EndlessBosses.FORCE_BOSS_SWITCH);
     }
 
@@ -192,17 +192,6 @@ public final class EndlessBossesTest {
         check((Integer) get(boss, "fanPhase2Millis") == 1600, "Phase 2 fans every 1.6 s");
         check((Integer) get(boss, "shotgunMillis") == 6000, "Swoop every 6 s");
         check((Integer) get(boss, "phase2Hp") == 6, "Phase 2 at half health");
-    }
-
-    private static void commanderNerf() throws Exception {
-        AICommander boss = new AICommander(0, AICommander.SPAWN_Y);
-        boss.makeEndless(1);
-        check(boss.getMaxHp() == 18 && boss.getHp() == 18, "Endless AI Commander 18 HP");
-        check((Boolean) get(boss, "endless"), "Barrages keep a 15 s gap");
-        check(AICommander.ENDLESS_BARRAGE_GAP_MILLIS == 15000, "Gap is 15 s");
-        AICommander late = new AICommander(0, AICommander.SPAWN_Y);
-        late.makeEndless(99);
-        check(late.getMaxHp() == 30, "Late cycles stop at story health");
     }
 
     /** Player row on the 520 px screen (ship top) and ship width. */
@@ -278,139 +267,6 @@ public final class EndlessBossesTest {
                 "Endless gaps fit 2 ship widths");
     }
 
-    /** Endless turret volleys of 2 at speed 3, eye streams of 2 at speed 4. */
-    private static void commanderFiresFewerSlowerBullets() throws Exception {
-        final long frozenNow = now();
-        field(AICommander.class, "timeSource")
-                .set(null, (java.util.function.LongSupplier) () -> frozenNow);
-        AICommander boss = new AICommander(224 - AICommander.WIDTH / 2, AICommander.SPAWN_Y);
-        boss.makeEndless(1);
-        boss.moveBoss(WIDTH, 496, null);
-        boss.startFight();
-        advance(boss, frozenNow, AICommander.INTRO_MILLIS + AICommander.TURRET_FIRST_MILLIS + 2);
-        boss.setTarget(440, 474);
-        Set<Bullet> bullets = new HashSet<Bullet>();
-        check(boss.shoot(bullets, null) && bullets.size() == 2, "Endless turret volley: 2 bullets");
-        for (Bullet b : bullets)
-            check(b.getSpeed() == 3, "Endless turret bullets fall at 3");
-        bullets.clear();
-        advance(boss, frozenNow, AICommander.TURRET_MILLIS + 1);
-        check(!boss.shoot(bullets, null) && bullets.isEmpty(),
-                "No volley yet at the story interval (1.1 s)");
-        advance(boss, frozenNow, AICommander.ENDLESS_TURRET_MILLIS - AICommander.TURRET_MILLIS);
-        check(boss.shoot(bullets, null) && bullets.size() == 2,
-                "Next volley 1.8 s later");
-
-        AICommander eye = new AICommander(224 - AICommander.WIDTH / 2, AICommander.SPAWN_Y);
-        eye.makeEndless(1);
-        eye.moveBoss(WIDTH, 496, null);
-        eye.startFight();
-        advance(eye, frozenNow, AICommander.INTRO_MILLIS + 1);
-        while (eye.getHp() > eye.getMaxHp() / 2)
-            eye.manageCollisionsBoss(null);
-        eye.setTarget(60, 474);
-        bullets.clear();
-        int shots = 0;
-        int stretches = 0;
-        boolean wasShown = false;
-        for (long t = 0; t < 12000; t += 16) {
-            advance(eye, frozenNow, 16);
-            eye.moveBoss(WIDTH, 496, null);
-            int before = bullets.size();
-            eye.shoot(bullets, null);
-            shots += bullets.size() - before;
-            boolean shown = eye.isVisible();
-            if (shown && !wasShown) stretches++;
-            wasShown = shown;
-        }
-        check(shots > 0 && shots <= 2 * stretches,
-                "Endless eye stream: at most 2 bullets per shown stretch ("
-                + shots + " in " + stretches + ")");
-        for (Bullet b : bullets)
-            check(b.getSpeed() == 4, "Endless stream bullets fall at 4");
-    }
-
-    /** A phase 2 endless AI Commander, right as her first barrage starts. */
-    private static AICommander barrageStarting(long frozenNow) throws Exception {
-        AICommander boss = new AICommander(224 - AICommander.WIDTH / 2, AICommander.SPAWN_Y);
-        boss.makeEndless(1);
-        boss.moveBoss(WIDTH, 496, null);
-        boss.startFight();
-        advance(boss, frozenNow, AICommander.INTRO_MILLIS + 1);
-        while (boss.getHp() > boss.getMaxHp() / 2)
-            boss.manageCollisionsBoss(null);
-        check(String.valueOf(get(boss, "action")).equals("BARRAGE"),
-                "Phase 2 starts with a barrage");
-        return boss;
-    }
-
-    /** Endless phase 1 shockwave: twice the gap, slower glow and fall. */
-    private static void commanderShockwaveIsEasier() throws Exception {
-        AICommander story = new AICommander(0, AICommander.SPAWN_Y);
-        AICommander boss = new AICommander(0, AICommander.SPAWN_Y);
-        boss.makeEndless(1);
-        check(story.haloGapWidth() == 56 && boss.haloGapWidth() == 112,
-                "Endless shockwave gap 112 px (story 56)");
-        check((Integer) call(story, "haloFall") == 1400
-                && (Integer) call(boss, "haloFall") == 2400,
-                "Endless shockwave falls in 2.4 s (story 1.4 s)");
-        check((Integer) call(boss, "haloTell") == 900,
-                "Endless shockwave glows 0.9 s before it drops");
-    }
-
-    /** Endless barrage: 4 slower missiles; only a ship under one is hit. */
-    private static void commanderBarrageCanBeDodged() throws Exception {
-        final long frozenNow = now();
-        field(AICommander.class, "timeSource")
-                .set(null, (java.util.function.LongSupplier) () -> frozenNow);
-        int shipY = 496 - 30;
-        Method target = AICommander.class.getDeclaredMethod("missileTargetX", int.class);
-        target.setAccessible(true);
-
-        // Under a missile: hit, but only when it lands 2.4 s after launch.
-        AICommander boss = barrageStarting(frozenNow);
-        int spot = (Integer) target.invoke(boss, 2);
-        advance(boss, frozenNow, AICommander.BARRAGE_FIRE + 1);
-        advance(boss, frozenNow, AICommander.BARRAGE_IMPACT - AICommander.BARRAGE_FIRE);
-        check(boss.takePlayerHits(new Ship(spot - 13, shipY)) == 0,
-                "No hit at the story impact time: missiles fall slower");
-        advance(boss, frozenNow, AICommander.ENDLESS_EXTRA_FALL_MILLIS);
-        check(boss.takePlayerHits(new Ship(spot - 13, shipY)) == 1,
-                "A ship under a missile is hit when it lands");
-
-        // Between two missiles: safe.
-        AICommander lane = barrageStarting(frozenNow);
-        int left = (Integer) target.invoke(lane, 2);
-        int right = (Integer) target.invoke(lane, 3);
-        int laneWidth = right - left - 2 * AICommander.ENDLESS_BLAST_HALF_WIDTH;
-        System.out.println("Barrage escape lanes: " + laneWidth + " px (ship 26 px)");
-        check(laneWidth >= 4 * 26, "Escape lanes fit 4 ship widths");
-        advance(lane, frozenNow, AICommander.BARRAGE_FIRE + 1);
-        advance(lane, frozenNow, AICommander.BARRAGE_IMPACT
-                + AICommander.ENDLESS_EXTRA_FALL_MILLIS - AICommander.BARRAGE_FIRE);
-        check(lane.takePlayerHits(new Ship((left + right) / 2 - 13, shipY)) == 0,
-                "A ship between two missiles is safe");
-
-        // A fighter shot down before launch fires no missile.
-        AICommander open = barrageStarting(frozenNow);
-        int first = (Integer) target.invoke(open, 0);
-        List<?> escorts = (List<?>) get(open, "escorts");
-        ((EnemyShip) get(escorts.get(0), "ship")).destroy();
-        advance(open, frozenNow, AICommander.BARRAGE_FIRE + 1);
-        advance(open, frozenNow, AICommander.BARRAGE_IMPACT
-                + AICommander.ENDLESS_EXTRA_FALL_MILLIS - AICommander.BARRAGE_FIRE);
-        check(open.takePlayerHits(new Ship(first - 13, shipY)) == 0,
-                "No missile from a fighter shot down");
-    }
-
-    /** Moves an AI Commander's clock forward, like AICommanderTest. */
-    private static void advance(AICommander boss, long frozenNow, long millis) throws Exception {
-        Field paused = field(AICommander.class, "pausedTotal");
-        paused.setLong(boss, paused.getLong(boss) - millis);
-        field(AICommander.class, "lastRealUpdate").setLong(boss, frozenNow);
-        boss.update();
-    }
-
     private static GameScreen screen(int level) {
         GameScreen screen = new GameScreen(new GameState(level, 0, 3, 0, 0, 0),
                 EndlessMode.getSettings(level), false, WIDTH, HEIGHT, 60);
@@ -421,7 +277,7 @@ public final class EndlessBossesTest {
     private static void endlessScreensSpawnBosses() throws Exception {
         EndlessMode.setEnabled(true);
         EndlessBosses.newRun(new Random(5));
-        for (int wave = 10; wave <= 80; wave += 10) {
+        for (int wave = 10; wave <= 60; wave += 10) {
             GameScreen screen = screen(wave);
             Boss boss = (Boss) get(screen, "midBoss");
             check(boss != null && get(screen, "enemyShipFormation") == null,
@@ -429,12 +285,12 @@ public final class EndlessBossesTest {
             Kind kind = EndlessBosses.bossFor(wave);
             Class<?> expected = kind == Kind.AI_WARSHIP ? AIWarship.class
                     : kind == Kind.TEMPEST_QUEEN ? TempestQueen.class
-                    : kind == Kind.RING_DREADNOUGHT ? RingDreadnought.class
-                    : AICommander.class;
+                    : RingDreadnought.class;
+            check(!(boss instanceof AICommander),
+                    "Wave " + wave + " is never the AI Commander");
             check(expected.isInstance(boss), "Wave " + wave + " spawns " + kind);
-            int extra = wave > 40 ? 2 : 0;
-            int nerfed = kind == Kind.AI_WARSHIP || kind == Kind.TEMPEST_QUEEN ? 9
-                    : kind == Kind.RING_DREADNOUGHT ? 12 : 18;
+            int extra = wave > 30 ? 2 : 0;
+            int nerfed = kind == Kind.RING_DREADNOUGHT ? 12 : 9;
             check(boss.getMaxHp() == nerfed + extra,
                     "Wave " + wave + " " + kind + " has endless health");
         }
