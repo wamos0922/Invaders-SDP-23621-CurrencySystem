@@ -62,6 +62,24 @@ public final class EndlessMode {
 	private static final List<LevelClearedListener> LISTENERS =
 			new ArrayList<LevelClearedListener>();
 
+	/**
+	 * Hook that runs once when an endless run ends (GOG-142), for example
+	 * endless achievements (GOG-143). Gets the run's summary; it cannot
+	 * change the run.
+	 */
+	public interface RunEndedListener {
+		/**
+		 * @param summary
+		 *            The finished run: waves, bosses, kills, score and
+		 *            diamonds banked.
+		 */
+		void onRunEnded(EndlessRunSummary summary);
+	}
+
+	/** Hooks that run when an endless run ends, in the order added. */
+	private static final List<RunEndedListener> RUN_ENDED_LISTENERS =
+			new ArrayList<RunEndedListener>();
+
 	/** Not used. Static class. */
 	private EndlessMode() {
 	}
@@ -166,5 +184,42 @@ public final class EndlessMode {
 				result = next;
 		}
 		return result;
+	}
+
+	/**
+	 * Adds a hook that runs once when an endless run ends. Adding the same
+	 * hook twice does nothing.
+	 *
+	 * @param listener
+	 *            Code to run with the finished run's summary.
+	 */
+	public static void addRunEndedListener(final RunEndedListener listener) {
+		if (listener != null && !RUN_ENDED_LISTENERS.contains(listener))
+			RUN_ENDED_LISTENERS.add(listener);
+	}
+
+	/**
+	 * Removes a hook added with
+	 * {@link #addRunEndedListener(RunEndedListener)}.
+	 *
+	 * @param listener
+	 *            Hook to remove.
+	 */
+	public static void removeRunEndedListener(
+			final RunEndedListener listener) {
+		RUN_ENDED_LISTENERS.remove(listener);
+	}
+
+	/**
+	 * Runs every run-ended hook in the order they were added. Called by
+	 * Core after the run's diamonds are banked.
+	 *
+	 * @param summary
+	 *            The finished run.
+	 */
+	public static void fireRunEnded(final EndlessRunSummary summary) {
+		for (RunEndedListener l
+				: new ArrayList<RunEndedListener>(RUN_ENDED_LISTENERS))
+			l.onRunEnded(summary);
 	}
 }
