@@ -69,6 +69,11 @@ public final class WarpIn {
 		plan(countdownMillis - GO_TIME - (long) (IMPACT * START_DURATION),START_DURATION);
 	}
 
+	/** Keeps the Story introduction's warp aligned with its paused countdown. */
+	public void delayBy(final long pausedMillis) {
+		if (this.startTime >= 0 && pausedMillis > 0) this.startTime += pausedMillis;
+	}
+
 	/** Plans a warp starting in {@code delay} ms, lasting {@code length}. */
 	private void plan(final long delay, final int length) {
 		this.startTime = System.currentTimeMillis() + Math.max(0, delay);
