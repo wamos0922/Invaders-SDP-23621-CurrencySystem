@@ -497,6 +497,37 @@ public class EnemyShipFormation implements Iterable<EnemyShip> {
 	 *         game sprays shrapnel and hurts the neighbours. The list is
 	 *         cleared.
 	 */
+	/**
+	 * Puts {@link EnemyType#GEODE_SHARDLETS} Shardlets where a dying Geode
+	 * is, in its column just below it, in the Geode's colour (GOG-108).
+	 *
+	 * @param geode
+	 *            The Geode being destroyed.
+	 */
+	private void splitGeode(final EnemyShip geode) {
+		for (List<EnemyShip> column : this.enemyShips) {
+			int index = column.indexOf(geode);
+			if (index < 0)
+				continue;
+			int y = geode.getPositionY()
+					+ (geode.getHeight() - EnemyType.SHARDLET_HEIGHT) / 2;
+			int left = geode.getPositionX() - EnemyType.SHARDLET_SPREAD;
+			int step = (geode.getWidth() + 2 * EnemyType.SHARDLET_SPREAD
+					- EnemyType.SHARDLET_WIDTH)
+					/ Math.max(1, EnemyType.GEODE_SHARDLETS - 1);
+			for (int k = 0; k < EnemyType.GEODE_SHARDLETS; k++) {
+				EnemyShip shardlet = new EnemyShip(left + k * step, y,
+						EnemyType.SHARDLET, 1);
+				shardlet.width = EnemyType.SHARDLET_WIDTH;
+				shardlet.height = EnemyType.SHARDLET_HEIGHT;
+				shardlet.setBaseColor(geode.getBaseColor());
+				column.add(index + 1 + k, shardlet);
+				this.shipCount++;
+			}
+			return;
+		}
+	}
+
 	public final List<Point> takeMiteBooms() {
 		List<Point> taken = new ArrayList<Point>(this.miteBooms);
 		this.miteBooms.clear();
@@ -940,6 +971,11 @@ public class EnemyShipFormation implements Iterable<EnemyShip> {
 	 *            Ship to be destroyed.
 	 */
 	public final void destroy(final EnemyShip destroyedShip) {
+		// A Geode that dies shatters into Shardlets (GOG-108).
+		if (destroyedShip.getType() == EnemyType.GEODE
+				&& !destroyedShip.isDestroyed())
+			splitGeode(destroyedShip);
+
 		// A Mite that dies booms (GOG-86).
 		if (destroyedShip.getType() == EnemyType.MITE
 				&& !destroyedShip.isDestroyed())

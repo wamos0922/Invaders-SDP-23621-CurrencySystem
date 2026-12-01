@@ -55,8 +55,11 @@ public final class EndlessEnemiesTest {
         Set<EnemyType> expected = EnumSet.allOf(EnemyType.class);
         expected.remove(EnemyType.NORMAL);
         expected.remove(EnemyType.REPAIR_DRONE);
+        // Shard Space enemies (GOG-108) are only in Shard Space.
+        expected.removeAll(EnumSet.of(EnemyType.SHARDLING, EnemyType.PRISM,
+                EnemyType.GEODE, EnemyType.SHARDLET));
         check(new HashSet<EnemyType>(all).equals(expected),
-                "Tiers hold every story enemy but Normal and Repair Drone");
+                "Tiers hold every story enemy but Normal, Repair Drone and Shard Space's");
         check(all.size() == 20, "20 enemies in the random list");
         for (EnemyType type : easy)
             check(!type.hasAbility(), type + " in Easy has no ability");

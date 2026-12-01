@@ -33,8 +33,9 @@ public final class ShardSpaceHooksTest {
                     && ShardSpaceBackgrounds.forMode(mode).getHeight() == 520, mode + " background size");
             // GOG-107: every mode has the Shard Guardian.
             check(ShardSpaceBosses.create(mode, 448) instanceof ShardSpaceBoss, mode + " boss");
-            check(ShardSpaceEnemies.createFormation(settings, mode) == null,
-                    mode + " enemies placeholder");
+            // GOG-108: every mode has its own enemies.
+            check(ShardSpaceEnemies.createFormation(settings, mode) != null,
+                    mode + " enemies");
         }
         System.out.println("ShardSpaceHooksTest: " + checks + " checks passed");
     }
