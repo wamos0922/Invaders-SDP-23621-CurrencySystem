@@ -3,6 +3,7 @@ package screen;
 import java.awt.Color;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,7 +39,7 @@ public class ItemsScreen extends Screen {
 	/** Height of a slot box. */
 	private static final int SLOT_HEIGHT = 44;
 	/** Height of an item box. */
-	private static final int ITEM_HEIGHT = 58;
+	private static final int ITEM_HEIGHT = 62;
 	/** Top of the Endless panel. */
 	private static final int ENDLESS_TOP = 92;
 	/** Top of the Story panel. */
@@ -50,7 +51,15 @@ public class ItemsScreen extends Screen {
 	/** Dimmed text. */
 	private static final Color DIM = new Color(138, 138, 138);
 	/** Fill of the selected box. */
-	private static final Color SELECTED_FILL = new Color(0, 255, 0, 40);
+	private static final Color SELECTED_FILL = new Color(6, 30, 12, 170);
+	/** See-through fill of the other boxes, so the hangar shows. */
+	private static final Color PANEL_FILL = new Color(10, 12, 20, 150);
+	/** Colour of locked items. */
+	private static final Color LOCKED = new Color(255, 90, 90);
+	/** Size of an item icon in the list. */
+	static final int ICON_SIZE = 20;
+	/** Size of an item icon in a slot. */
+	static final int SLOT_ICON_SIZE = 16;
 
 	/** Which part of the page the cursor is in. */
 	private enum Focus {
@@ -259,6 +268,10 @@ public class ItemsScreen extends Screen {
 
 	private void draw() {
 		drawManager.initDrawing(this);
+		// Same hangar as Customize, the page it opens from.
+		MenuBackground.drawImage(drawManager, this,
+				MenuBackground.art(ShipSelectScreen.BACKGROUND),
+				ShipSelectScreen.BACKGROUND_DIM);
 		drawManager.drawScreenTitle(this, "ITEMS");
 		drawPanel(Mode.ENDLESS, ENDLESS_TOP, this.focus == Focus.ENDLESS);
 		drawPanel(Mode.STORY, STORY_TOP, this.focus == Focus.STORY);
@@ -274,6 +287,8 @@ public class ItemsScreen extends Screen {
 	private void drawPanel(final Mode mode, final int top,
 			final boolean active) {
 		int panelHeight = SLOT_HEIGHT + 34;
+		drawManager.fillBox(MARGIN, top, this.width - MARGIN * 2, panelHeight,
+				PANEL_FILL);
 		drawManager.drawBox(MARGIN, top, this.width - MARGIN * 2, panelHeight,
 				active ? Color.GREEN : BORDER);
 		drawManager.drawRegularString(mode.getDisplayName().toUpperCase(),
@@ -289,9 +304,8 @@ public class ItemsScreen extends Screen {
 	private void drawSlot(final Mode mode, final int slot) {
 		Rectangle area = slotArea(mode, slot);
 		boolean target = mode == this.targetMode && slot == this.targetSlot;
-		if (target)
-			drawManager.fillBox(area.x, area.y, area.width, area.height,
-					SELECTED_FILL);
+		drawManager.fillBox(area.x, area.y, area.width, area.height,
+				target ? SELECTED_FILL : PANEL_FILL);
 		drawManager.drawBox(area.x, area.y, area.width, area.height,
 				target ? Color.GREEN : BORDER);
 		String label = "SLOT " + (slot + 1);
@@ -299,8 +313,16 @@ public class ItemsScreen extends Screen {
 				- drawManager.getSmallStringWidth(label) / 2, area.y + 14, DIM);
 		ShopItem item = itemById(this.loadout.get(mode, slot));
 		String name = item == null ? "- EMPTY -" : item.getName().toUpperCase();
-		drawManager.drawSmallString(name, area.x + area.width / 2
-				- drawManager.getSmallStringWidth(name) / 2, area.y + 32,
+		BufferedImage icon = item == null ? null : ShopIcons.of(item);
+		int nameWidth = drawManager.getSmallStringWidth(name);
+		int nameX = area.x + area.width / 2 - nameWidth / 2;
+		if (icon != null) {
+			// Icon and name side by side, centred together.
+			nameX += (SLOT_ICON_SIZE + 4) / 2;
+			drawManager.drawImage(icon, nameX - SLOT_ICON_SIZE - 4,
+					area.y + 22, SLOT_ICON_SIZE, SLOT_ICON_SIZE);
+		}
+		drawManager.drawSmallString(name, nameX, area.y + 34,
 				item == null ? DIM : Color.WHITE);
 	}
 
@@ -314,14 +336,20 @@ public class ItemsScreen extends Screen {
 			Rectangle area = itemArea(i);
 			boolean cursor = this.focus == Focus.ITEMS && i == this.itemIndex;
 			boolean owned = purchases.isOwned(item);
-			if (cursor)
-				drawManager.fillBox(area.x, area.y, area.width, area.height,
-						SELECTED_FILL);
+			drawManager.fillBox(area.x, area.y, area.width, area.height,
+					cursor ? SELECTED_FILL : PANEL_FILL);
 			drawManager.drawBox(area.x, area.y, area.width, area.height,
 					cursor ? Color.GREEN : BORDER);
+			BufferedImage icon = ShopIcons.of(item);
+			int nameX = area.x + 8;
+			if (icon != null) {
+				drawManager.drawImage(icon, area.x + 6, area.y + 4, ICON_SIZE,
+						ICON_SIZE);
+				nameX += ICON_SIZE + 4;
+			}
 			drawManager.drawSmallString(item.getName().toUpperCase(),
-					area.x + 8, area.y + 14, owned ? Color.WHITE : DIM);
-			int lineY = area.y + 28;
+					nameX, area.y + 17, owned ? Color.WHITE : DIM);
+			int lineY = area.y + 34;
 			for (String line : wrap(item.getDescription(), area.width - 16)) {
 				drawManager.drawSmallString(line, area.x + 8, lineY,
 						new Color(200, 200, 200));
@@ -334,7 +362,7 @@ public class ItemsScreen extends Screen {
 							? "[STORY]" : "");
 			drawManager.drawSmallString(tag, area.x + 8,
 					area.y + area.height - 5,
-					owned ? Color.GREEN : new Color(255, 70, 70));
+					owned ? Color.GREEN : LOCKED);
 		}
 	}
 

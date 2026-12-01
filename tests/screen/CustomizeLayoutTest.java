@@ -52,6 +52,11 @@ public final class CustomizeLayoutTest {
         check(ShipSelectScreen.BAR_TOP > ShipSelectScreen.TABS_TOP + ShipSelectScreen.TAB_HEIGHT,
                 "skill tree bar under the tabs");
 
+        // Items tab: one clickable tile per slot, 3 Endless + 1 Story, on one row.
+        check(ShipSelectScreen.loadoutTileCount() == 4, "four loadout tiles");
+        check(ShipSelectScreen.tileArea(width, ShipSelectScreen.loadoutTileCount() - 1).y
+                == ShipSelectScreen.GRID_TOP, "loadout tiles on one row");
+
         // The hangar picture is in res.
         check(MenuBackground.art(ShipSelectScreen.BACKGROUND) != null, "hangar missing");
         System.out.println("CustomizeLayoutTest: " + checks + " checks passed");
