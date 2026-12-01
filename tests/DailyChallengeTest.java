@@ -2,6 +2,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.Random;
 import java.util.List;
 import java.util.Set;
 
@@ -56,7 +57,8 @@ public final class DailyChallengeTest {
                 DailyChallenge.Stage boss = stages.get(i);
                 check(boss.isBoss(), "later stage is not a boss on " + date);
                 check(boss.getLevel() == boss.getAct() * 10, "boss is not a boss level");
-                check(boss.getLevel() >= 10 && boss.getLevel() <= 40, "boss level out of range");
+                check(boss.getLevel() >= 10 && boss.getLevel() <= 30,
+                        "boss level out of range, or the Act 4 AI Commander (GOG-47)");
                 check(actsThisDay.add(boss.getAct()), "two bosses from one act on " + date);
                 bossActs.add(boss.getAct());
             }
@@ -68,7 +70,7 @@ public final class DailyChallengeTest {
             check(waveActCount[act] > 60, "act " + act + " too rare: " + waveActCount[act]);
         check(sameAsYesterday < 140, "same act repeats too often: " + sameAsYesterday);
         check(waveActs.size() == 4, "not every act appears as a wave: " + waveActs);
-        check(bossActs.size() == 4, "not every act appears as a boss: " + bossActs);
+        check(bossActs.size() == 3, "not every act 1-3 appears as a boss: " + bossActs);
 
         // Reset countdown.
         check(DailyChallenge.timeUntilReset(LocalDateTime.of(2026, 11, 25, 22, 0))
@@ -87,6 +89,40 @@ public final class DailyChallengeTest {
         check(DailyChallenge.payReward(start).contains("already claimed"), "claimed text");
         DailyChallenge.setRewardHandler(null);
 
+        randomBossesEachAttempt();
         System.out.println("DailyChallengeTest: " + checks + " checks passed");
+    }
+
+    /** Each attempt picks random, different Act 1-3 bosses (GOG-47). */
+    private static void randomBossesEachAttempt() {
+        LocalDate day = LocalDate.of(2026, 12, 1);
+        List<DailyChallenge.Stage> daily = DailyChallenge.stagesFor(day);
+        List<DailyChallenge.Stage> weekly = engine.WeeklyChallenge.stagesFor(day);
+        for (DailyChallenge.Stage s : weekly)
+            if (s.isBoss())
+                check(s.describe().equals("??? boss"), "menu hides the boss: " + s.describe());
+        Set<Integer> dailyBosses = new HashSet<Integer>();
+        Set<String> weeklyPairs = new HashSet<String>();
+        Random random = new Random(47);
+        for (int attempt = 0; attempt < 300; attempt++) {
+            List<DailyChallenge.Stage> d = DailyChallenge.withRandomBosses(daily, random);
+            check(d.size() == daily.size(), "same number of stages");
+            check(d.get(0) == daily.get(0), "the wave stage is unchanged");
+            DailyChallenge.Stage boss = d.get(1);
+            check(boss.isBoss() && boss.getAct() >= 1 && boss.getAct() <= 3
+                    && boss.getLevel() == boss.getAct() * 10,
+                    "daily boss is an Act 1-3 boss level: " + boss.getLevel());
+            dailyBosses.add(boss.getAct());
+
+            List<DailyChallenge.Stage> w = DailyChallenge.withRandomBosses(weekly, random);
+            for (int i = 0; i < 4; i++)
+                check(w.get(i) == weekly.get(i), "weekly wave " + (i + 1) + " unchanged");
+            int a = w.get(4).getAct(), b = w.get(5).getAct();
+            check(a != b, "weekly bosses are different");
+            check(a <= 3 && b <= 3, "no Act 4 boss in the weekly");
+            weeklyPairs.add(a + "-" + b);
+        }
+        check(dailyBosses.size() == 3, "all 3 bosses can be the daily boss: " + dailyBosses);
+        check(weeklyPairs.size() == 6, "every weekly boss pair happens: " + weeklyPairs);
     }
 }

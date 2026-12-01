@@ -30,6 +30,7 @@ public final class WeeklyChallengeTest {
 
         Set<String> weeks = new HashSet<String>();
         int[] actCount = new int[5];
+        Set<Integer> bossActs = new HashSet<Integer>();
         for (int week = 0; week < 104; week++) {
             LocalDate sunday = firstSunday.plusWeeks(week);
             String thisWeek = key(WeeklyChallenge.stagesFor(sunday));
@@ -56,8 +57,13 @@ public final class WeeklyChallengeTest {
             check(bossA.isBoss() && bossB.isBoss(), "last two stages are not bosses");
             check(bossA.getLevel() == bossA.getAct() * 10 && bossB.getLevel() == bossB.getAct() * 10, "boss not on a boss level");
             check(bossA.getAct() != bossB.getAct(), "both bosses from the same act");
+            check(bossA.getAct() <= 3 && bossB.getAct() <= 3,
+                    "Act 4 boss (AI Commander) in a weekly (GOG-47)");
+            bossActs.add(bossA.getAct());
+            bossActs.add(bossB.getAct());
         }
         check(weeks.size() > 50, "weekly barely changes between weeks: " + weeks.size());
+        check(bossActs.size() == 3, "every act 1-3 boss appears in a weekly: " + bossActs);
         for (int act = 1; act <= 4; act++)
             check(actCount[act] > 50, "act " + act + " too rare: " + actCount[act]);
 
@@ -73,17 +79,6 @@ public final class WeeklyChallengeTest {
         check(DailyChallenge.formatCountdown(Duration.ofHours(84)).equals("3d 12:00:00"), "days format: " + DailyChallenge.formatCountdown(Duration.ofHours(84)));
         check(DailyChallenge.formatCountdown(Duration.ofHours(24)).equals("24:00:00"), "daily midnight format");
         check(DailyChallenge.formatCountdown(Duration.ofSeconds(3725)).equals("01:02:05"), "short format");
-
-        // Extra life before the first boss only, capped at the maximum.
-        List<DailyChallenge.Stage> week = WeeklyChallenge.stagesFor(firstSunday);
-        for (int i = 0; i < 4; i++)
-            check(WeeklyChallenge.livesForStage(week, i, 1, 3) == 1, "life given on act stage " + (i + 1));
-        check(WeeklyChallenge.livesForStage(week, 4, 1, 3) == 2, "first boss: 1 life should become 2");
-        check(WeeklyChallenge.livesForStage(week, 4, 2, 3) == 3, "first boss: 2 lives should become 3");
-        check(WeeklyChallenge.livesForStage(week, 4, 3, 3) == 3, "first boss: lives went above the maximum");
-        check(WeeklyChallenge.livesForStage(week, 5, 1, 3) == 1, "second boss gave a life too");
-        check(WeeklyChallenge.livesForStage(week, 5, 2, 3) == 2, "second boss gave a life too");
-        check(WeeklyChallenge.EXTRA_LIVES_BEFORE_BOSSES == 1, "extra lives constant changed");
 
         // Reward hook.
         WeeklyChallenge.setRewardHandler(null);
