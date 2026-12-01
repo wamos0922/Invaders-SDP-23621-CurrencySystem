@@ -4,12 +4,11 @@ package engine;
  * Tracks the player's diamond balance and keeps it persisted to disk, the
  * same way {@link CurrencyManager} does for coins.
  *
- * Diamonds are the secondary, premium currency. They are only earned by
- * clearing levels: clearing level N earns N diamonds, but they stay
- * "pending" (carried in {@link GameState}, not added to this balance) until
- * the player deliberately banks them on screen.CashOutScreen, or clears the
- * final level. Dying before banking forfeits them. That risk is what keeps
- * diamonds from being handed out for free just by playing.
+ * Story clear diamonds follow {@link StoryLevelRewards}; other modes keep
+ * their existing rules. Pending run earnings are held in {@link GameState}
+ * until the mode's settlement logic banks them. Story also has a separate
+ * first-clear ending bonus; meteors can provide additional diamonds.
+ * This class persists the wallet, not the per-level reward schedule.
  *
  * @author GoG - Currency System
  */

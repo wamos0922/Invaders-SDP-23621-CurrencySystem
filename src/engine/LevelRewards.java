@@ -11,14 +11,14 @@ import java.util.TreeSet;
 import java.util.logging.Logger;
 
 /**
- * Story completion reward (GOG-38, GOG-100): a one-time bonus for
- * completing the final story level. Earlier bosses have no separate bonus.
+ * Story boss completion rewards (GOG-38, GOG-99): one-time coin bonuses
+ * at levels 10, 20 and 30, plus the existing final story bonus.
  * Normal gameplay earnings are unaffected.
  *
  * The bonus is banked straight away through CurrencyManager and
  * DiamondManager. It is never added to the run's pending diamonds, so the
- * cash-out decision works exactly as before. Each level pays out once per
- * player (not once per story save), so replaying a level cannot farm it.
+ * cash-out decision works exactly as before. Each bonus pays out once per
+ * profile, so replaying a level cannot farm it. Existing claims are retained.
  * Claimed levels are kept in the "level-rewards" file next to the other
  * save files.
  */
@@ -86,6 +86,12 @@ public final class LevelRewards {
 	public static Reward rewardFor(final int level) {
 		if (level == StoryMode.TOTAL_LEVELS)
 			return new Reward("Story complete!", FINAL_COINS, FINAL_DIAMONDS);
+		if (level == 10)
+			return new Reward("Boss defeated!", 20, 0);
+		if (level == 20)
+			return new Reward("Boss defeated!", 30, 0);
+		if (level == 30)
+			return new Reward("Boss defeated!", 40, 0);
 		return null;
 	}
 
