@@ -166,6 +166,8 @@ public final class SuperweaponFight {
     private int hits, bombsDisarmed, reflectionCount, defeatedDrones, acceptedHits;
     private double movementSpeed=2.0;
     private boolean enemiesFrozen;
+    private boolean cometTrailEnabled;
+    private java.util.function.Consumer<Drone> droneDestroyedListener = drone -> {};
     private java.util.function.BooleanSupplier hitBlocker=()->false;
     private int hitFlashUntil;
     // Visual-only timestamps. Never affect attack scheduling, RNG or hit detection.
@@ -192,6 +194,11 @@ public final class SuperweaponFight {
     public void setMovementSpeed(double speed){movementSpeed=Math.max(0,speed);}
     public void setEnemiesFrozen(boolean frozen){enemiesFrozen=frozen;}
     public void setHitBlocker(java.util.function.BooleanSupplier blocker){hitBlocker=java.util.Objects.requireNonNull(blocker);}
+    /** Reuse the equipped cosmetic without changing projectile physics. */
+    public void setCometTrailEnabled(boolean enabled){cometTrailEnabled=enabled;}
+    public void setDroneDestroyedListener(java.util.function.Consumer<Drone> listener){
+        droneDestroyedListener=java.util.Objects.requireNonNull(listener);
+    }
     /** Import a real Ship.shoot projectile, preserving velocity and dimensions. */
     public void addPlayerProjectile(double x,double y,double vx,double vy,int w,int h){
         if(!ended())friendly.add(new PlayerShot(x,y,vx,Math.min(-1,vy),Math.max(1,w),Math.max(1,h),isPowerActive(PowerUp.EXPLOSIVE),isPowerActive(PowerUp.PENETRATION),false));
@@ -624,7 +631,11 @@ public final class SuperweaponFight {
                 }
             }
             if(!consumed)for(Iterator<Drone> di=drones.iterator();di.hasNext();){
-                Drone d=di.next();if(Math.abs(s.x-d.x)<=12+s.w/2.0&&Math.abs(s.y-d.y)<=8+s.h/2.0){di.remove();defeatedDrones++;consumed=true;break;}
+                Drone d=di.next();if(Math.abs(s.x-d.x)<=12+s.w/2.0&&Math.abs(s.y-d.y)<=8+s.h/2.0){
+                    di.remove();defeatedDrones++;
+                    droneDestroyedListener.accept(d);
+                    consumed=true;break;
+                }
             }
             if(!consumed)for(Iterator<Shot> si=hostile.iterator();si.hasNext();){
                 Shot h=si.next();if(h.kind==Kind.VULNERABLE&&Math.abs(s.x-h.x)<=6&&Math.abs(s.y-h.y)<=9){si.remove();consumed=true;break;}
@@ -648,6 +659,9 @@ public final class SuperweaponFight {
         return false;
     }
     private void drawPlayerShot(Graphics2D g,PlayerShot s){
+        if(cometTrailEnabled&&!s.ally)
+            engine.BulletTrail.draw(g,(int)Math.round(s.x-s.w/2.0),
+                    (int)Math.round(s.y-s.h/2.0),s.w,s.h);
         Color color=s.explosive?AMBER:s.piercing?VIOLET:s.ally?PowerUp.SUPPORT.color:Color.WHITE;
         if(s.explosive){g.setColor(alpha(AMBER,95));g.fillRect((int)s.x-5,(int)s.y-6,10,12);}
         if(s.w==6&&s.h==10){drawMask(g,PLAYER_BULLET,(int)Math.round(s.x)-3,(int)Math.round(s.y)-5,color,2);return;}
