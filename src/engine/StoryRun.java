@@ -8,6 +8,13 @@ public final class StoryRun {
 
     public static final int FULL_LIVES = 3;
 
+    /** Pending panels are free to watch, but entering gameplay still costs energy. */
+    public static boolean canEnter(boolean resumeCheckpoint, StorySaveManager.Slot slot,
+                                   BooleanSupplier hasEnergy) {
+        return (resumeCheckpoint && slot != null && slot.pendingCutscene != 0)
+                || hasEnergy.getAsBoolean();
+    }
+
     /** Pay once at entry. Preserve all checkpoint fields except lives. */
     public static GameState tryStart(GameState checkpoint, BooleanSupplier consume) {
         if (!consume.getAsBoolean()) return null;
