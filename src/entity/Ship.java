@@ -160,6 +160,9 @@ public class Ship extends Entity {
 	private Cooldown freezeCooldown;
 	/** True while the frozen tint is applied, to restore the colour once. */
 	private boolean frozenTint;
+	/** Story Commander halo: half movement speed for 2.5 seconds. */
+	private static final long HALO_SLOW_MILLIS = 2500L;
+	private long haloSlowUntil;
 
 	/**
 	 * Constructor, establishes the ship's properties.
@@ -231,7 +234,7 @@ public class Ship extends Entity {
 	/** @return Speed in pixels per frame, with item and skill bonuses. */
 	private double exactSpeed() {
 		return (this.type.speed + this.itemMovementSpeedBonus)
-				* this.skillSpeed;
+				* this.skillSpeed * (isHaloSlowedAt(System.currentTimeMillis()) ? .5 : 1.0);
 	}
 
 	/**
@@ -534,6 +537,17 @@ public class Ship extends Entity {
 		return !this.freezeCooldown.checkFinished();
 	}
 
+	/** The halo affects movement only, not firing or lives. Repeated hits refresh it. */
+	public final void slowFromHalo() {
+		this.haloSlowUntil = System.currentTimeMillis() + HALO_SLOW_MILLIS;
+	}
+
+	public final boolean isHaloSlowedAt(final long now) {
+		return now < this.haloSlowUntil;
+	}
+
+	public final void clearHaloSlow() { this.haloSlowUntil = 0; }
+
 	/**
 	 * Pushes the end of the freeze back by the time the game was paused,
 	 * so pausing doesn't use up the freeze.
@@ -543,6 +557,8 @@ public class Ship extends Entity {
 	 */
 	public final void resumeAfterPause(final long pausedMilliseconds) {
 		this.freezeCooldown.delayBy(pausedMilliseconds);
+		if (pausedMilliseconds > 0 && isHaloSlowedAt(System.currentTimeMillis() - pausedMilliseconds))
+			this.haloSlowUntil += pausedMilliseconds;
 		if (pausedMilliseconds > 0)
 			this.lastPiercingShotAt += pausedMilliseconds;
 	}

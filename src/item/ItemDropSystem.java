@@ -108,7 +108,7 @@ class ItemDropSystem {
         requireActive();
         ItemAPI.finite(cx, "cx");
         ItemAPI.finite(cy, "cy");
-        double chance = superweapon ? 0.15 : 0.10;
+        double chance = 0.10; // Same rate for both final encounters.
         if (random.nextDouble() >= chance) return null;
         return registerDrop(definitions.find("life"), cx, cy);
     }

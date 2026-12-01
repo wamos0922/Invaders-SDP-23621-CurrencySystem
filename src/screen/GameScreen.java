@@ -1053,6 +1053,7 @@ public class GameScreen extends Screen {
 		StoryMusic.stop();
 		SoundManager.getInstance().stopBgm();
 		endVulnerable();
+		this.ship.clearHaloSlow(); // A fresh encounter starts without the Commander debuff.
 		AICommander commander = (AICommander) this.midBoss;
 		// The Commander is defeated, but Level 40 is not cleared yet.
 		BulletPool.recycle(this.bullets);
@@ -1763,7 +1764,8 @@ public class GameScreen extends Screen {
 		// Temporary vulnerability locks reserve hearts without treating them as lost.
 		long left = Math.max(0, this.vulnerableUntil - (this.paused ? this.pauseStartedAt : hudNow));
 		drawManager.drawLives(this, this.lives, realLives(),
-				this.vulnerableActive ? "VULNERABLE " + ((left + 999) / 1000) + "s" : "",
+				this.vulnerableActive ? "VULNERABLE " + ((left + 999) / 1000) + "s"
+						: this.ship.isHaloSlowedAt(this.paused ? this.pauseStartedAt : hudNow) ? "SLOWED" : "",
 				this.lifeHud, hudNow);
 		drawManager.drawLevel(this, this.level);
 		// Explicit Y (36, not the 25 default): the level indicator now
@@ -2074,10 +2076,20 @@ public class GameScreen extends Screen {
 
 	/**
 	 * Boss attacks that aren't bullets (GOG-77: AI Commander laser and Claw
-	 * Slam). Each hit takes a life, or only the shield.
+	 * Slam). Story Commander halos slow instead of taking a life.
 	 */
 	private void manageBossAttackHits() {
-		int hits = this.midBoss.takePlayerHits(this.ship);
+		int hits;
+		if (isStoryFinalBoss() && isStoryAttempt()) {
+			hits = ((AICommander) this.midBoss).takePlayerHits(this.ship, () -> {
+				if (!INVINCIBLE && !this.levelFinished && this.lives > 0
+						&& !this.ship.isDestroyed()
+						&& !this.capstones.dashInvincible(System.currentTimeMillis()))
+					this.ship.slowFromHalo();
+			});
+		} else {
+			hits = this.midBoss.takePlayerHits(this.ship);
+		}
 		for (int i = 0; i < hits; i++) {
 			if (this.levelFinished || this.ship.isDestroyed()
 					|| this.lives <= 0)

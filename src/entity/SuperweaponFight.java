@@ -41,6 +41,8 @@ public final class SuperweaponFight {
     private static final double WAVE_BAND = 8.0;
     private static final double WAVE_OPEN_HALF_ANGLE = Math.toRadians(11.5);
     public static final int PLAYER_WIDTH = 26, PLAYER_HEIGHT = 16;
+    /** Match normal items' default eight-second lifetime after landing (60 FPS). */
+    public static final int PICKUP_GROUND_FRAMES = 8 * 60;
     public static final int ALLY_LIVES = 1;
     public static final double ALLY_DAMAGE = 0.5;
     public static final int ALLY_ARRIVAL_FRAMES = 72;
@@ -68,6 +70,7 @@ public final class SuperweaponFight {
         public final PowerUp type;
         public final double x;
         public double y;
+        private int groundedAt=-1;
         Pickup(PowerUp type,double x,double y){this.type=type;this.x=x;this.y=y;}
     }
     public static final class Ally {
@@ -237,10 +240,17 @@ public final class SuperweaponFight {
             dropForDeveloper(pickupBag.remove(pickupBag.size()-1),24+pickupRandom.nextInt(width-48));
         }
         if(pickup==null)return;
-        pickup.y+=2.2;
-        if(overlapsPlayer(pickup.x,pickup.y,9,9)){
+        // The bottom of the pickup stops at the same floor as the player ship.
+        if(pickup.groundedAt<0){
+            double floor=getPlayerY()+PLAYER_HEIGHT-9;
+            pickup.y=Math.min(floor,pickup.y+2.2);
+            if(pickup.y>=floor)pickup.groundedAt=frame;
+        }
+        if(pickup.groundedAt>=0 && frame-pickup.groundedAt>=PICKUP_GROUND_FRAMES){
+            pickup=null;
+        }else if(overlapsPlayer(pickup.x,pickup.y,9,9)){
             activatePower(pickup.type);pickup=null;
-        }else if(pickup.y>height+12)pickup=null;
+        }
         if(pickup==null)nextPickup=frame+540+pickupRandom.nextInt(241);
     }
     private void activatePower(PowerUp type){

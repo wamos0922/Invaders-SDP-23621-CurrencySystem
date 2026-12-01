@@ -46,8 +46,9 @@ public final class FinalBossLifeDropTest {
     public static void main(String[] args) {
         testDrop(0.099, false, true);
         testDrop(0.10, false, false);
-        testDrop(0.10, true, true);
-        testDrop(0.149, true, true);
+        testDrop(0.099, true, true);
+        testDrop(0.10, true, false);
+        testDrop(0.149, true, false);
         testDrop(0.15, true, false);
         SuperweaponFight fight = new SuperweaponFight(448, 520, true, 98L);
         fight.setAutomatic(false);
