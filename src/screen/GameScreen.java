@@ -1160,6 +1160,19 @@ public class GameScreen extends Screen {
 				this.screenShake.update();
 				drawManager.setWorldOffset(this.screenShake.getOffsetX(), this.screenShake.getOffsetY());
 			}
+			// GOG-101: corrupt only the backdrop, before real boss, attacks and HUD.
+			if (isStoryAttempt() && this.superweaponSequence.isFightActive()
+					&& !fight.isWon() && !fight.isLost()) {
+				boolean megaCharge = false;
+				for (SuperweaponFight.Beam beam : fight.getBeams()) {
+					if (beam.mega && fight.getFrame() >= beam.start && fight.getFrame() < beam.fire) {
+						megaCharge = true;
+						break;
+					}
+				}
+				SuperweaponInterference.draw(g, this.width, this.height, fight.getFrame(),
+						fight.isPhaseTwo(), megaCharge);
+			}
 			this.superweaponSequence.drawWorld(g);
 			if (this.ghostTrail != null) {
 				if (active && !fight.isRecovering())
@@ -1517,7 +1530,19 @@ public class GameScreen extends Screen {
 		if (!this.paused) {
 			// Screen shake: move game world only. AUTHORED BY: VFX TEAM (Effection)
 			this.screenShake.update();
-			drawManager.setWorldOffset(shakeX(), shakeY());
+			// GOG-101: reveal the real Queen/Commander art during their existing
+			// warning window, without making either boss hittable earlier.
+			boolean arrival = !this.levelFinished && this.lives > 0
+					&& ((this.level == 20 && this.midBoss instanceof TempestQueen)
+							|| (this.level == 40 && this.midBoss instanceof AICommander))
+					&& !this.midBoss.isVisible()
+					&& StoryBossEntrance.isActive(isStoryAttempt(), this.level,
+							this.midBoss.getWarningText());
+			long arrivalElapsed = arrival
+					? Math.max(0L, System.currentTimeMillis() - this.bossWarningStartedAt) : -1L;
+			int arrivalShakeX = StoryBossEntrance.shakeX(this.level, arrivalElapsed);
+			int arrivalShakeY = StoryBossEntrance.shakeY(this.level, arrivalElapsed);
+			drawManager.setWorldOffset(shakeX() + arrivalShakeX, shakeY() + arrivalShakeY);
 
 			// Ship, enemies, bullets and falling coins are hidden while
 			// paused, so the pause menu isn't cluttered by the frozen
@@ -1570,6 +1595,13 @@ public class GameScreen extends Screen {
 			if (this.midBoss != null) {
 				if (this.midBoss.isVisible())
 					this.midBoss.drawBody(drawManager); // own art, GOG-77
+				else if (arrival) {
+					Entity body = (Entity) this.midBoss;
+					StoryBossEntrance.draw(drawManager.getWorldGraphics(), this.level,
+							arrivalElapsed, this.width, this.height, body.getPositionX(),
+							body.getPositionY(), body.getWidth(), body.getHeight(),
+							() -> this.midBoss.drawBody(drawManager));
+				}
 				this.midBoss.drawWarnings(drawManager);
 			} else {
 				this.enemyShipFormation.draw();
@@ -1593,7 +1625,7 @@ public class GameScreen extends Screen {
 			drawManager.drawDamageDim(this, this.damageDim);
 
 			// Coins are part of the game world, so they shake too.
-			drawManager.setWorldOffset(shakeX(), shakeY());
+			drawManager.setWorldOffset(shakeX() + arrivalShakeX, shakeY() + arrivalShakeY);
 			for (Coin coin : this.coins)
 				drawManager.drawCoin(coin, coin.getPositionX(),
 						coin.getPositionY());
