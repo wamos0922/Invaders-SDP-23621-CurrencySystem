@@ -283,6 +283,8 @@ public class GameScreen extends Screen {
 	 * the AI Warship is destroyed; null on every other level.
 	 */
 	private BlackHoleScene blackHole;
+	/** GOG-101: presentation-only boss victory escape for Levels 20 and 30. */
+	private StoryBossVictory bossVictory;
 	/** True while a Stinger hit keeps the player at 1 life (GOG-86). */
 	private boolean vulnerableActive;
 	/** Lives the player had when the Stinger hit, given back later (GOG-86). */
@@ -449,6 +451,7 @@ public class GameScreen extends Screen {
 	public final void initialize() {
 		super.initialize();
 		this.bossWarningAlarm.setActive(false);
+		this.bossVictory = null;
 		this.cardPickupActive = false;
 		this.cardPickupCollected = false;
 		this.cardPickupX = 0;
@@ -723,6 +726,17 @@ public class GameScreen extends Screen {
 			return;
 		}
 
+		// After a Story boss is cleared, only the cinematic and achievement queue advance.
+		// No residual bullets, item timers, collisions, or attacks can alter the victory.
+		if (hasBossVictoryScene() && this.lives > 0) {
+			long now = System.currentTimeMillis();
+			if (this.blackHole != null) this.blackHole.pull(this.ship, now);
+			updateAchievementPopup();
+			draw();
+			finishLevelIfReady(true);
+			return;
+		}
+
 		if (this.superweaponSequence != null) {
 			updateSuperweapon();
 			return;
@@ -955,7 +969,19 @@ public class GameScreen extends Screen {
 					// them so none hang in the air during the scene.
 					BulletPool.recycle(this.bullets);
 					this.bullets.clear();
+				} else if (isStoryAttempt() && ((this.level == 20 && this.midBoss instanceof TempestQueen)
+						|| (this.level == 30 && this.midBoss instanceof RingDreadnought))) {
+					Entity boss = (Entity) this.midBoss;
+					this.bossVictory = new StoryBossVictory(this.level, this.width, this.height,
+							boss.getPositionX() + boss.getWidth() / 2,
+							boss.getPositionY() + boss.getHeight() / 2,
+							this.ship.getPositionX() + this.ship.getWidth() / 2.0,
+							this.ship.getPositionY() + this.ship.getHeight() / 2.0,
+							System.currentTimeMillis());
+					BulletPool.recycle(this.bullets);
+					this.bullets.clear();
 				}
+				if (hasBossVictoryScene()) this.bossWarningAlarm.setActive(false);
 				showUnlockedAchievements(Core.getAchievementManager()
 						.recordFlawlessLevelCompleted(this.tookDamage));
 				// Story progress achievements do not count in challenges,
@@ -984,6 +1010,7 @@ public class GameScreen extends Screen {
 		if (this.levelFinished && this.screenFinishedCooldown.checkFinished()
 				&& (this.blackHole == null
 				|| this.blackHole.isFinished(System.currentTimeMillis()))
+				&& (this.bossVictory == null || this.bossVictory.isFinished(System.currentTimeMillis()))
 				&& this.unlockedAchievement == null
 				&& this.achievementPopupQueue.isEmpty())
 			this.isRunning = false;
@@ -1414,6 +1441,7 @@ public class GameScreen extends Screen {
 				// which already offers "back to menu" / "play again".
 				this.lives = 0;
 				this.paused = false;
+				if (hasBossVictoryScene()) this.isRunning = false;
 				break;
 			default:
 				break;
@@ -1448,6 +1476,8 @@ public class GameScreen extends Screen {
 		if (this.paused && this.blackHole != null)
 			this.blackHole.resumeAfterPause(
 					System.currentTimeMillis() - this.pauseStartedAt);
+		if (this.paused && this.bossVictory != null)
+			this.bossVictory.resumeAfterPause(System.currentTimeMillis() - this.pauseStartedAt);
 		// Nor the Armor skill shields (GOG-89).
 		if (this.paused)
 			this.armor.resumeAfterPause(
@@ -1512,12 +1542,44 @@ public class GameScreen extends Screen {
 		this.paused = false;
 	}
 
+	private boolean hasBossVictoryScene() {
+		return isStoryAttempt() && (this.blackHole != null || this.bossVictory != null);
+	}
+
+	/** GOG-101: cinematic layer only; keep the normal pause menu and achievement queue. */
+	private void drawBossVictoryScene() {
+		drawManager.initDrawing(this);
+		if (this.storyBackground != null) {
+			drawManager.drawBackground(this, this.storyBackground);
+			if (this.backgroundEffects != null) this.backgroundEffects.draw(drawManager, this);
+		}
+		long now = System.currentTimeMillis();
+		int fade;
+		if (this.blackHole != null) {
+			StoryBossVictory.drawBlackHole(drawManager, this.blackHole, this.ship, this.skin.colorAt(now), now);
+			fade = this.blackHole.getFadeAlpha(now);
+		} else {
+			this.bossVictory.draw(drawManager, this.ship, this.skin.colorAt(now), now);
+			fade = this.bossVictory.fade(this.bossVictory.elapsed(now));
+		}
+		drawManager.drawFadeOverlay(this, fade);
+		if (this.unlockedAchievement != null)
+			drawManager.drawAchievementUnlocked(this, this.unlockedAchievement,
+					now - this.achievementPopupStartedAt, ACHIEVEMENT_POPUP_INTERVAL,
+					ACHIEVEMENT_POPUP_SLIDE_IN, ACHIEVEMENT_POPUP_SLIDE_OUT);
+		drawManager.completeDrawing(this);
+	}
+
 	/**
 	 * Draws the elements associated with the screen.
 	 */
 	private void draw() {
 		if (this.superweaponSequence != null) {
 			drawSuperweaponScene();
+			return;
+		}
+		if (!this.paused && this.lives > 0 && hasBossVictoryScene()) {
+			drawBossVictoryScene();
 			return;
 		}
 		drawManager.initDrawing(this);
