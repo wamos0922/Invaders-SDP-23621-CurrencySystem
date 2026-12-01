@@ -23,6 +23,14 @@ public class SettingsScreen extends Screen {
 	private int currentMenuItem = 0;
 	/** Vertical distance between the BGM and SFX sliders. */
 	private static final int SLIDER_ROW_SPACING = 80;
+	/** Left and right margin of the panels. */
+	private static final int PANEL_MARGIN = 40;
+	/** Panel background. */
+	private static final Color PANEL_FILL = new Color(10, 12, 20, 225);
+	/** Background of the selected slider's panel. */
+	private static final Color PANEL_SELECTED = new Color(6, 30, 12, 230);
+	/** Panel border. */
+	private static final Color PANEL_BORDER = new Color(43, 51, 64);
 	/** Slider currently being dragged, or -1 when none is active. */
 	private int draggingSlider = -1;
 	/** Whether the left mouse button was pressed on the previous frame. */
@@ -235,6 +243,14 @@ public class SettingsScreen extends Screen {
 				? Color.GREEN
 				: Color.WHITE;
 
+		// A panel behind each slider; green when it's the selected one.
+		this.drawManager.fillBox(PANEL_MARGIN, centerY - 46,
+				this.getWidth() - 2 * PANEL_MARGIN, 64,
+				this.currentMenuItem == index ? PANEL_SELECTED : PANEL_FILL);
+		this.drawManager.drawBox(PANEL_MARGIN, centerY - 46,
+				this.getWidth() - 2 * PANEL_MARGIN - 1, 63,
+				this.currentMenuItem == index ? Color.GREEN : PANEL_BORDER);
+
 		// Draw the label and percentage using the shared selection style.
 		this.drawManager.drawMenuRow(
 				this, label + "  " + percent + "%",
@@ -258,8 +274,15 @@ public class SettingsScreen extends Screen {
 	 */
 	private void draw() {
 		this.drawManager.initDrawing(this);
+		MenuBackground.drawStars(this.drawManager, this);
 		this.drawManager.drawScreenTitle(
 				this, MenuItem.SETTINGS.getTitle());
+		// A panel behind the key bindings, so they read over the stars.
+		this.drawManager.fillBox(PANEL_MARGIN, bindingY(0) - 26,
+				this.getWidth() - 2 * PANEL_MARGIN, SPACING * 5 + 8, PANEL_FILL);
+		this.drawManager.drawBox(PANEL_MARGIN, bindingY(0) - 26,
+				this.getWidth() - 2 * PANEL_MARGIN - 1, SPACING * 5 + 7,
+				PANEL_BORDER);
 
 		drawVolumeSlider(0, "BGM", Sound.Category.BGM);
 		drawVolumeSlider(1, "SFX", Sound.Category.SFX);
