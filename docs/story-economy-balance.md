@@ -1,0 +1,47 @@
+# Story economy balance (GOG-99)
+
+## Goal
+
+Story Mode prioritizes the narrative and progression; Endless Mode remains the
+main repeatable diamond-farming mode. The old base reward equaled the level
+number, which was excessive for a 40-level campaign.
+
+## Base clear rewards (diamonds)
+
+| Act | Rewards in level order | Act total | Cumulative |
+| --- | --- | ---: | ---: |
+| I (1-10) | 1, 1, 1, 1, 1, 1, 2, 2, 2, 4 | 16 | 16 |
+| II (11-20) | 1, 1, 2, 2, 2, 2, 2, 2, 3, 5 | 22 | 38 |
+| III (21-30) | 2, 2, 2, 2, 2, 3, 3, 3, 3, 6 | 28 | 66 |
+| IV (31-40) | 2, 2, 3, 3, 3, 3, 3, 4, 4, 8 | 35 | 101 |
+
+Base clear income: 101 diamonds instead of 820. With the existing one-time
+Level 40 bonus (50 coins and 3 diamonds), a first full Story clear pays 104
+guaranteed diamonds instead of 823 on the GOG-100 baseline, before optional
+meteor rewards. Earlier boss bonuses remain removed by GOG-100.
+
+## Shop comparison
+
+At normal prices, a basic skin costs 15 diamonds, Magnet Core and Time Crystal
+cost 25 each, Cargo Pod costs 30 and Life Capsule costs 40. A stamina refill
+costs 1 diamond. With no spending or meteor drops, a Story player can buy a
+basic skin by level 10, and has 38 diamonds after level 20. All four gameplay
+upgrades cost 120 diamonds together; a full Story clear alone does not cover
+that price. Endless still gives the wave number in diamonds, so clearing waves
+1-10 gives 55 before meteor rewards. Night Market discounts remain unchanged.
+
+## Scope and verification
+
+- Change only the base diamond reward at the existing successful-clear event.
+- Keep coin drops, meteor rewards, shop prices, first-clear ending bonus,
+  stamina, achievements, and checkpoint/banking logic unchanged.
+- Keep non-Story rewards and replay settlement behavior unchanged.
+- Do not recalculate old balances, inventories, or saved pending rewards.
+- `StoryLevelRewardsTest` verifies all 40 values, cumulative totals, invalid
+  Story levels and the unchanged non-Story reward rule. Existing
+  `LevelRewardsTest` covers the first-clear bonus and repeat-claim prevention.
+- Manual acceptance: clear normal and boss levels; compare the results screen
+  and wallet, resume a checkpoint, verify a replay doesn't bank diamonds,
+  and finish an Endless run to confirm its existing payout. Verify Level 40
+  pays the final bonus once after the ending. Balance targets are analytical;
+  real playtesting is required to assess farming rates and difficulty.
