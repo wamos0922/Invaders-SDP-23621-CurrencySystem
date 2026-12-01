@@ -339,6 +339,15 @@ public class ShipSelectScreen extends Screen {
 					openSection(each);
 					return;
 				}
+			if (this.section == Section.ITEMS) {
+				// The loadout tiles open the Items page.
+				for (int i = 0; i < loadoutTileCount(); i++)
+					if (tileArea(this.width, i).contains(x, y)) {
+						openItems();
+						return;
+					}
+				return;
+			}
 			for (int i = 0; i < tileCount(); i++)
 				if (tileArea(this.width, i).contains(x, y)) {
 					this.focus = Focus.GRID;
@@ -461,6 +470,14 @@ public class ShipSelectScreen extends Screen {
 		}
 	}
 
+	/** @return Number of slot tiles in the ITEMS tab (all modes). */
+	static int loadoutTileCount() {
+		int count = 0;
+		for (ItemLoadout.Mode mode : ItemLoadout.Mode.values())
+			count += mode.getSlots();
+		return count;
+	}
+
 	/** @return Tile of the look or skin in use (first tile otherwise). */
 	private int equippedTile() {
 		PurchaseManager purchases = PurchaseManager.getInstance();
@@ -480,6 +497,9 @@ public class ShipSelectScreen extends Screen {
 		PurchaseManager purchases = PurchaseManager.getInstance();
 		switch (this.section) {
 			case LOOK:
+				// A locked ship's looks can't be worn yet, not even the original.
+				if (!purchases.isShipUnlocked(browsedShip()))
+					return false;
 				return lookAt(index) == null
 						|| purchases.isShapeUnlocked(lookAt(index));
 			case SKIN:
@@ -666,9 +686,21 @@ public class ShipSelectScreen extends Screen {
 		drawSpriteCentred(wornSprite(type), area.x + area.width / 2,
 				area.y + 40, SMALL_PIXEL, unlocked ? sprite
 						: sprite.darker());
+		// The name sits in the part of the card the arrow does not cover,
+		// on two lines when it is too wide (e.g. TWO-WAY SHOT).
+		Rectangle arrow = arrowArea(side);
+		int left = side < 0 ? area.x + 4 : arrow.x + arrow.width + 4;
+		int right = side < 0 ? arrow.x - 4 : area.x + area.width - 4;
 		String name = ShopCatalog.shipName(type).toUpperCase();
-		drawManager.drawSmallString(name, area.x + area.width / 2
-				- drawManager.getSmallStringWidth(name) / 2, area.y + 76, DIM);
+		int space = name.lastIndexOf(' ');
+		String[] lines = drawManager.getSmallStringWidth(name) <= right - left
+				|| space < 0 ? new String[] { name }
+				: new String[] { name.substring(0, space),
+						name.substring(space + 1) };
+		for (int i = 0; i < lines.length; i++)
+			drawManager.drawSmallString(lines[i], (left + right) / 2
+					- drawManager.getSmallStringWidth(lines[i]) / 2,
+					area.y + 72 + i * 11, DIM);
 	}
 
 	/** The browsed ship: state, sprite, name and stats. */
@@ -829,7 +861,10 @@ public class ShipSelectScreen extends Screen {
 		boolean ghost = effects.isEffectOn("ghost_trail");
 		int top = tileArea(this.width, tileCount() - 1).y + TILE_HEIGHT + 10;
 		if (!lightning && !comet && !ghost) {
-			String text = "SWITCH AN EFFECT ON TO SEE IT HERE";
+			// Warp In plays as the ship arrives in a run, not in this preview.
+			String text = effects.isEffectOn("warp_in")
+					? "WARP IN PLAYS WHEN A RUN STARTS"
+					: "SWITCH AN EFFECT ON TO SEE IT HERE";
 			drawManager.drawSmallString(text, this.width / 2
 					- drawManager.getSmallStringWidth(text) / 2, top + 40,
 					DIM);
@@ -901,6 +936,12 @@ public class ShipSelectScreen extends Screen {
 					: "Space to choose a " + this.section.getLabel()
 							.toLowerCase();
 			color = DIM;
+		} else if (this.section == Section.LOOK
+				&& !purchases.isShipUnlocked(ship)) {
+			// Looks are worn by the ship, so it must be bought first.
+			status = "Buy the " + ShopCatalog.shipName(ship)
+					+ " first to use its looks";
+			color = LOCKED;
 		} else if (!isTileUnlocked(this.tileIndex)) {
 			status = lockedText(tileEntry(this.tileIndex));
 			color = LOCKED;
