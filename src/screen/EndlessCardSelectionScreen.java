@@ -46,6 +46,10 @@ public final class EndlessCardSelectionScreen extends Screen {
     private boolean previousTwoDown;
     private boolean previousThreeDown;
 
+    // Track mouse movement so a stationary pointer cannot override keyboard navigation.
+    private int previousMouseX = Integer.MIN_VALUE;
+    private int previousMouseY = Integer.MIN_VALUE;
+
     public EndlessCardSelectionScreen(final int width, final int height,
             final int fps, final EndlessCardManager manager,
             final List<EndlessCard> cardChoices) {
@@ -64,6 +68,8 @@ public final class EndlessCardSelectionScreen extends Screen {
         this.previousOneDown = inputManager.isKeyDown(KeyEvent.VK_1);
         this.previousTwoDown = inputManager.isKeyDown(KeyEvent.VK_2);
         this.previousThreeDown = inputManager.isKeyDown(KeyEvent.VK_3);
+        this.previousMouseX = inputManager.getMouseX();
+        this.previousMouseY = inputManager.getMouseY();
     }
 
     @Override
@@ -100,9 +106,19 @@ public final class EndlessCardSelectionScreen extends Screen {
             return;
         }
 
-        int hovered = cardAt(inputManager.getMouseX(), inputManager.getMouseY());
-        if (hovered >= 0)
-            selectedIndex = hovered;
+        int mouseX = inputManager.getMouseX();
+        int mouseY = inputManager.getMouseY();
+        boolean mouseMoved = mouseX != previousMouseX
+                || mouseY != previousMouseY;
+
+        if (mouseMoved) {
+            int hovered = cardAt(mouseX, mouseY);
+            if (hovered >= 0)
+                selectedIndex = hovered;
+        }
+
+        previousMouseX = mouseX;
+        previousMouseY = mouseY;
 
         if (oneDown && !previousOneDown) {
             chooseIndex(0);
@@ -116,8 +132,10 @@ public final class EndlessCardSelectionScreen extends Screen {
             selectedIndex = Math.min(choices.size() - 1, selectedIndex + 1);
         } else if (confirmDown && !previousConfirmDown) {
             chooseIndex(selectedIndex);
-        } else if (mouseDown && !previousMouseDown && hovered >= 0) {
-            chooseIndex(hovered);
+        } else if (mouseDown && !previousMouseDown) {
+            int clicked = cardAt(mouseX, mouseY);
+            if (clicked >= 0)
+                chooseIndex(clicked);
         }
 
         rememberInput(mouseDown, confirmDown, leftDown, rightDown,

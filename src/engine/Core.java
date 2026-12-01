@@ -238,14 +238,12 @@ public final class Core {
 					}
 					boolean endless = returnCode == 8;
 					EndlessMode.setEnabled(endless);
-                    EndlessMode.setEnabled(endless);
-
-                    // GOG-9: install card selection for Endless Mode.
-                    if (endless) {
-                        EndlessCardSelection.install(frame, width, height, FPS);
-                    }
-
-                    // Equip this mode's items for the run (GOG-50).
+					// Card selection replaces the old five-wave checkpoint popup.
+					// GOG-141 banks Endless diamonds once, when the run ends.
+					if (endless) {
+						EndlessCardSelection.install(frame, width, height, FPS);
+					}
+					// Equip this mode's items for the run (GOG-50).
 					ItemSystem.setRunEquipment(ItemLoadout.getInstance()
 							.getEquipped(endless ? ItemLoadout.Mode.ENDLESS
 									: ItemLoadout.Mode.STORY));
@@ -564,6 +562,8 @@ public final class Core {
 					// dying (GOG-141); story already banked per level.
 					if (endless) {
 						gameState = EndlessRunSummary.bankPending(gameState);
+						// Card upgrades are temporary and end with this Endless run (GOG-9).
+						EndlessCardSelection.reset();
 						EndlessRunSummary summary = EndlessRunSummary.of(
 								gameState, endlessFirstWave, walletAtStart);
 						LOGGER.info("Endless run over: wave "
