@@ -2162,14 +2162,22 @@ public class GameScreen extends Screen {
 							// Surviving hits consume the bullet without awarding kill rewards.
 							boolean shielded = enemyShip.getShield() > 0;
 							if (!enemyShip.takeDamage(1)) {
-								recyclable.add(bullet);
 								SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
 								// Hex Sentinel: its shield sends the bullet
 								// back at the player (GOG-85).
 								if (shielded && enemyShip.getType()
-										== EnemyType.HEX_SENTINEL)
+										== EnemyType.HEX_SENTINEL) {
+									recyclable.add(bullet);
 									this.enemyShipFormation.reflectShot(bullet,
 											reflected);
+								} else if (this.skillShots.passThrough(bullet)) {
+									// Move beyond this enemy so a piercing projectile
+									// cannot damage the same target on consecutive frames.
+									bullet.setPositionY(enemyShip.getPositionY()
+											- bullet.getHeight());
+								} else {
+									recyclable.add(bullet);
+								}
 								continue;
 							}
 							int killPoints = this.items.scoreFor(enemyShip.getPointValue());

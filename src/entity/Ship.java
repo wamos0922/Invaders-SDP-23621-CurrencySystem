@@ -4,10 +4,12 @@ package entity;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import endless.EndlessCardManager;
+import endless.EndlessCardSelection;
+import engine.EndlessMode;
 import engine.Cooldown;
 import engine.Core;
 import engine.DrawManager.SpriteType;
@@ -119,6 +121,8 @@ public class Ship extends Entity {
 	 * resetting the timer (GOG-89 review).
 	 */
 	private long lastShotAt;
+	/** Last time the separate Endless Piercing Bullet volley fired. */
+	private long lastPiercingShotAt;
 	/** Time spent inactive between hits. */
 	private Cooldown destructionCooldown;
 	/** Extra shots per second from items, added to the base rate (Team CS). */
@@ -130,6 +134,8 @@ public class Ship extends Entity {
 	/** Skill tree factors (GOG-89): speed, fire rate, bullet speed, size. */
 	private double skillSpeed = 1.0;
 	private double skillFireRate = 1.0;
+	/** Multiplier for normal bullets from the Endless Rapid Fire card. */
+	private double endlessFireRateFactor = 1.0;
 	private double skillBulletSpeed = 1.0;
 	private double skillBulletSize = 1.0;
 	/** Part of a pixel not moved yet, so +8% speed adds up over frames. */
@@ -184,6 +190,7 @@ public class Ship extends Entity {
 		this.idleSprite = type.idleSprite;
 		this.spriteType = this.idleSprite;
 		this.shootingIntervalMillis = type.shootingInterval;
+		this.lastPiercingShotAt = System.currentTimeMillis();
 		this.destructionCooldown = Core.getCooldown(1000);
 		this.freezeCooldown = Core.getCooldown(EnemyType.FREEZE_MILLIS);
 
@@ -228,8 +235,9 @@ public class Ship extends Entity {
 	}
 
 	/**
-	 * Shoots a bullet upwards. A two-way ship shoots one bullet from each of
-	 * its two barrels instead.
+	 * Shoots the normal volley. Endless Multiple Shot replaces that volley
+	 * with a 3/5/7-bullet spread; only its middle bullet is exposed to the
+	 * normal bullet-upgrade hooks. Piercing Bullet is a separate attack.
 	 *
 	 * @param bullets
 	 *            List of bullets on screen, to add the new bullet.
@@ -240,34 +248,93 @@ public class Ship extends Entity {
 			return false;
 		long now = System.currentTimeMillis();
 		if (now - this.lastShotAt >= this.shootingIntervalMillis) {
-			this.lastShotAt = now;			Set<Bullet> before = new HashSet<Bullet>(bullets);
+			this.lastShotAt = now;
 			final int centerX = positionX + this.width / 2;
 			final int bulletSpeed = (int) Math.round(BULLET_SPEED
 					* this.skillBulletSpeed)
 					- (int) Math.round(this.itemBulletSpeedBonus);
-			if (this.type == ShipType.TWO_WAY) {
-				bullets.add(BulletPool.getBullet(centerX - BARREL_OFFSET,
-						positionY, bulletSpeed));
-				bullets.add(BulletPool.getBullet(centerX + BARREL_OFFSET,
-						positionY, bulletSpeed));
-			} else if (this.type == ShipType.BIG_BULLET) {
-				// Spawns a larger projectile (e.g., 9x15 scaled by 2)
-				// Spawns a larger projectile (e.g., 9x15 scaled by 2)
-				bullets.add(BulletPool.getCustomBullet(centerX, positionY,
-						bulletSpeed, (int) Math.round(9 * 2 * this.skillBulletSize),
-						(int) Math.round(15 * 2 * this.skillBulletSize)));
-			} else {
-				bullets.add(BulletPool.getBullet(centerX, positionY,
-						bulletSpeed));
-			}
-			// Remember this shot's bullets for skill nodes (GOG-89).
 			this.lastShot.clear();
-			for (Bullet bullet : bullets)
-				if (!before.contains(bullet))
-					this.lastShot.add(bullet);
+
+			int multipleShotLevel = endlessCardLevel(
+					EndlessCardManager.MULTIPLE_SHOT);
+			if (multipleShotLevel > 0) {
+				int count = EndlessCardManager.getCard(
+						EndlessCardManager.MULTIPLE_SHOT)
+						.getLevelValue(multipleShotLevel);
+				int middle = count / 2;
+				for (int i = 0; i < count; i++) {
+					Bullet bullet = createNormalBullet(centerX, bulletSpeed);
+					bullet.setSpeedX(i - middle);
+					bullets.add(bullet);
+					// SkillShots / capstones / future bullet cards receive
+					// only the centre projectile, never the outer spread.
+					if (i == middle)
+						this.lastShot.add(bullet);
+				}
+			} else if (this.type == ShipType.TWO_WAY) {
+				Bullet left = BulletPool.getBullet(centerX - BARREL_OFFSET,
+						positionY, bulletSpeed);
+				Bullet right = BulletPool.getBullet(centerX + BARREL_OFFSET,
+						positionY, bulletSpeed);
+				bullets.add(left);
+				bullets.add(right);
+				this.lastShot.add(left);
+				this.lastShot.add(right);
+			} else {
+				Bullet bullet = createNormalBullet(centerX, bulletSpeed);
+				bullets.add(bullet);
+				this.lastShot.add(bullet);
+			}
+
+			// This attack has its own 2-second timer and uses base bullet
+			// speed; it does not receive Rapid Fire or normal-bullet bonuses.
+			addPiercingBullets(bullets, centerX, now);
 			return true;
 		}
 		return false;
+	}
+
+	/** Creates a normal projectile, retaining the Big Bullet ship's size. */
+	private Bullet createNormalBullet(final int centerX, final int bulletSpeed) {
+		if (this.type == ShipType.BIG_BULLET) {
+			return BulletPool.getCustomBullet(centerX, positionY, bulletSpeed,
+					(int) Math.round(9 * 2 * this.skillBulletSize),
+					(int) Math.round(15 * 2 * this.skillBulletSize));
+		}
+		return BulletPool.getBullet(centerX, positionY, bulletSpeed);
+	}
+
+	/** Current card level, or zero outside Endless Mode. */
+	private static int endlessCardLevel(final String cardId) {
+		return EndlessMode.isEnabled()
+				? EndlessCardSelection.getCardLevel(cardId) : 0;
+	}
+
+	/**
+	 * Adds the separate Piercing Bullet volley every two seconds. These
+	 * projectiles pierce through multiple enemies and deliberately stay out
+	 * of lastShot so normal bullet upgrades affect only the normal volley.
+	 */
+	private void addPiercingBullets(final Set<Bullet> bullets,
+			final int centerX, final long now) {
+		int level = endlessCardLevel(EndlessCardManager.PIERCING_BULLET);
+		if (level == 0 || now - this.lastPiercingShotAt < 2000L)
+			return;
+
+		int count = EndlessCardManager.getCard(
+				EndlessCardManager.PIERCING_BULLET).getLevelValue(level);
+		for (int i = 0; i < count; i++) {
+			// Even-sized volleys stay symmetric around the ship centre.
+			int spread = count == 1 ? 0
+					: (i < count / 2 ? i - count / 2
+							: i - count / 2 + 1);
+			Bullet bullet = BulletPool.getBullet(
+					centerX + spread * 4, positionY, BULLET_SPEED);
+			bullet.setSpeedX(spread);
+			bullet.setPierce(Integer.MAX_VALUE);
+			bullets.add(bullet);
+		}
+		this.lastPiercingShotAt = now;
 	}
 
 	/**
@@ -328,10 +395,21 @@ public class Ship extends Entity {
 		this.skillSpeed = Math.max(0.1, speed);
 		this.skillBulletSpeed = Math.max(0.1, bulletSpeed);
 		this.skillBulletSize = Math.max(0.1, bulletSize);
-		if (fireRate != this.skillFireRate) {
-			this.skillFireRate = Math.max(0.1, fireRate);
-			updateShootingInterval();
+		double newSkillFireRate = Math.max(0.1, fireRate);
+		boolean changed = newSkillFireRate != this.skillFireRate;
+		this.skillFireRate = newSkillFireRate;
+
+		int rapidFireLevel = endlessCardLevel(EndlessCardManager.RAPID_FIRE);
+		double newEndlessFactor = rapidFireLevel == 0 ? 1.0
+				: 1.0 + EndlessCardManager.getCard(
+						EndlessCardManager.RAPID_FIRE)
+						.getLevelValue(rapidFireLevel) / 100.0;
+		if (newEndlessFactor != this.endlessFireRateFactor) {
+			this.endlessFireRateFactor = newEndlessFactor;
+			changed = true;
 		}
+		if (changed)
+			updateShootingInterval();
 	}
 
 	/**
@@ -339,8 +417,9 @@ public class Ship extends Entity {
 	 * between shots.
 	 */
 	private void updateShootingInterval() {
-		double perSecond = 1000.0 / this.type.shootingInterval
-				* this.skillFireRate + this.itemFireRateBonus;
+		double perSecond = (1000.0 / this.type.shootingInterval
+				* this.skillFireRate + this.itemFireRateBonus)
+				* this.endlessFireRateFactor;
 		this.shootingIntervalMillis = (int) Math.round(1000.0 / perSecond);
 	}
 
@@ -464,6 +543,8 @@ public class Ship extends Entity {
 	 */
 	public final void resumeAfterPause(final long pausedMilliseconds) {
 		this.freezeCooldown.delayBy(pausedMilliseconds);
+		if (pausedMilliseconds > 0)
+			this.lastPiercingShotAt += pausedMilliseconds;
 	}
 
 	/**
