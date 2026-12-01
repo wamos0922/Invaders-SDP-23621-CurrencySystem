@@ -15,8 +15,7 @@ import endless.EndlessCardManager;
 import endless.EndlessCardVisuals;
 
 /**
- * GOG-9 pick-one-of-three UI. PR2 uses the new category frames with temporary
- * placeholder content; the finished per-card art is integrated in PR3/PR4.
+ * GOG-9 pick-one-of-three UI with category frames and live card information.
  */
 public final class EndlessCardSelectionScreen extends Screen {
     private static final long CENTRAL_SPIN_MILLIS = 3000L;
@@ -303,14 +302,90 @@ public final class EndlessCardSelectionScreen extends Screen {
         g.drawLine(iconCenterX + 8, iconTop + 5,
                 iconCenterX + 11, iconTop + 14);
 
+        if (card == null) {
+            // The central reveal is intentionally generic until the choices split.
+            g.setColor(new Color(255, 242, 200));
+            g.setFont(new Font(Font.MONOSPACED, Font.BOLD, Math.max(8, w / 16)));
+            drawCentered(g, "CARD", x + w / 2, y + (int) (h * 0.505));
+            return;
+        }
+
+        int textWidth = Math.max(1, w - 20);
+        int nameFontSize = Math.max(8, Math.min(11, w / 14));
         g.setColor(new Color(255, 242, 200));
-        g.setFont(new Font(Font.MONOSPACED, Font.BOLD, Math.max(8, w / 16)));
-        drawCentered(g, "card name", x + w / 2, y + (int) (h * 0.505));
+        g.setFont(new Font(Font.MONOSPACED, Font.BOLD, nameFontSize));
+        drawWrappedCentered(g, card.getName(), x + w / 2,
+                y + (int) (h * 0.505), textWidth, 2);
+
+        int nextLevel = cardManager.getLevel(card.getId()) + 1;
+        g.setColor(new Color(255, 224, 92));
+        g.setFont(new Font(Font.MONOSPACED, Font.BOLD, Math.max(7, w / 19)));
+        drawCentered(g, "LEVEL " + nextLevel, x + w / 2,
+                y + (int) (h * 0.585));
 
         g.setColor(new Color(245, 230, 220));
         g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, Math.max(6, w / 22)));
-        drawCentered(g, "card description", x + w / 2,
-                y + (int) (h * 0.665));
+        drawWrappedCentered(g, card.getDescription(), x + w / 2,
+                y + (int) (h * 0.665), textWidth, 4);
+    }
+
+    /**
+     * Draws centered, word-wrapped text without allowing it to spill outside
+     * the card's text panel. Long descriptions are clipped by the line limit.
+     */
+    private static void drawWrappedCentered(final Graphics2D g,
+            final String text, final int centerX, final int firstBaselineY,
+            final int maxWidth, final int maxLines) {
+        if (text == null || text.trim().isEmpty() || maxLines <= 0)
+            return;
+
+        FontMetrics metrics = g.getFontMetrics();
+        String[] words = text.trim().split("\\s+");
+        StringBuilder line = new StringBuilder();
+        int lineNumber = 0;
+        int lineHeight = metrics.getHeight();
+
+        for (int i = 0; i < words.length; i++) {
+            String candidate = line.length() == 0
+                    ? words[i] : line.toString() + " " + words[i];
+
+            if (metrics.stringWidth(candidate) <= maxWidth) {
+                line.setLength(0);
+                line.append(candidate);
+                continue;
+            }
+
+            if (line.length() > 0) {
+                drawCentered(g, line.toString(), centerX,
+                        firstBaselineY + lineNumber * lineHeight);
+                lineNumber++;
+                line.setLength(0);
+            }
+
+            // Break an unusually long individual word rather than drawing
+            // beyond the card frame.
+            String word = words[i];
+            while (metrics.stringWidth(word) > maxWidth && word.length() > 1) {
+                int splitAt = word.length() - 1;
+                while (splitAt > 1
+                        && metrics.stringWidth(word.substring(0, splitAt)) > maxWidth)
+                    splitAt--;
+                if (lineNumber >= maxLines)
+                    return;
+                drawCentered(g, word.substring(0, splitAt), centerX,
+                        firstBaselineY + lineNumber * lineHeight);
+                lineNumber++;
+                word = word.substring(splitAt);
+            }
+            line.append(word);
+
+            if (lineNumber >= maxLines && i < words.length - 1)
+                return;
+        }
+
+        if (line.length() > 0 && lineNumber < maxLines)
+            drawCentered(g, line.toString(), centerX,
+                    firstBaselineY + lineNumber * lineHeight);
     }
 
     private static void drawCentered(final Graphics2D g, final String text,
