@@ -107,7 +107,7 @@ public final class Core {
 		}
 
 		SoundManager.getInstance().loadProfileVolumes();
-		StoryMode.setPlayerName(selectedProfile.name);
+		StoryMode.setPlayerName(selectedProfile.storyName);
 
 		int startLevel = Integer.getInteger("game.startLevel", 1);
 
@@ -155,7 +155,7 @@ public final class Core {
 					}
 					SoundManager.getInstance().setMuted(false);
 					SoundManager.getInstance().loadProfileVolumes();
-					StoryMode.setPlayerName(selectedProfile.name);
+					StoryMode.setPlayerName(selectedProfile.storyName);
 					startLevel = 1;
 					returnCode = 1;
 					break;
@@ -168,8 +168,10 @@ public final class Core {
 						returnCode = PlayScreen.CODE;
 						break;
 					}
-					// Do not reset a checkpoint when there is insufficient stamina to play.
-					if (!StaminaManager.getInstance().canStartRun()) {
+					// Pending panels may be watched without stamina; gameplay still charges below.
+					boolean resumePanels = choice == StoryOptionsPanel.Choice.CONTINUE
+							&& slot.pendingCutscene != 0;
+					if (!resumePanels && !StaminaManager.getInstance().canStartRun()) {
 						currentScreen = new TitleScreen(width, height, FPS, true);
 						returnCode = frame.setScreen(currentScreen);
 						break;
@@ -188,7 +190,7 @@ public final class Core {
 							EndlessMode.setEnabled(false);
 							ItemSystem.setRunEquipment(ItemLoadout.getInstance()
 									.getEquipped(ItemLoadout.Mode.STORY));
-							StoryMode.setPlayerName(slot.name);
+							StoryMode.setPlayerName(slot.storyName);
 							currentScreen = new GameScreen(replay, StoryMode.getSettings(choice.replayLevel),
 									false, width, height, FPS);
 							try {
@@ -213,7 +215,7 @@ public final class Core {
 							// unbanked legacy diamonds. The wallet and reward ledger are separate.
 							GameState fresh = new GameState(1, 0, MAX_LIVES, 0, 0,
 									slot.diamonds, 0, 0);
-							ProfileSession.updateCheckpoint(StorySaveManager.checkpoint(slot, fresh, false));
+							ProfileSession.updateCheckpoint(StorySaveManager.resetStory(slot, fresh));
 						} catch (IOException ex) {
 							showSaveError("Could not start a new Story game", ex);
 							returnCode = 1;
@@ -261,7 +263,18 @@ public final class Core {
 							break;
 						}
 
-						StoryMode.setPlayerName(activeSave.name);
+						StoryMode.setPlayerName(activeSave.storyName);
+
+						// Resume the last unfinished milestone before gameplay or legacy repair.
+						if (activeSave.pendingCutscene != 0) {
+							try {
+								activeSave = finishPendingStory(activeSave, width, height);
+							} catch (IOException ex) {
+								showSaveError("Story panels remain pending", ex);
+								returnCode = 1;
+								break;
+							}
+						}
 
 						// Repair old incomplete Level 41 checkpoints.
 						if (activeSave.level == NUM_LEVELS + 1
@@ -303,12 +316,20 @@ public final class Core {
 							break;
 						}
 
-						// Show the prologue only at Level 1.
-						if (activeSave.level == 1) {
+						// Only a new or unfinished introduction needs the prologue and tutorial.
+						if (activeSave.level == 1 && !activeSave.introComplete) {
 							boolean started = StoryMode.startStory(
 									frame, width, height, FPS);
 
 							if (!started) {
+								returnCode = 1;
+								break;
+							}
+							try {
+								activeSave = StorySaveManager.completeIntro(activeSave, StoryMode.getPlayerName());
+								ProfileSession.updateCheckpoint(activeSave);
+							} catch (IOException ex) {
+								showSaveError("Could not save the completed tutorial", ex);
 								returnCode = 1;
 								break;
 							}
@@ -464,27 +485,11 @@ public final class Core {
 									break;
 								}
 
-								// Level 40 is special: finish its ending panels before
-								// showing any reward or completion screen.
-								boolean finalStoryLevel =
-										clearedLevel == NUM_LEVELS;
+								// Level 40 is special: finish its ending before its reward.
+								boolean finalStoryLevel = clearedLevel == NUM_LEVELS;
+								if (!finalStoryLevel) showLevelReward(clearedLevel, width, height);
 
-								if (finalStoryLevel) {
-									StoryMode.onLevelCompleted(
-											frame,
-											clearedLevel);
-								}
-
-								// Other levels show special rewards before
-								// their Level Completed screen and cutscene.
-								// Level 40 shows this AFTER its ending cutscene.
-								showLevelReward(
-										clearedLevel,
-										width,
-										height);
-
-								// Save real progression before showing
-								// the Continue / Exit screen.
+								// Save progression and any pending story panels before playback.
 								if (activeSave == null) {
 									showSaveError(
 											"Missing Story profile",
@@ -497,17 +502,12 @@ public final class Core {
 								}
 
 								try {
-									activeSave =
-											StorySaveManager.checkpoint(
-													activeSave,
-													gameState,
-													clearedLevel >= NUM_LEVELS);
-
-									ProfileSession.updateCheckpoint(
-											activeSave);
+									activeSave = StorySaveManager.checkpointAfterClear(activeSave, gameState, clearedLevel);
+									ProfileSession.updateCheckpoint(activeSave);
+									if (finalStoryLevel) activeSave = finishPendingStory(activeSave, width, height);
 								} catch (IOException ex) {
 									showSaveError(
-											"Auto-save failed", ex);
+											"Auto-save or ending failed", ex);
 
 									exitStoryAfterClear = true;
 									break;
@@ -530,12 +530,15 @@ public final class Core {
 										((StoryLevelCompleteScreen)
 												currentScreen).didExit();
 
-								// Normal milestone cutscenes run AFTER Level Completed.
-								// Ordinary levels with no cutscene are unaffected.
-								if (!finalStoryLevel) {
-									StoryMode.onLevelCompleted(
-											frame,
-											clearedLevel);
+								// Normal milestone panels still run AFTER Level Completed, even on Exit.
+								if (!finalStoryLevel && activeSave.pendingCutscene != 0) {
+									try {
+										activeSave = finishPendingStory(activeSave, width, height);
+									} catch (IOException ex) {
+										showSaveError("Story panels remain pending", ex);
+										exitStoryAfterClear = true;
+										break;
+									}
 								}
 
 								if (choseExit) {
@@ -858,6 +861,24 @@ public final class Core {
 		} catch (Exception ignored) {
 			// Error already logged.
 		}
+	}
+
+	/** Complete saved milestone panels exactly once in normal play; retry after interruption. */
+	private static StorySaveManager.Slot finishPendingStory(StorySaveManager.Slot slot,
+			int width, int height) throws IOException {
+		int level = slot.pendingCutscene;
+		if (level == 0) return slot;
+		try {
+			StoryMode.onLevelCompleted(frame, level);
+			// Preserve the ending-before-reward order; claim is already first-clear only.
+			if (level == NUM_LEVELS) showLevelReward(level, width, height);
+		} catch (RuntimeException ex) {
+			StoryMusic.stop();
+			throw new IOException("Could not finish Story panels for Level " + level, ex);
+		}
+		StorySaveManager.Slot updated = StorySaveManager.completeCutscene(slot);
+		ProfileSession.updateCheckpoint(updated);
+		return updated;
 	}
 
 	/**
