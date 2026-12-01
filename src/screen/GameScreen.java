@@ -968,6 +968,21 @@ public class GameScreen extends Screen {
 		this.superweaponSequence = new SuperweaponSequence(this.width, this.height,
 				INVINCIBLE, System.nanoTime(), this.lives, this.ship.getPositionX(),
 				commander.getPositionX(), commander.getPositionY());
+		SuperweaponFight fight = this.superweaponSequence.getFight();
+		fight.setCometTrailEnabled(this.cometTrailOn);
+		if (this.ghostTrail != null) this.ghostTrail.clear();
+		this.lightningChain.reset();
+		fight.setDroneDestroyedListener(drone -> {
+			int x = (int) Math.round(drone.x), y = (int) Math.round(drone.y);
+			if (this.lightningOn) {
+				List<java.awt.Point> alive = new ArrayList<>();
+				for (SuperweaponFight.Drone other : fight.getDrones())
+					alive.add(new java.awt.Point((int) Math.round(other.x), (int) Math.round(other.y)));
+				this.lightningChain.onKill(x, y, alive);
+			}
+			this.screenShake.trigger();
+			this.pointsEffect.spawn(x, y, this.items.scoreFor(100));
+		});
 		this.superweaponSequence.getFight().setHitBlocker(() ->
 				this.capstones.dashInvincible(System.currentTimeMillis())
 						|| this.armor.tryBlockHit(System.currentTimeMillis())
@@ -1049,6 +1064,8 @@ public class GameScreen extends Screen {
 		this.ship.setPositionY(fight.getPlayerY());
 		this.ship.setSkinColor(fight.isFrozen() ? new Color(74,185,232)
 				: fight.isSlowed() ? new Color(255,172,65) : this.skin.colorAt(System.currentTimeMillis()));
+		updateLowHealthEffect();
+		this.ship.setBlinking(this.lowHealthActive);
 		this.ship.update(this.lives > 0);
 		if (this.lives < previousLives) {
 			this.tookDamage = true;
@@ -1064,6 +1081,7 @@ public class GameScreen extends Screen {
 		int drones = fight.getDefeatedDrones() - previousDrones;
 		this.shipsDestroyed += drones;
 		if (drones > 0) this.score += this.items.scoreFor(drones * 100);
+		this.lightningChain.update();
 		updateCoins();
 		updateAchievementPopup();
 		if (fight.isLost()) {
@@ -1096,12 +1114,32 @@ public class GameScreen extends Screen {
 		java.awt.Graphics2D g = drawManager.getWorldGraphics();
 		java.awt.Font font = drawManager.getPixelFont(12f, false);
 		if (!this.paused) {
+			boolean active = this.superweaponSequence.isFightActive() && !fight.isWon() && !fight.isLost();
+			if (active) {
+				this.screenShake.update();
+				drawManager.setWorldOffset(this.screenShake.getOffsetX(), this.screenShake.getOffsetY());
+			}
 			this.superweaponSequence.drawWorld(g);
+			if (this.ghostTrail != null) {
+				if (active && !fight.isRecovering())
+					this.ghostTrail.draw(drawManager, this.ship, this.skin.colorAt(System.currentTimeMillis()),
+							engine.GhostTrail.isBoosting(this.items));
+				else this.ghostTrail.clear();
+			}
 			if (!fight.isLost() && (!fight.isRecovering() || (fight.getFrame()/6)%2 == 0))
 				drawManager.drawEntity(this.ship, this.ship.getPositionX(), this.ship.getPositionY());
 			drawManager.drawItemShield(this.ship, this.items);
+			if (active && this.armor.shieldActive(System.currentTimeMillis()))
+				drawManager.drawBox(this.ship.getPositionX() - 4, this.ship.getPositionY() - 4,
+						this.ship.getWidth() + 8, this.ship.getHeight() + 8, new Color(120, 220, 255));
+			if (active) drawManager.drawLightningChain(this.lightningChain);
 			for (Coin coin : this.coins) drawManager.drawCoin(coin, coin.getPositionX(), coin.getPositionY());
 			drawManager.drawItemDrops(this.items);
+			drawManager.setWorldOffset(0, 0);
+			if (active) {
+				drawManager.drawDamageDim(this, this.damageDim);
+				drawManager.drawPointsEffect(this, this.pointsEffect);
+			}
 			fight.drawStoryStatus(g, font);
 		}
 		// Same score, lives, currency, level and item HUD as the first encounter.
