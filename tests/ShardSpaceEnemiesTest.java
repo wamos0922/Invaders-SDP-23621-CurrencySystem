@@ -167,6 +167,8 @@ public final class ShardSpaceEnemiesTest {
         List<EnemyShip> shardlets = new ArrayList<EnemyShip>();
         for (EnemyShip s : alive(f))
             if (s.getType() == EnemyType.SHARDLET) shardlets.add(s);
+        // The formation's iterator has no set order, so sort the pair left to right.
+        shardlets.sort((a, b) -> Integer.compare(a.getPositionX(), b.getPositionX()));
         check(geode.isDestroyed() && shardlets.size() == EnemyType.GEODE_SHARDLETS, "Geode splits into 2 Shardlets");
         boolean placed = true;
         for (EnemyShip s : shardlets)
