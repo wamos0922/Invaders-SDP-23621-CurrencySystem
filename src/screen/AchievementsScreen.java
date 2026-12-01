@@ -67,6 +67,18 @@ public class AchievementsScreen extends Screen {
 	 * Name of each page, in page order.
 	 */
 	private static final String[] PAGE_NAMES = {"Normal", "Tier"};
+	/** Trophy hall picture behind the list (UI redesign). */
+	private static final String BACKGROUND = "trophy_hall.png";
+	/** Darkness over the trophy hall: light, so the trophies show. */
+	private static final int BACKGROUND_DIM = 70;
+	/** Card behind each achievement row. */
+	private static final Color CARD_FILL = new Color(12, 9, 20, 215);
+	/** Card border of a locked achievement. */
+	private static final Color CARD_BORDER = new Color(42, 36, 64);
+	/** Progress bar background. */
+	private static final Color BAR_EMPTY = new Color(27, 21, 48);
+	/** Card left and right margin. */
+	private static final int CARD_MARGIN = 16;
 
 	/**
 	 * Scroll function
@@ -203,8 +215,11 @@ public class AchievementsScreen extends Screen {
 	 */
 	private void draw() {
 		this.drawManager.initDrawing(this);
+		MenuBackground.drawImage(this.drawManager, this,
+				MenuBackground.art(BACKGROUND), BACKGROUND_DIM);
 		this.drawManager.drawScreenTitle(
 				this, MenuItem.ACHIEVEMENTS.getTitle());
+		drawProgress();
 
 		String pageLabel = "< " + PAGE_NAMES[this.currentPage] + "  "
 				+ (this.currentPage + 1) + "/" + this.pages.size() + " >";
@@ -245,8 +260,40 @@ public class AchievementsScreen extends Screen {
 	 * @param positionY   Vertical position of the row's top edge.
 	 * @param isSelected  Whether this row is currently highlighted.
 	 */
+	/**
+	 * Draws "N / M UNLOCKED" with a gold bar, over both pages, under the
+	 * title.
+	 */
+	private void drawProgress() {
+		int unlocked = 0;
+		int total = 0;
+		for (List<Achievement> page : this.pages)
+			for (Achievement achievement : page) {
+				total++;
+				if (achievement.isUnlocked())
+					unlocked++;
+			}
+		String text = unlocked + " / " + total + " UNLOCKED";
+		int textWidth = this.drawManager.getSmallStringWidth(text);
+		int barX = CARD_MARGIN + textWidth + 10;
+		int barWidth = this.getWidth() - CARD_MARGIN - barX;
+		this.drawManager.drawSmallString(text, CARD_MARGIN, 82, MUTED);
+		this.drawManager.fillBox(barX, 76, barWidth, 6, BAR_EMPTY);
+		if (total > 0)
+			this.drawManager.fillBox(barX, 76, barWidth * unlocked / total, 6,
+					UNLOCKED);
+	}
+
 	private void drawAchievement(final Achievement achievement,
 								 final int positionY, final boolean isSelected) {
+		// A card behind the row, so it reads over the trophy hall.
+		Color border = isSelected ? SELECTED : achievement.isUnlocked()
+				? achievement.getIconColor() : CARD_BORDER;
+		this.drawManager.fillBox(CARD_MARGIN, positionY - 6,
+				this.getWidth() - 2 * CARD_MARGIN, ROW_SPACING - 6, CARD_FILL);
+		this.drawManager.drawBox(CARD_MARGIN, positionY - 6,
+				this.getWidth() - 2 * CARD_MARGIN - 1, ROW_SPACING - 7,
+				border);
 
 		Color trophyColor = achievement.isUnlocked()
 				? achievement.getIconColor() : LOCKED;
