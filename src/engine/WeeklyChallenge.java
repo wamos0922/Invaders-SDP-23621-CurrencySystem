@@ -19,8 +19,8 @@ import java.util.Random;
  * <li>Level 2 of a random story act.</li>
  * <li>Level 3 of a random story act.</li>
  * <li>Level 4 of a random story act.</li>
- * <li>A boss from a random act.</li>
- * <li>A boss from a different act.</li>
+ * <li>A boss from a random act 1 to 3.</li>
+ * <li>A boss from a different act 1 to 3 (no Act 4 boss, GOG-47).</li>
  * </ol>
  *
  * The picks are seeded by the week (its Sunday), so everyone gets the same
@@ -35,11 +35,6 @@ public final class WeeklyChallenge {
 	static final int ACT_LEVEL_STAGES = 4;
 	/** Boss stages at the end, each from a different act. */
 	static final int BOSS_STAGES = 2;
-	/**
-	 * Lives given back before the first boss, up to the normal maximum:
-	 * the bosses are at full strength until GOG-47 nerfs them.
-	 */
-	public static final int EXTRA_LIVES_BEFORE_BOSSES = 1;
 	/** Mixed into the week so weekly and daily picks differ. */
 	private static final long SEED_SALT = 0x776B6C79L;
 
@@ -93,39 +88,16 @@ public final class WeeklyChallenge {
 		}
 
 		List<Integer> bossActs = new ArrayList<Integer>();
-		for (int act = 1; act <= DailyChallenge.ACTS; act++)
+		for (int act = 1; act <= DailyChallenge.BOSS_ACTS; act++)
 			bossActs.add(act);
 		Collections.shuffle(bossActs, random);
-		for (int i = 0; i < Math.min(BOSS_STAGES, DailyChallenge.ACTS); i++) {
+		for (int i = 0; i < Math.min(BOSS_STAGES, DailyChallenge.BOSS_ACTS);
+				i++) {
 			int act = bossActs.get(i);
 			stages.add(new DailyChallenge.Stage(DailyChallenge.levelOf(act,
 					StoryMode.LEVELS_PER_CHAPTER), act, true));
 		}
 		return stages;
-	}
-
-	/**
-	 * Lives to start a stage with: one life back before the first boss,
-	 * never above the maximum. Other stages keep the lives left.
-	 *
-	 * @param stages
-	 *            The run's stages, in play order.
-	 * @param index
-	 *            Index of the stage about to start.
-	 * @param lives
-	 *            Lives left after the previous stage.
-	 * @param maxLives
-	 *            Most lives the player can have.
-	 * @return Lives for the stage.
-	 */
-	public static int livesForStage(final List<DailyChallenge.Stage> stages,
-			final int index, final int lives, final int maxLives) {
-		for (int i = 0; i < index; i++)
-			if (stages.get(i).isBoss())
-				return lives; // Only the first boss gives a life back.
-		if (!stages.get(index).isBoss())
-			return lives;
-		return Math.min(maxLives, lives + EXTRA_LIVES_BEFORE_BOSSES);
 	}
 
 	/** @return This week's stages, by the computer's local date. */
