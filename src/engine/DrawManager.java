@@ -981,36 +981,17 @@ public final class DrawManager {
 				+ iconTextGap, positionY);
 	}
 
-/** Width of the boss health bar, as a fraction of the screen width. */
-	private static final double BOSS_BAR_WIDTH_RATIO = 0.5;
-	/** Height, in pixels, of the boss health bar. */
-	private static final int BOSS_BAR_HEIGHT = 8;
-	/** Gap between the "BOSS" label baseline and the top of the bar. */
-	private static final int BOSS_BAR_GAP = 4;
-	
-	/** Draws the current boss's remaining health as a labelled bar below the item HUD, so the player can track a Stage 5 (MidBoss) or Stage 10 (FinalBoss) encounter at a glance (Requirement 8 - Gameplay HUD). Boss may be null when the stage has no boss or it has already been defeated. */
+	/** Compatibility entry point for callers without persistent animation state. */
 	public void drawBossHealthBar(final Screen screen, final Boss boss, final int positionY) {
-		if (boss == null || boss.isDestroyed())
-			return;
-		
-		int maxHp = Math.max(1, boss.getMaxHp());
-		int hp = Math.max(0, Math.min(boss.getHp(), maxHp));
-		
-		int barWidth = (int) (screen.getWidth() * BOSS_BAR_WIDTH_RATIO);
-		int barX = (screen.getWidth() - barWidth) / 2;
-		int barY = positionY + BOSS_BAR_GAP;
-		int filledWidth = barWidth * hp / maxHp;
-		
-		backBufferGraphics.setFont(fontRegular);
-		backBufferGraphics.setColor(Color.WHITE);
-		drawCenteredRegularString(screen, "BOSS", positionY);
-		
-		backBufferGraphics.setColor(Color.RED);
-		backBufferGraphics.drawRect(barX, barY, barWidth, BOSS_BAR_HEIGHT);
-		if (filledWidth > 0)
-			backBufferGraphics.fillRect(barX, barY, filledWidth, BOSS_BAR_HEIGHT);
+		drawBossHealthBar(screen, boss, positionY, new CombatHealthHud.Pulse(), System.currentTimeMillis());
 	}
-	
+
+	public CombatHealthHud.Change drawBossHealthBar(final Screen screen, final Boss boss,
+			final int positionY, final CombatHealthHud.Pulse pulse, final long now) {
+		return CombatHealthHud.drawBoss(getWorldGraphics(), getPixelFont(10f, false),
+				screen.getWidth(), positionY - 3, boss, pulse, now);
+	}
+
 	/**
 	 * Draws a sparkle, see-through according to its age.
 	 * AUTHORED BY: VFX TEAM (Effection)
@@ -1117,32 +1098,15 @@ public final class DrawManager {
 		backBufferGraphics.drawString(scoreString, scoreX, textY);
 	}
 
-	/**
-	 * Draws number of remaining lives on screen.
-	 *
-	 * @param screen
-	 *            Screen to draw on.
-	 * @param lives
-	 *            Current lives.
-	 */
-	/** Horizontal space reserved for the "LIVES" label. */
-	private static final int LIVES_LABEL_WIDTH = 46;
-	/** Horizontal space reserved per life icon. */
-	private static final int LIVES_ICON_SPACING = 35;
-
+	/** Compact pixel hearts; overflow lives are shown as a count. */
 	public void drawLives(final Screen screen, final int lives) {
-		backBufferGraphics.setFont(fontRegular);
-		backBufferGraphics.setColor(Color.WHITE);
-		backBufferGraphics.drawString("LIVES", 20, 25);
+		drawLives(screen, lives, lives, "", new CombatHealthHud.Pulse(), System.currentTimeMillis());
+	}
 
-		Ship dummyShip = new Ship(0, 0, Core.getSelectedShipType());
-		// Life icons use the ship look chosen in Customize (A1).
-		shop.ShapeSkin shape = PurchaseManager.getInstance()
-				.getSelectedShape(dummyShip.getType());
-		dummyShip.setShapeSprite(shape == null ? null : shape.getSprite());
-		for (int i = 0; i < lives; i++)
-			drawEntity(dummyShip, 20 + LIVES_LABEL_WIDTH
-					+ LIVES_ICON_SPACING * i, 10);
+	public void drawLives(final Screen screen, final int active, final int actual,
+			final String status, final CombatHealthHud.Pulse pulse, final long now) {
+		CombatHealthHud.drawLives(getWorldGraphics(), getPixelFont(10f, false),
+				screen.getWidth(), active, actual, status, pulse, now);
 	}
 
 	/** Baseline Y of the top-centre level indicator, kept off y=25 so it

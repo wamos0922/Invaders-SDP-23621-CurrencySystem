@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
+import engine.CombatHealthHud;
 
 /**
  * GOG-105: standalone combat model for the stationary post-Level-40 weapon.
@@ -157,6 +158,9 @@ public final class SuperweaponFight {
     private final List<Bomb> bombs = new ArrayList<>();
     private final List<Drone> drones = new ArrayList<>();
     private final List<Blast> blasts = new ArrayList<>();
+    private final CombatHealthHud.Pulse shieldHud = new CombatHealthHud.Pulse();
+    private final CombatHealthHud.Pulse hullHud = new CombatHealthHud.Pulse();
+    private final CombatHealthHud.Pulse previewLifeHud = new CombatHealthHud.Pulse();
     private double shield=SHIELD_HP,hull=HULL_HP;
     private int lives=3;
     private int frame, nextVolley=45, nextSpecial=120, nextPlayerShot;
@@ -931,13 +935,15 @@ public final class SuperweaponFight {
     public void drawHud(Graphics2D g,Font font){
         g.setColor(Color.BLACK);g.fillRect(0,0,width,Superweapon.TOP_Y);
         g.setFont(font);g.setColor(Color.WHITE);
-        g.drawString("SUPERWEAPON / PHASE "+(isPhaseTwo()?2:1),10,16);
-        String life=invincible?"TEST: INVINCIBLE":"LIVES: "+getLives();
-        g.drawString(life,width-10-g.getFontMetrics().stringWidth(life),16);
+        CombatHealthHud.drawLives(g,font,width,getLives(),getRealLives(),
+                invincible?"TEST: INVINCIBLE":isVulnerable()?"VULNERABLE":"",previewLifeHud,frame*1000L/60);
         g.setColor(Color.GREEN);g.fillRect(0,40,width,2);
         g.setColor(isFrozen()?ICE:isSlowed()?AMBER:isVulnerable()?VIOLET:Color.WHITE);
         String line=isWon()?"SUPERWEAPON DESTROYED - R: RESTART":isLost()?"GAME OVER - R: RESTART":isFrozen()?"FROZEN":isSlowed()?"EMP SLOWED - "+(getSlowFramesRemaining()+59)/60+"s":isVulnerable()?"VULNERABLE":"";
-        g.setFont(font.deriveFont(10f));g.drawString(line,10,31);
+        g.setFont(font.deriveFont(10f));
+        int room=width-158,lineWidth=g.getFontMetrics().stringWidth(line);
+        if(lineWidth>room)g.setFont(font.deriveFont(10f*room/lineWidth));
+        g.drawString(line,width-8-g.getFontMetrics().stringWidth(line),31);
         drawBossBar(g,font);
     }
     public void drawStoryStatus(Graphics2D g,Font font){
@@ -946,17 +952,12 @@ public final class SuperweaponFight {
         g.setFont(font.deriveFont(10f));g.setColor(isFrozen()?ICE:isSlowed()?AMBER:Color.WHITE);
         int w=g.getFontMetrics().stringWidth(text);g.drawString(text,(width-w)/2,getBossBottom()+24);
     }
-    private static String formatHp(double hp){return hp==(int)hp?Integer.toString((int)hp):Double.toString(hp);}
     public void drawBossBar(Graphics2D g,Font font){
-        g.setFont(font);g.setColor(Color.WHITE);
-        String label="BOSS";g.drawString(label,(width-g.getFontMetrics().stringWidth(label))/2,64);
-        int w=width/2,x=(width-w)/2,y=68,h=8;
-        g.setColor(Color.RED);g.drawRect(x,y,w,h);
-        g.fillRect(x,y,(int)Math.ceil(w*hull/HULL_HP),h);
-        if(shield>0){g.setColor(Color.WHITE);g.fillRect(x,y,(int)Math.ceil(w*shield/SHIELD_HP),h);}
-        g.setFont(font.deriveFont(10f));g.setColor(Color.WHITE);
-        g.drawString("S "+formatHp(shield)+"/"+SHIELD_HP,8,76);
-        String right="HP "+formatHp(hull)+"/"+HULL_HP;
-        g.drawString(right,width-8-g.getFontMetrics().stringWidth(right),76);
+        drawBossBarFeedback(g,font);
+    }
+    /** Return an edge-triggered cue; GameScreen owns audio, not the combat model. */
+    public CombatHealthHud.Change drawBossBarFeedback(Graphics2D g,Font font){
+        return CombatHealthHud.drawSuperweapon(g,font,width,shield,SHIELD_HP,hull,HULL_HP,
+                isPhaseTwo(),isReflecting(),shieldHud,hullHud,frame*1000L/60);
     }
 }

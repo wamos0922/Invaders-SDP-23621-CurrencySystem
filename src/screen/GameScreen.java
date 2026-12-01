@@ -19,6 +19,7 @@ import engine.soundEngine.SoundManager;
 import story.StoryMusic;
 import engine.CoinDropManager;
 import engine.Cooldown;
+import engine.CombatHealthHud;
 import engine.Core;
 import engine.DrawManager;
 import engine.CurrencyManager;
@@ -278,6 +279,17 @@ public class GameScreen extends Screen {
 	private final BossWarningAlarm bossWarningAlarm = new BossWarningAlarm(
 			() -> SoundManager.getInstance().playSfx(Sound.BOSS_WARNING),
 			() -> SoundManager.getInstance().stopSfx(Sound.BOSS_WARNING));
+	private final CombatHealthHud.Pulse lifeHud = new CombatHealthHud.Pulse();
+	private final CombatHealthHud.Pulse bossHud = new CombatHealthHud.Pulse();
+
+	/** Only new boss cues; existing player hit and pickup sounds remain unchanged. */
+	private void playHealthCue(CombatHealthHud.Change change) {
+		if (this.paused || this.levelFinished || this.lives <= 0) return;
+		if (change == CombatHealthHud.Change.PHASE)
+			SoundManager.getInstance().playSfx(Sound.BOSS_PHASE_CHANGE);
+		else if (change == CombatHealthHud.Change.HEAL)
+			SoundManager.getInstance().playSfx(Sound.BOSS_HEAL);
+	}
 	/**
 	 * End of Act 1 (GOG-74): the black hole that swallows the player after
 	 * the AI Warship is destroyed; null on every other level.
@@ -1235,13 +1247,16 @@ public class GameScreen extends Screen {
 		}
 		// Same score, lives, currency, level and item HUD as the first encounter.
 		drawManager.drawScore(this, this.score);
-		drawManager.drawLives(this, fight.getLives());
+		drawManager.drawLives(this, fight.getLives(), fight.getRealLives(),
+				fight.isVulnerable() && !fight.isInvincible() ? "VULNERABLE" : "",
+				this.lifeHud, System.currentTimeMillis());
 		drawManager.drawLevel(this, this.level);
 		drawManager.drawCoinBalance(this, CurrencyManager.getInstance().getCoins(), 36);
 		drawManager.drawDiamonds(this, engine.DiamondManager.getInstance().getDiamonds());
 		drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT-1);
 		drawManager.drawItemHud(this, this.items);
-		if (this.superweaponSequence.isFightActive() && !fight.isWon()) fight.drawBossBar(g, font);
+		if (this.superweaponSequence.isFightActive() && !fight.isWon())
+			playHealthCue(fight.drawBossBarFeedback(g, font));
 		else if (!this.paused) drawManager.drawCenteredRegularString(this,
 				this.superweaponSequence.getCinematicLabel(), 74,
 				this.superweaponSequence.isWaitingForConfirmation() ? Color.WHITE : Color.RED);
@@ -1541,6 +1556,8 @@ public class GameScreen extends Screen {
 		if (isStoryFinalBoss()) StoryMusic.stop();
 		this.score = this.initialScore;
 		this.lives = restartLives;
+		this.lifeHud.reset();
+		this.bossHud.reset();
 		this.vulnerableActive = false; // GOG-86
 		this.bulletsShot = this.initialBulletsShot;
 		this.shipsDestroyed = this.initialShipsDestroyed;
@@ -1737,15 +1754,12 @@ public class GameScreen extends Screen {
 
 		// Interface.
 		drawManager.drawScore(this, this.score);
-		drawManager.drawLives(this, this.lives);
-		// Stinger hit: show how long the player stays at 1 life (GOG-86).
-		if (this.vulnerableActive) {
-			long left = Math.max(0, this.vulnerableUntil
-					- System.currentTimeMillis());
-			drawManager.drawCenteredRegularString(this, "VULNERABLE "
-							+ ((left + 999) / 1000), SEPARATION_LINE_HEIGHT + 20,
-					EnemyType.VULNERABLE_BULLET_COLOR);
-		}
+		long hudNow = System.currentTimeMillis();
+		// Temporary vulnerability locks reserve hearts without treating them as lost.
+		long left = Math.max(0, this.vulnerableUntil - (this.paused ? this.pauseStartedAt : hudNow));
+		drawManager.drawLives(this, this.lives, realLives(),
+				this.vulnerableActive ? "VULNERABLE " + ((left + 999) / 1000) + "s" : "",
+				this.lifeHud, hudNow);
 		drawManager.drawLevel(this, this.level);
 		// Explicit Y (36, not the 25 default): the level indicator now
 		// sits centred at y=14, and the coin icon is tall enough that at
@@ -1759,7 +1773,7 @@ public class GameScreen extends Screen {
 		drawManager.drawItemHud(this, this.items); // Item System (Team CS)
 		// Boss health bar: fixed overlay a row below the item HUD slots
 		// (y 43-59, Team CS), so the two never collide.
-		drawManager.drawBossHealthBar(this, this.midBoss, 64);
+		playHealthCue(drawManager.drawBossHealthBar(this, this.midBoss, 64, this.bossHud, hudNow));
 		// GOG-101: upgrade only the incoming Story boss warning. Other
 		// boss hints (e.g. repair drones) and other modes keep their old UI.
 		String warning = this.midBoss == null ? null : this.midBoss.getWarningText();
