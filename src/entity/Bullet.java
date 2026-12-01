@@ -37,6 +37,14 @@ public class Bullet extends Entity {
 	private int pierce;
 	/** Shot (volley) the bullet belongs to; 0 = none (GOG-89). */
 	private long volley;
+	/** True for the separate orange Explosive RPG card projectile. */
+	private boolean rpg;
+	/** True for the red Piercing Bullet card projectile. */
+	private boolean piercingCard;
+	/** Only normal-bullet card projectiles may start Chain Lightning. */
+	private boolean chainEligible;
+	/** Prevents a piercing normal bullet from starting multiple chains. */
+	private boolean chainTriggered;
 
 	/**
 	 * Constructor, establishes the bullet's properties.
@@ -200,9 +208,45 @@ public class Bullet extends Entity {
 	/**
 	 * Getter for the horizontal speed of the bullet.
 	 *
-	 * @return Horizontal speed of the bullet.
+	 * @return Speed of the bullet.
 	 */
 	public final int getSpeedX() {
 		return this.speedX;
+	}
+
+	/** RPG projectiles are orange and use area damage on impact. */
+	public final void setRpg(final boolean rpg) {
+		this.rpg = rpg;
+		setColor(rpg ? new Color(255, 135, 35) : Color.WHITE);
+		if (rpg)
+			this.spriteType = SpriteType.Bullet;
+		else
+			setSprite();
+	}
+	public final boolean isRpg() { return this.rpg; }
+	/** Red tint identifies the separate Piercing Bullet card volley. */
+	public final void setPiercingCard(final boolean piercingCard) {
+		this.piercingCard = piercingCard;
+		setColor(piercingCard ? new Color(255, 55, 55) : Color.WHITE);
+	}
+	/** Only the centre Multiple Shot projectile is eligible for card chains. */
+	public final void setChainEligible(final boolean eligible) {
+		this.chainEligible = eligible;
+	}
+	public final boolean isChainEligible() { return this.chainEligible; }
+	public final boolean isChainTriggered() { return this.chainTriggered; }
+	public final void setChainTriggered(final boolean triggered) {
+		this.chainTriggered = triggered;
+	}
+
+	/** Clears all card and legacy visual flags before this bullet is reused. */
+	public final void resetCardFlags() {
+		this.rpg = false;
+		this.piercingCard = false;
+		this.chainEligible = false;
+		this.chainTriggered = false;
+		this.freezing = false;
+		this.vulnerable = false;
+		setColor(Color.WHITE);
 	}
 }

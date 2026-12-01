@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 import screen.MenuItem;
+import screen.EndlessCardSelectionScreen;
 import screen.Screen;
 import screen.Starfield;
 import entity.Boss;
@@ -503,7 +504,9 @@ public final class DrawManager {
 		} else {
 			// GOG-5: draw the logical canvas magnified to the bigger window.
 			g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-					RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+					screen instanceof EndlessCardSelectionScreen
+						? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+						: RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 			g2.drawImage(backBuffer, frame.getInsets().left,
 					frame.getInsets().top,
 					(int) Math.round(backBuffer.getWidth() * scale),

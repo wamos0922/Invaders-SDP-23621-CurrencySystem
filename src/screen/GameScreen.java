@@ -13,6 +13,8 @@ import java.util.Queue;
 import java.util.Set;
 
 import endless.EndlessCardSelection;
+import endless.EndlessCardManager;
+import endless.OffensiveCardMechanics;
 import endless.EndlessCardVisuals;
 import engine.soundEngine.Sound;
 import engine.soundEngine.SoundManager;
@@ -236,6 +238,11 @@ public class GameScreen extends Screen {
 	private long achievementPopupStartedAt;
 	/** Set of all bullets fired by on screen ships. */
 	private Set<Bullet> bullets;
+	/** Last time the separate Endless RPG volley was launched. */
+	private long lastRpgShotAt;
+	/** Short-lived orange blast rings and yellow card-lightning segments. */
+	private final List<long[]> rpgExplosionMarks = new ArrayList<long[]>();
+	private final List<long[]> cardLightningArcs = new ArrayList<long[]>();
 	/** Set of coins currently dropped and falling on screen. */
 	private Set<Coin> coins;
 	/** Story background for this level, or null for endless mode (GOG-14). */
@@ -810,6 +817,7 @@ public class GameScreen extends Screen {
 					// once, and accuracy is kills per bullet.
 					int bulletsBefore = this.bullets.size();
 					if (this.ship.shoot(this.bullets)) {
+						markNormalCardProjectiles();
 						this.bulletsShot += this.bullets.size() - bulletsBefore;
 						// Skill nodes change the new bullets (GOG-89).
 						this.skillShots.onShot(this.ship.getLastShot(),
@@ -868,6 +876,7 @@ public class GameScreen extends Screen {
 				if (!DailyChallenge.isRunning())
 					this.meteors.trySpawn(this.enemyShipFormation, this.ship); // VFX meteor needs a normal formation.
 			}
+			updateExplosiveRpgCard();
 			updateLowHealthEffect();
 			this.ship.setBlinking(this.lowHealthActive);
 		}
@@ -963,7 +972,7 @@ public class GameScreen extends Screen {
 				}
 				SoundManager.getInstance().playSfx(Sound.VICTORY);
 				this.pendingDiamonds += StoryLevelRewards.diamondsFor(
-						this.level, isStoryAttempt());
+					this.level, isStoryAttempt());
 				collectRemainingCoins();
 				this.pendingDiamonds += this.meteors.collectRemaining(); // VFX TEAM (Effection): collects remaining diamonds from the meteor and adds them to pending
 				// Act 1 ends: the AI Warship's wreck opens a black hole
@@ -1116,6 +1125,7 @@ public class GameScreen extends Screen {
 				if (inputManager.isKeyDown(KeyEvent.VK_SPACE)) {
 					// Use the native ship's gun/cooldown and convert newly fired bullets.
 					if (this.ship.shoot(this.bullets)) {
+						markNormalCardProjectiles();
 						this.bulletsShot += this.bullets.size();
 						this.skillShots.onShot(this.ship.getLastShot(), left || right);
 						this.capstones.onShot(this.ship.getLastShot(), System.currentTimeMillis());
@@ -1694,6 +1704,7 @@ public class GameScreen extends Screen {
 			// Hit sparkles move with the game world.
 			drawManager.drawParticles(this, this.particles,
 					SEPARATION_LINE_HEIGHT);
+			drawCardCombatEffects();
 			drawManager.drawLightningChain(this.lightningChain);
 
 			for (Bullet bullet : this.bullets) {
@@ -2093,7 +2104,7 @@ public class GameScreen extends Screen {
 		// loop so the bullet set isn't changed while it is being read.
 		Set<Bullet> reflected = new HashSet<Bullet>();
 		for (Bullet bullet : this.bullets) {
-			if (bullet.getSpeed() > 0) {
+			if (bullet.getSpeed() > 0 && !bullet.isRpg()) {
 				if (!this.levelFinished && !this.ship.isDestroyed()
 						&& !checkCollision(bullet, this.ship)
 						&& this.skillShots.nearMiss(bullet, this.ship)) {
@@ -2126,6 +2137,16 @@ public class GameScreen extends Screen {
 					}
 				}
 			} else {
+				// Explosive RPG is a separate projectile: one impact, one area-damage pass.
+				if (bullet.isRpg()) {
+					if (rpgTouchesEnemy(bullet)) {
+						explodeRpg(bullet);
+						recyclable.add(bullet);
+					} else if (this.meteors.tryHit(bullet)) {
+						recyclable.add(bullet);
+					}
+					continue;
+				}
 				// Stinger bullets can be shot down (GOG-86).
 				Bullet shotDown = findVulnerableBulletHit(bullet, recyclable);
 				if (shotDown != null) {
@@ -2143,6 +2164,7 @@ public class GameScreen extends Screen {
 							&& checkCollision(bullet, (Entity) this.midBoss)
 							&& this.midBoss.isHitBy(bullet)) { // gaps in the art, GOG-77
 						this.score += this.midBoss.manageCollisionsBoss(bullet);
+						triggerCardChainLightning((Entity) this.midBoss, bullet);
 						// Heavy Impact: every 5th boss hit counts twice (GOG-89).
 						if (!this.midBoss.isDestroyed()
 								&& this.skillShots.heavyImpact())
@@ -2173,20 +2195,17 @@ public class GameScreen extends Screen {
 							boolean shielded = enemyShip.getShield() > 0;
 							if (!enemyShip.takeDamage(1)) {
 								SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
-								// Hex Sentinel: its shield sends the bullet
-								// back at the player (GOG-85).
-								if (shielded && enemyShip.getType()
-										== EnemyType.HEX_SENTINEL) {
+								// Hex Sentinel: its shield sends the bullet back at the player.
+								if (shielded && enemyShip.getType() == EnemyType.HEX_SENTINEL) {
 									recyclable.add(bullet);
-									this.enemyShipFormation.reflectShot(bullet,
-											reflected);
-								} else if (this.skillShots.passThrough(bullet)) {
-									// Move beyond this enemy so a piercing projectile
-									// cannot damage the same target on consecutive frames.
-									bullet.setPositionY(enemyShip.getPositionY()
-											- bullet.getHeight());
+									this.enemyShipFormation.reflectShot(bullet, reflected);
 								} else {
-									recyclable.add(bullet);
+									if (!shielded)
+										triggerCardChainLightning(enemyShip, bullet);
+									if (this.skillShots.passThrough(bullet))
+										bullet.setPositionY(enemyShip.getPositionY() - bullet.getHeight());
+									else
+										recyclable.add(bullet);
 								}
 								continue;
 							}
@@ -2197,6 +2216,7 @@ public class GameScreen extends Screen {
 							this.shipsDestroyed++;
 							spawnSparkles(enemyShip);
 							this.enemyShipFormation.destroy(enemyShip);
+							triggerCardChainLightning(enemyShip, bullet);
 							if (this.lightningOn) // Lightning Chain. AUTHORED BY: VFX TEAM (Effection)
 								this.lightningChain.onKill(
 										enemyShip.getPositionX() + enemyShip.getWidth() / 2,
@@ -2226,6 +2246,7 @@ public class GameScreen extends Screen {
 					this.shipsDestroyed++;
 					spawnSparkles(this.enemyShipSpecial); // AUTHORED BY: VFX TEAM (Effection)
 					this.enemyShipSpecial.destroy();
+					triggerCardChainLightning(this.enemyShipSpecial, bullet);
 					this.screenShake.trigger();
 					// Bonus points popup. AUTHORED BY: VFX TEAM (Effection)
 					this.pointsEffect.spawnBonus(
@@ -2250,6 +2271,249 @@ public class GameScreen extends Screen {
 		this.bullets.addAll(reflected);
 	}
 
+	/** Marks only Ship.getLastShot() as normal-bullet card eligible. */
+	private void markNormalCardProjectiles() {
+		for (Bullet bullet : this.ship.getLastShot())
+			bullet.setChainEligible(true);
+		for (Bullet bullet : this.bullets)
+			if (bullet.getSpeed() < 0 && bullet.getPierce() == Integer.MAX_VALUE)
+				bullet.setPiercingCard(true);
+	}
+
+	/** Fires the card's separate orange RPG volley at random live targets. */
+	private void updateExplosiveRpgCard() {
+		if (!EndlessMode.isEnabled() || this.paused || this.levelFinished
+				|| this.ship.isDestroyed())
+			return;
+		int level = EndlessCardSelection.getCardLevel(
+				EndlessCardManager.EXPLOSIVE_RPG);
+		if (level < 1 || System.currentTimeMillis() - this.lastRpgShotAt < 5000L)
+			return;
+		List<java.awt.Point> targets = new ArrayList<java.awt.Point>();
+		if (this.midBoss != null) {
+			for (EnemyShip minion : this.midBoss.getMinions())
+				if (!minion.isDestroyed())
+					targets.add(new java.awt.Point(minion.getPositionX() + minion.getWidth() / 2,
+							minion.getPositionY() + minion.getHeight() / 2));
+			if (!this.midBoss.isDestroyed()) {
+				Entity boss = (Entity) this.midBoss;
+				targets.add(new java.awt.Point(boss.getPositionX() + boss.getWidth() / 2,
+							boss.getPositionY() + boss.getHeight() / 2));
+			}
+		} else {
+			for (EnemyShip enemy : this.enemyShipFormation)
+				if (!enemy.isDestroyed())
+					targets.add(new java.awt.Point(enemy.getPositionX() + enemy.getWidth() / 2,
+							enemy.getPositionY() + enemy.getHeight() / 2));
+		}
+		if (this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed())
+			targets.add(new java.awt.Point(this.enemyShipSpecial.getPositionX()
+					+ this.enemyShipSpecial.getWidth() / 2, this.enemyShipSpecial.getPositionY()
+					+ this.enemyShipSpecial.getHeight() / 2));
+		if (targets.isEmpty())
+			return;
+		int count = OffensiveCardMechanics.rpgProjectileCount(level);
+		int shipX = this.ship.getPositionX() + this.ship.getWidth() / 2;
+		for (int i = 0; i < count; i++) {
+			java.awt.Point target = targets.get((int) (Math.random() * targets.size()));
+			int verticalDelta = target.y - this.ship.getPositionY();
+			int verticalSpeed = verticalDelta >= 0 ? 6 : -6;
+			int verticalDistance = Math.max(1, Math.abs(verticalDelta));
+			int horizontalSpeed = (target.x - shipX) * 6 / verticalDistance;
+			Bullet rpg = BulletPool.getBullet(shipX, this.ship.getPositionY(), verticalSpeed);
+			rpg.setSpeedX(Math.max(-3, Math.min(3, horizontalSpeed)));
+			rpg.setRpg(true);
+			this.bullets.add(rpg);
+		}
+		this.lastRpgShotAt = System.currentTimeMillis();
+	}
+
+	/** True when an RPG touches any live enemy, boss or boss minion. */
+	private boolean rpgTouchesEnemy(final Bullet bullet) {
+		if (this.midBoss != null) {
+			if (!this.midBoss.isDestroyed()
+					&& checkCollision(bullet, (Entity) this.midBoss))
+				return true;
+			for (EnemyShip minion : this.midBoss.getMinions())
+				if (!minion.isDestroyed() && checkCollision(bullet, minion))
+					return true;
+		} else {
+			for (EnemyShip enemy : this.enemyShipFormation)
+				if (!enemy.isDestroyed() && checkCollision(bullet, enemy))
+					return true;
+		}
+		return this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed()
+				&& checkCollision(bullet, this.enemyShipSpecial);
+	}
+
+	/**
+	 * Applies one 3-by-3 enemy-area blast. Every enemy is visited once, and
+	 * this direct damage path never re-enters bullet collision or kill hooks.
+	 */
+	private void explodeRpg(final Bullet bullet) {
+		int centerX = bullet.getPositionX() + bullet.getWidth() / 2;
+		int centerY = bullet.getPositionY() + bullet.getHeight() / 2;
+		long now = System.currentTimeMillis();
+		this.rpgExplosionMarks.add(new long[] { centerX, centerY, now });
+		for (int i = 0; i < 32; i++)
+			this.particles.add(new Particle(centerX, centerY,
+					i % 3 == 0 ? new Color(255, 210, 70) : new Color(255, 115, 25)));
+		if (this.midBoss != null) {
+			for (EnemyShip minion : this.midBoss.getMinions()) {
+				if (!minion.isDestroyed() && insideBlast(minion, centerX, centerY)) {
+					if (minion.takeDamage(1)) {
+						minion.destroy();
+						rewardKill(minion);
+					} else {
+						SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
+					}
+				}
+			}
+			Entity boss = (Entity) this.midBoss;
+			if (!this.midBoss.isDestroyed() && insideBlast(boss, centerX, centerY)
+					&& checkCollision(bullet, boss)
+					&& this.midBoss.isHitBy(bullet)) {
+				this.score += this.midBoss.manageCollisionsBoss(bullet);
+				if (this.midBoss.isDestroyed()) {
+					this.shipsDestroyed++;
+					this.screenShake.trigger();
+					showUnlockedAchievement(Core.getAchievementManager().recordBossDefeated());
+					showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
+				}
+			}
+		} else {
+			for (EnemyShip enemy : this.enemyShipFormation) {
+				if (enemy.isDestroyed() || !insideBlast(enemy, centerX, centerY))
+					continue;
+				if (enemy.takeDamage(1)) {
+					this.enemyShipFormation.destroy(enemy);
+					rewardKill(enemy);
+				} else {
+					SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
+				}
+			}
+		}
+		if (this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed()
+				&& insideBlast(this.enemyShipSpecial, centerX, centerY)
+				&& this.enemyShipSpecial.takeDamage(1)) {
+			this.enemyShipSpecial.destroy();
+			this.score += this.items.scoreFor(this.enemyShipSpecial.getPointValue());
+			this.shipsDestroyed++;
+			spawnSparkles(this.enemyShipSpecial);
+			this.screenShake.trigger();
+			this.pointsEffect.spawnBonus(
+					this.enemyShipSpecial.getPositionX() + this.enemyShipSpecial.getWidth() / 2,
+					this.enemyShipSpecial.getPositionY() + this.enemyShipSpecial.getHeight() / 2,
+					this.enemyShipSpecial.getPointValue());
+			queueScoreBoostPopup(this.enemyShipSpecial, true);
+			dropCoin(this.enemyShipSpecial, BONUS_COIN_VALUE);
+			this.items.onEnemyDefeated(this.enemyShipSpecial, true);
+			showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
+			this.enemyShipSpecialExplosionCooldown.reset();
+		}
+	}
+
+	private boolean insideBlast(final Entity enemy, final int x, final int y) {
+		return OffensiveCardMechanics.insideRpgBlast(
+				enemy.getPositionX() + enemy.getWidth() / 2,
+				enemy.getPositionY() + enemy.getHeight() / 2, x, y);
+	}
+
+	/** Chains once from an eligible normal bullet to the nearest live enemies. */
+	private void triggerCardChainLightning(final Entity source,
+			final Bullet bullet) {
+		if (!EndlessMode.isEnabled())
+			return;
+		int level = EndlessCardSelection.getCardLevel(EndlessCardManager.CHAIN_LIGHTNING);
+		if (level < 1 || !OffensiveCardMechanics.beginChain(bullet))
+			return;
+		int sourceX = source.getPositionX() + source.getWidth() / 2;
+		int sourceY = source.getPositionY() + source.getHeight() / 2;
+		int maximum = OffensiveCardMechanics.chainTargetCount(level);
+		List<EnemyShip> candidates = new ArrayList<EnemyShip>();
+		if (this.midBoss != null)
+			candidates.addAll(this.midBoss.getMinions());
+		else
+			for (EnemyShip enemy : this.enemyShipFormation)
+				candidates.add(enemy);
+		Set<EnemyShip> chained = new HashSet<EnemyShip>();
+		int linkX = sourceX;
+		int linkY = sourceY;
+		for (int i = 0; i < maximum; i++) {
+			EnemyShip nearest = null;
+			long nearestDistance = Long.MAX_VALUE;
+			for (EnemyShip candidate : candidates) {
+				if (candidate.isDestroyed() || candidate == source || chained.contains(candidate))
+					continue;
+				long dx = candidate.getPositionX() + candidate.getWidth() / 2 - linkX;
+				long dy = candidate.getPositionY() + candidate.getHeight() / 2 - linkY;
+				long distance = dx * dx + dy * dy;
+				if (distance <= 140L * 140L && distance < nearestDistance) {
+					nearestDistance = distance;
+					nearest = candidate;
+				}
+			}
+			if (nearest == null)
+				break;
+			chained.add(nearest);
+			int targetX = nearest.getPositionX() + nearest.getWidth() / 2;
+			int targetY = nearest.getPositionY() + nearest.getHeight() / 2;
+			this.cardLightningArcs.add(new long[] { linkX, linkY, targetX,
+					targetY, System.currentTimeMillis() });
+			linkX = targetX;
+			linkY = targetY;
+			if (nearest.takeDamage(1)) {
+				if (this.midBoss == null)
+					this.enemyShipFormation.destroy(nearest);
+				else
+					nearest.destroy();
+				rewardKill(nearest);
+			} else {
+				SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
+			}
+		}
+	}
+
+	/** Renders brief, card-specific blast rings and yellow chain segments. */
+	private void drawCardCombatEffects() {
+		java.awt.Graphics2D g = drawManager.getWorldGraphics();
+		java.awt.Color oldColor = g.getColor();
+		java.awt.Stroke oldStroke = g.getStroke();
+		long now = System.currentTimeMillis();
+		java.util.Iterator<long[]> blasts = this.rpgExplosionMarks.iterator();
+		while (blasts.hasNext()) {
+			long[] blast = blasts.next();
+			long age = now - blast[2];
+			if (age > 350L) {
+				blasts.remove();
+				continue;
+			}
+			int radius = 8 + (int) (age / 7L);
+			g.setColor(new Color(255, 135, 30, Math.max(0, 220 - (int) age / 2)));
+			g.setStroke(new java.awt.BasicStroke(3f));
+			g.drawOval((int) blast[0] - radius, (int) blast[1] - radius, radius * 2, radius * 2);
+		}
+		java.util.Iterator<long[]> arcs = this.cardLightningArcs.iterator();
+		while (arcs.hasNext()) {
+			long[] arc = arcs.next();
+			long age = now - arc[4];
+			if (age > 180L) {
+				arcs.remove();
+				continue;
+			}
+			g.setColor(new Color(255, 235, 65, Math.max(0, 255 - (int) age)));
+			g.setStroke(new java.awt.BasicStroke(2.5f));
+			int midX = (int) ((arc[0] + arc[2]) / 2L)
+					+ (int) ((arc[1] + arc[3]) % 11L) - 5;
+			int midY = (int) ((arc[1] + arc[3]) / 2L)
+					+ (int) ((arc[0] + arc[2]) % 9L) - 4;
+			g.drawLine((int) arc[0], (int) arc[1], midX, midY);
+			g.drawLine(midX, midY, (int) arc[2], (int) arc[3]);
+		}
+		g.setColor(oldColor);
+		g.setStroke(oldStroke);
+	}
+
 	/**
 	 * Checks a player bullet against the boss's minions (GOG-75). A kill
 	 * gives the same rewards as a normal enemy; a hit that a shield absorbs
@@ -2263,12 +2527,16 @@ public class GameScreen extends Screen {
 		for (EnemyShip minion : this.midBoss.getMinions()) {
 			if (minion.isDestroyed() || !checkCollision(bullet, minion))
 				continue;
+			boolean shielded = minion.getShield() > 0;
 			if (!minion.takeDamage(1)) {
 				SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
+				if (!shielded)
+					triggerCardChainLightning(minion, bullet);
 				return true;
 			}
 			minion.destroy();
 			rewardKill(minion);
+			triggerCardChainLightning(minion, bullet);
 			return true;
 		}
 		return false;

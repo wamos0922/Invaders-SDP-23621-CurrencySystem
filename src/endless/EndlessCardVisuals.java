@@ -41,9 +41,8 @@ public final class EndlessCardVisuals {
     }
 
     /**
-     * Loads the supplied per-level artwork for the three PR3A offensive
-     * cards. Other cards continue to use the existing frame-and-text fallback
-     * until their artwork is added.
+     * Loads the supplied per-level artwork for the five offensive cards.
+     * Defensive cards continue to use the existing frame-and-text fallback.
      */
     public static BufferedImage cardArt(final String cardId, final int level) {
         if (level < 1 || level > 3)
@@ -55,6 +54,10 @@ public final class EndlessCardVisuals {
             prefix = "multiple_shot";
         else if (EndlessCardManager.PIERCING_BULLET.equals(cardId))
             prefix = "piercing_bullet";
+        else if (EndlessCardManager.EXPLOSIVE_RPG.equals(cardId))
+            prefix = "explosive_rpg";
+        else if (EndlessCardManager.CHAIN_LIGHTNING.equals(cardId))
+            prefix = "chain_lightning";
         else
             return null;
 
@@ -85,7 +88,7 @@ public final class EndlessCardVisuals {
         Graphics2D g = (Graphics2D) target.create();
         try {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON);
             double cosine = Math.cos(angle);
