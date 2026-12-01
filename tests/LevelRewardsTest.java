@@ -27,41 +27,42 @@ public final class LevelRewardsTest {
         for (int level = -1; level <= 42; level++) {
             LevelRewards.Reward r = LevelRewards.rewardFor(level);
             if (r != null) paying++;
-            if (level == 5 || level == 15 || level == 25 || level == 35)
-                check(r != null && r.getCoins() == 10 && r.getDiamonds() == 0,
-                        "mid-boss reward wrong at " + level);
-            else if (level == 10 || level == 20 || level == 30)
-                check(r != null && r.getCoins() == 20 && r.getDiamonds() == 1,
-                        "planet reward wrong at " + level);
-            else if (level == 40)
+            if (level == 40)
                 check(r != null && r.getCoins() == 50 && r.getDiamonds() == 3,
                         "final reward wrong");
             else
                 check(r == null, "level " + level + " should pay nothing");
         }
-        check(paying == 8, "expected 8 paying levels, got " + paying);
+        check(paying == 1, "expected only the final level to pay, got " + paying);
 
         // Claiming pays once, banks straight to the balances.
         int coins0 = CurrencyManager.getInstance().getCoins();
         int diamonds0 = DiamondManager.getInstance().getDiamonds();
-        check(LevelRewards.claim(3) == null, "non-boss level paid");
-        LevelRewards.Reward paid = LevelRewards.claim(10);
-        check(paid != null, "level 10 did not pay");
-        check(CurrencyManager.getInstance().getCoins() == coins0 + 20,
+        for (int level = 1; level < 40; level++) {
+            check(LevelRewards.claim(level) == null, "unexpected bonus at " + level);
+            check(!LevelRewards.isClaimed(level), "unexpected claim at " + level);
+        }
+        check(CurrencyManager.getInstance().getCoins() == coins0, "earlier levels changed coins");
+        check(DiamondManager.getInstance().getDiamonds() == diamonds0, "earlier levels changed diamonds");
+        LevelRewards.Reward paid = LevelRewards.claim(40);
+        check(paid != null, "final level did not pay");
+        check(CurrencyManager.getInstance().getCoins() == coins0 + 50,
                 "coins not banked");
-        check(DiamondManager.getInstance().getDiamonds() == diamonds0 + 1,
+        check(DiamondManager.getInstance().getDiamonds() == diamonds0 + 3,
                 "diamond not banked");
-        check(LevelRewards.claim(10) == null, "level 10 paid twice");
-        check(CurrencyManager.getInstance().getCoins() == coins0 + 20,
+        check(LevelRewards.claim(40) == null, "final level paid twice");
+        check(CurrencyManager.getInstance().getCoins() == coins0 + 50,
                 "second claim changed coins");
+        check(DiamondManager.getInstance().getDiamonds() == diamonds0 + 3,
+                "second claim changed diamonds");
 
         // The claim survives a restart (re-read from the save file).
         Method reload = LevelRewards.class.getDeclaredMethod("reloadForTests");
         reload.setAccessible(true);
         reload.invoke(null);
-        check(LevelRewards.isClaimed(10), "claim not saved to disk");
+        check(LevelRewards.isClaimed(40), "claim not saved to disk");
         check(!LevelRewards.isClaimed(5), "unclaimed level marked claimed");
-        check(LevelRewards.claim(10) == null, "paid again after restart");
+        check(LevelRewards.claim(40) == null, "paid again after restart");
         check(new File(dir, "level-rewards").isFile(), "save file missing");
 
         System.out.println("LevelRewardsTest: " + checks + " checks passed");

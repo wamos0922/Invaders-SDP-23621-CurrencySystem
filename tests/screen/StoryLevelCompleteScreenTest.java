@@ -1,0 +1,49 @@
+package screen;
+
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+
+/** GOG-100: pure results, exact mouse bounds, animation and offscreen rendering. */
+public final class StoryLevelCompleteScreenTest {
+    private static int checks;
+    private static void check(boolean ok, String msg) {
+        checks++;
+        if (!ok) throw new AssertionError(msg);
+    }
+    public static void main(String[] args) {
+        for (int level = 1; level <= 40; level++) {
+            boolean ending = level == 40;
+            boolean pending = engine.StoryMode.hasCutsceneAfter(level) && !ending;
+            var r = new StoryLevelCompleteScreen.Results(level, 12, 2, ending ? 50 : 0,
+                    ending ? 3 : 0, 100, 24, level + 1, ending, pending);
+            check(r.boss() == (level % 10 == 0 && !ending), "boss theme " + level);
+            check(r.finalLevel() == ending, "final theme " + level);
+            check(r.totalCoins() == (ending ? 62 : 12), "coins including actual bonus");
+            check(r.totalDiamonds() == (ending ? 5 : 2), "diamonds including actual bonus");
+            check(!r.destination().contains("41"), "no Level 41 destination");
+            check(r.primary().equals(ending ? "VIEW FINAL RESULTS" : pending ? "CONTINUE STORY" : "CONTINUE"), "primary action");
+            check(r.hasBonus() == ending, "no recurring boss bonus");
+            check(StoryLevelCompleteScreen.progressWidth(level, 800) == Math.round(340f * level / 40), "progress");
+            BufferedImage img = new BufferedImage(448, 520, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = img.createGraphics();
+            try {
+                for (long t : new long[]{0, 500, 900})
+                    StoryLevelCompleteScreen.render(g, 448, 520, new Font(Font.MONOSPACED, Font.PLAIN, 14), null, r, false, t);
+            } finally { g.dispose(); }
+            check(img.getRGB(54, 354) != img.getRGB(34, 281), "rendered progress");
+        }
+        check(StoryLevelCompleteScreen.buttonAt(448,520,224,390)==0,"continue hit");
+        check(StoryLevelCompleteScreen.buttonAt(448,520,224,450)==1,"exit hit");
+        check(StoryLevelCompleteScreen.buttonAt(448,520,5,390)==-1,"outside horizontal bounds");
+        check(StoryLevelCompleteScreen.buttonAt(448,520,224,425)==-1,"gap between buttons");
+        check(StoryLevelCompleteScreen.buttonAt(896,1040,448,900)==1,"scaled hit");
+        check(StoryLevelCompleteScreen.shownAmount(50,0)==0,"counter starts at zero");
+        check(StoryLevelCompleteScreen.shownAmount(50,900)==50,"counter completes");
+        check(StoryLevelCompleteScreen.shownAmount(0,900)==0,"zero reward");
+        var replayedEnding = new StoryLevelCompleteScreen.Results(40, 4, 0, 0, 0, 100, 10, 41, true, false);
+        check(!replayedEnding.hasBonus() && replayedEnding.totalCoins()==4 && replayedEnding.totalDiamonds()==0,
+                "already claimed final bonus not displayed as earned again");
+        System.out.println("StoryLevelCompleteScreenTest: " + checks + " checks passed");
+    }
+}

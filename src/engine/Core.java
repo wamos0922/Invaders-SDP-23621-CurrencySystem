@@ -440,6 +440,7 @@ public final class Core {
 										.getGameState();
 
 						int clearedLevel = result.getLevel();
+						int coinsThisLevel = Math.max(0, result.getCoinsCollected() - gameState.getCoinsCollected());
 
 						boolean clearedAlive =
 								result.getLivesRemaining() > 0;
@@ -485,7 +486,7 @@ public final class Core {
 
 								// Level 40 is special: finish its ending before its reward.
 								boolean finalStoryLevel = clearedLevel == NUM_LEVELS;
-								if (!finalStoryLevel) showLevelReward(clearedLevel, width, height);
+								LevelRewards.Reward bonus = finalStoryLevel ? null : LevelRewards.claim(clearedLevel);
 
 								// Save progression and any pending story panels before playback.
 								if (activeSave == null) {
@@ -502,7 +503,11 @@ public final class Core {
 								try {
 									activeSave = StorySaveManager.checkpointAfterClear(activeSave, gameState, clearedLevel);
 									ProfileSession.updateCheckpoint(activeSave);
-									if (finalStoryLevel) activeSave = finishPendingStory(activeSave, width, height);
+									if (finalStoryLevel) {
+										PendingStoryResult ending = finishPendingStory(activeSave, width, height, false);
+										activeSave = ending.slot();
+										bonus = ending.reward();
+									}
 								} catch (IOException ex) {
 									showSaveError(
 											"Auto-save or ending failed", ex);
@@ -518,7 +523,7 @@ public final class Core {
 												height,
 												FPS,
 												clearedLevel,
-												diamondsThisLevel);
+												diamondsThisLevel, coinsThisLevel, bonus, activeSave);
 
 								frame.setScreen(currentScreen);
 
@@ -867,22 +872,34 @@ public final class Core {
 		}
 	}
 
-	/** Complete saved milestone panels exactly once in normal play; retry after interruption. */
+	/** Keep the existing recovery popup when an interrupted ending is resumed. */
 	private static StorySaveManager.Slot finishPendingStory(StorySaveManager.Slot slot,
 			int width, int height) throws IOException {
+		return finishPendingStory(slot, width, height, true).slot();
+	}
+
+	private record PendingStoryResult(StorySaveManager.Slot slot, LevelRewards.Reward reward) { }
+
+	/** Normal clears combine the actual awarded bonus into the results screen. */
+	private static PendingStoryResult finishPendingStory(StorySaveManager.Slot slot,
+			int width, int height, boolean showRecoveryReward) throws IOException {
 		int level = slot.pendingCutscene;
-		if (level == 0) return slot;
+		if (level == 0) return new PendingStoryResult(slot, null);
+		LevelRewards.Reward reward = null;
 		try {
 			StoryMode.onLevelCompleted(frame, level);
-			// Preserve the ending-before-reward order; claim is already first-clear only.
-			if (level == NUM_LEVELS) showLevelReward(level, width, height);
+			// Preserve ending-before-reward and the existing first-clear ledger.
+			if (level == NUM_LEVELS) {
+				reward = LevelRewards.claim(level);
+				if (showRecoveryReward) showLevelReward(level, width, height, reward);
+			}
 		} catch (RuntimeException ex) {
 			StoryMusic.stop();
 			throw new IOException("Could not finish Story panels for Level " + level, ex);
 		}
 		StorySaveManager.Slot updated = StorySaveManager.completeCutscene(slot);
 		ProfileSession.updateCheckpoint(updated);
-		return updated;
+		return new PendingStoryResult(updated, reward);
 	}
 
 	/**
@@ -1017,10 +1034,7 @@ public final class Core {
 	private static void showLevelReward(
 			int clearedLevel,
 			int width,
-			int height) {
-
-		LevelRewards.Reward reward =
-				LevelRewards.claim(clearedLevel);
+			int height, LevelRewards.Reward reward) {
 
 		if (reward == null) {
 			return;

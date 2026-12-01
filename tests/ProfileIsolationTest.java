@@ -104,7 +104,7 @@ public final class ProfileIsolationTest {
             stats.unlockAchievement("isolation-test");
             files.savePlayerProfile(stats);
             files.saveHighScores(List.of(new Score("AAA", 1234)));
-            check(LevelRewards.claim(5) != null, "claim first-clear reward");
+            check(LevelRewards.claim(40) != null, "claim final story reward");
             SoundManager.getInstance().setVolume(Sound.Category.BGM, .2f);
             SoundManager.getInstance().setVolume(Sound.Category.SFX, .3f);
             ProfileSession.updateCheckpoint(StorySaveManager.checkpoint(slot,
@@ -132,7 +132,7 @@ public final class ProfileIsolationTest {
             check(files.loadPlayerProfile().getTotalEnemiesKilled() == 0, "fresh stats");
             check(!files.loadPlayerProfile().isAchievementUnlocked("isolation-test"), "fresh achievements");
             check(files.loadHighScores().isEmpty(), "fresh scores");
-            check(!LevelRewards.isClaimed(5), "fresh reward ledger");
+            check(!LevelRewards.isClaimed(40), "fresh reward ledger");
             volume(Sound.Category.BGM, .5f);
             volume(Sound.Category.SFX, .7f);
             // Bob's own changes must not overwrite Alice's save.
@@ -143,7 +143,7 @@ public final class ProfileIsolationTest {
         } else {
             check(slot.started && slot.level == 17, "original story checkpoint");
             check(CurrencyManager.getInstance().getCoins() > 0, "original coins");
-            check(DiamondManager.getInstance().getDiamonds() == 11, "original diamonds");
+            check(DiamondManager.getInstance().getDiamonds() == 14, "original diamonds");
             check(ShardWallet.getInstance().get(ShardType.COMMON) == 7, "original shards");
             check(shop.getSelectedShip() == ShipType.FAST_MOVE, "original ship restored");
             check(!shop.isShipUnlocked(ShipType.FAST_ATTACK), "Bob's ship not shared");
@@ -157,7 +157,7 @@ public final class ProfileIsolationTest {
             check(files.loadPlayerProfile().isAchievementUnlocked("isolation-test"), "original achievement restored");
             check(files.loadHighScores().size() == 1 && files.loadHighScores().get(0).getScore() == 1234,
                     "original score restored");
-            check(LevelRewards.isClaimed(5), "original reward claim restored");
+            check(LevelRewards.isClaimed(40), "original reward claim restored");
             volume(Sound.Category.BGM, .2f);
             volume(Sound.Category.SFX, .3f);
         }
