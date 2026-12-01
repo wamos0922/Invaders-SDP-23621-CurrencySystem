@@ -6,6 +6,7 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.Stroke;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.util.List;
@@ -266,14 +267,35 @@ public final class EndlessCardSelectionScreen extends Screen {
             double y = origins[i][1]
                     + (target[i][1] - origins[i][1]) * eased;
             double angle = (1.0 - eased) * Math.PI * 2.0 * (i % 2 == 0 ? 1 : -1);
-            BufferedImage frame = EndlessCardVisuals.frame(
-                    choices.get(i).getCategory());
-            EndlessCardVisuals.drawFlip(g, frame,
-                    x + CARD_WIDTH / 2.0, y + CARD_HEIGHT / 2.0,
-                    CARD_WIDTH, CARD_HEIGHT, angle, false);
-            drawPlaceholder(g, choices.get(i), (int) Math.round(x),
-                    (int) Math.round(y), CARD_WIDTH, CARD_HEIGHT,
-                    i == selectedIndex && isSelectionReady());
+            EndlessCard card = choices.get(i);
+            int nextLevel = cardManager.getLevel(card.getId()) + 1;
+            BufferedImage art = EndlessCardVisuals.cardArt(
+                    card.getId(), nextLevel);
+            boolean selected = i == selectedIndex && isSelectionReady();
+            if (art != null) {
+                EndlessCardVisuals.drawFlip(g, art,
+                        x + CARD_WIDTH / 2.0, y + CARD_HEIGHT / 2.0,
+                        CARD_WIDTH, CARD_HEIGHT, angle, false);
+                if (selected) {
+                    Color oldColor = g.getColor();
+                    Stroke oldStroke = g.getStroke();
+                    g.setColor(SELECTED);
+                    g.setStroke(new BasicStroke(3f));
+                    g.drawRect((int) Math.round(x) + 2,
+                            (int) Math.round(y) + 2,
+                            CARD_WIDTH - 4, CARD_HEIGHT - 4);
+                    g.setColor(oldColor);
+                    g.setStroke(oldStroke);
+                }
+            } else {
+                BufferedImage frame = EndlessCardVisuals.frame(
+                        card.getCategory());
+                EndlessCardVisuals.drawFlip(g, frame,
+                        x + CARD_WIDTH / 2.0, y + CARD_HEIGHT / 2.0,
+                        CARD_WIDTH, CARD_HEIGHT, angle, false);
+                drawPlaceholder(g, card, (int) Math.round(x),
+                        (int) Math.round(y), CARD_WIDTH, CARD_HEIGHT, selected);
+            }
         }
     }
 

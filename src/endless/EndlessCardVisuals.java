@@ -9,6 +9,8 @@ import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.imageio.ImageIO;
 
@@ -16,6 +18,8 @@ import javax.imageio.ImageIO;
 public final class EndlessCardVisuals {
     private static BufferedImage offensiveFrame;
     private static BufferedImage defensiveFrame;
+    private static final Map<String, BufferedImage> CARD_ART =
+            new HashMap<String, BufferedImage>();
 
     private EndlessCardVisuals() {
     }
@@ -34,6 +38,30 @@ public final class EndlessCardVisuals {
     /** The falling pickup is a generic card, so it uses the offensive frame. */
     public static BufferedImage pickupFrame() {
         return frame(EndlessCard.Category.OFFENSIVE);
+    }
+
+    /**
+     * Loads the supplied per-level artwork for the three PR3A offensive
+     * cards. Other cards continue to use the existing frame-and-text fallback
+     * until their artwork is added.
+     */
+    public static BufferedImage cardArt(final String cardId, final int level) {
+        if (level < 1 || level > 3)
+            return null;
+        String prefix;
+        if (EndlessCardManager.RAPID_FIRE.equals(cardId))
+            prefix = "rapid_fire";
+        else if (EndlessCardManager.MULTIPLE_SHOT.equals(cardId))
+            prefix = "multiple_shot";
+        else if (EndlessCardManager.PIERCING_BULLET.equals(cardId))
+            prefix = "piercing_bullet";
+        else
+            return null;
+
+        String key = prefix + "_" + level;
+        if (!CARD_ART.containsKey(key))
+            CARD_ART.put(key, load("res/cards/offensive/" + key + ".png"));
+        return CARD_ART.get(key);
     }
 
     private static BufferedImage load(final String path) {
