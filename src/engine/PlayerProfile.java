@@ -22,6 +22,10 @@ public class PlayerProfile {
 	private Set<Integer> storyLevelsCleared = new HashSet<Integer>();
 	/** Story bosses defeated at least once, by boss id (GOG-148). */
 	private Set<String> storyBossesDefeated = new HashSet<String>();
+	/** Highest endless wave cleared (GOG-143). */
+	private int endlessBestWave;
+	/** Endless runs played to the end (GOG-143). */
+	private int endlessRunsPlayed;
 
 	/** Creates an empty player profile. */
 	public PlayerProfile() {
@@ -131,6 +135,30 @@ public class PlayerProfile {
 	/** @return Story bosses defeated at least once. */
 	public final Set<String> getStoryBossesDefeated() {
 		return new HashSet<String>(this.storyBossesDefeated);
+	}
+
+	/**
+	 * Records a cleared endless wave (GOG-143).
+	 *
+	 * @param wave Wave just cleared.
+	 */
+	public final void recordEndlessWaveCleared(final int wave) {
+		this.endlessBestWave = Math.max(this.endlessBestWave, wave);
+	}
+
+	/** @return Highest endless wave cleared. */
+	public final int getEndlessBestWave() {
+		return this.endlessBestWave;
+	}
+
+	/** Records one finished endless run (GOG-143). */
+	public final void recordEndlessRunPlayed() {
+		this.endlessRunsPlayed++;
+	}
+
+	/** @return Endless runs played to the end. */
+	public final int getEndlessRunsPlayed() {
+		return this.endlessRunsPlayed;
 	}
 
 	public final boolean isAchievementUnlocked(final String achievementId) {
