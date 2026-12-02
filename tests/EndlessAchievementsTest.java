@@ -4,6 +4,7 @@ import java.util.List;
 
 import engine.Achievement;
 import engine.AchievementManager;
+import engine.EndlessBestWave;
 import engine.EndlessMode;
 import engine.EndlessRunSummary;
 
@@ -39,6 +40,12 @@ public final class EndlessAchievementsTest {
 
     private static final long MINUTE = 60000;
 
+    /** Ends a run like Core does: best wave record first, then the run-ended hook. */
+    private static void endRun(final int lastWaveCleared, final int bosses) {
+        EndlessBestWave.record(lastWaveCleared + 1);
+        EndlessMode.fireRunEnded(new EndlessRunSummary(lastWaveCleared, lastWaveCleared, bosses, 10, 100, 0));
+    }
+
     /** Makes the game use this manager, as it does for the loaded profile. */
     private static void useInGame(final AchievementManager manager) throws Exception {
         java.lang.reflect.Field f = engine.Core.class.getDeclaredField("achievementManager");
@@ -61,7 +68,6 @@ public final class EndlessAchievementsTest {
         m.recordEndlessRunStarted();
         for (int wave = 1; wave <= 9; wave++)
             check(m.recordEndlessWaveCleared(wave, true, 3, false, 20000).isEmpty(), "wave " + wave + " unlocks nothing");
-        check(m.getProgressText(find(m, "endless_wave10")).equals("9/10"), "voyager progress 9/10");
         List<Achievement> w10 = m.recordEndlessWaveCleared(10, true, 3, true, 30000);
         check(has(w10, "endless_wave10"), "wave 10 unlocks Bronze Voyager");
         check(has(w10, AchievementManager.ENDLESS_BOSS_ID), "boss wave unlocks Deep Space Slayer");
@@ -76,9 +82,12 @@ public final class EndlessAchievementsTest {
         check(!has(m.recordEndlessWaveCleared(13, true, 2, false, 10 * MINUTE), AchievementManager.MARATHON_ID), "14 min is not enough");
         check(has(m.recordEndlessWaveCleared(14, true, 2, false, MINUTE), AchievementManager.MARATHON_ID), "15 min unlocks Marathon");
 
-        // Run ends through Imran's hook: Endless Veteran counts runs
-        EndlessMode.fireRunEnded(new EndlessRunSummary(14, 14, 1, 100, 1000, 5));
+        // Run ends the way Core ends it: best wave record (GOG-142), then the hook
+        endRun(14, 1);
         check(m.getProgressText(find(m, AchievementManager.VETERAN_ID)).equals("1/10"), "veteran 1/10");
+        check(m.getProgressText(find(m, "endless_wave25")).equals("14/25"), "voyager progress uses the best wave record");
+        check(m.getProgressText(find(m, AchievementManager.SECTOR_EXPLORER_ID)).equals("14/40"), "sector progress uses the best wave record");
+        check(m.takeRunEndedUnlocks().isEmpty(), "run 1 unlocks nothing at the end");
 
         // Run 2: a new run starts the boss count again; Boss Rush needs 5 in one run
         m.recordEndlessRunStarted();
@@ -91,7 +100,7 @@ public final class EndlessAchievementsTest {
         check(!has(w40, AchievementManager.BOSS_RUSH_ID), "4 bosses is not Boss Rush yet");
         check(has(m.recordEndlessWaveCleared(50, true, 3, true, 30000), AchievementManager.BOSS_RUSH_ID), "5th boss in one run unlocks Boss Rush");
         check(find(m, "endless_wave25").isUnlocked() && find(m, "endless_wave50").isUnlocked(), "Silver and Gold Voyager unlock");
-        EndlessMode.fireRunEnded(new EndlessRunSummary(50, 50, 5, 900, 9000, 40));
+        endRun(50, 5);
 
         // Reload: best wave, run count and unlocks are kept per profile
         AchievementManager reloaded = new AchievementManager();
@@ -101,9 +110,15 @@ public final class EndlessAchievementsTest {
 
         // 8 more runs for Endless Veteran
         useInGame(reloaded);
-        for (int run = 3; run <= 10; run++)
-            EndlessMode.fireRunEnded(new EndlessRunSummary(3, 3, 0, 10, 100, 0));
+        for (int run = 3; run <= 9; run++)
+            endRun(3, 0);
+        check(reloaded.takeRunEndedUnlocks().isEmpty(), "9 runs: nothing for the summary screen yet");
+        endRun(3, 0);
         check(find(reloaded, AchievementManager.VETERAN_ID).isUnlocked(), "10 runs unlock Endless Veteran");
+        List<Achievement> shown = reloaded.takeRunEndedUnlocks();
+        check(shown.size() == 1 && shown.get(0).getId().equals(AchievementManager.VETERAN_ID), "the summary screen gets Endless Veteran");
+        check(reloaded.takeRunEndedUnlocks().isEmpty(), "it is shown only once");
+        check(reloaded.getProgressText(find(reloaded, "endless_wave50")).equals("UNLOCKED"), "best wave kept, 50 is not lowered by a short run");
         for (Achievement a : reloaded.getEndlessAchievements())
             check(a.isUnlocked(), a.getId() + " unlocked at the end");
 

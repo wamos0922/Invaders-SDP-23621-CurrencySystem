@@ -628,6 +628,7 @@ public class GameScreen extends Screen {
 		this.pauseSelectionCooldown = Core.getCooldown(PAUSE_SELECTION_DEBOUNCE);
 		this.pauseSelection = PauseOption.RESUME;
 		this.pauseStartedAt = 0;
+		this.pausedTotalMillis = 0; // GOG-143: a restarted wave starts again
 
 		// Item System (Team CS): level 1 starts a new run, later levels keep it.
 		// Salvage and Cooled Barrel skill nodes change its drops (GOG-89).

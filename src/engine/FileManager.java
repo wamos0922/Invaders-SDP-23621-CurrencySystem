@@ -384,9 +384,7 @@ public final class FileManager {
 					.split(","))
 				if (!bossId.trim().isEmpty())
 					profile.recordStoryBossDefeated(bossId.trim());
-			// GOG-143: best endless wave and endless runs played.
-			profile.recordEndlessWaveCleared(Integer.parseInt(properties
-					.getProperty("endlessBestWave", "0").trim()));
+			// GOG-143: endless runs played. The best wave is EndlessBestWave's.
 			int runs = Integer.parseInt(properties.getProperty(
 					"endlessRunsPlayed", "0").trim());
 			for (int i = 0; i < runs; i++)
@@ -431,8 +429,6 @@ public final class FileManager {
 					joinAchievementIds(levels));
 			properties.setProperty("storyBossesDefeated",
 					joinAchievementIds(playerProfile.getStoryBossesDefeated()));
-			properties.setProperty("endlessBestWave",
-					Integer.toString(playerProfile.getEndlessBestWave()));
 			properties.setProperty("endlessRunsPlayed",
 					Integer.toString(playerProfile.getEndlessRunsPlayed()));
 			properties.store(outputStream, "Space Invaders player profile");

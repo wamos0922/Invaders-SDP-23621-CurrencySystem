@@ -98,6 +98,8 @@ public class AchievementManager {
 	private int runBossesBeaten;
 	/** Play time of the current run, pauses excluded, in milliseconds. */
 	private long runPlayMillis;
+	/** Achievements unlocked when the last endless run ended, for the summary screen. */
+	private final List<Achievement> runEndedUnlocks = new ArrayList<Achievement>();
 	/** Counts finished endless runs for whichever profile is loaded. */
 	private static final EndlessMode.RunEndedListener RUN_ENDED =
 			summary -> Core.getAchievementManager().recordEndlessRunEnded();
@@ -227,8 +229,6 @@ public class AchievementManager {
 			final boolean tookDamage, final int livesLeft,
 			final boolean bossWave, final long waveMillis) {
 		List<Achievement> unlocked = new ArrayList<Achievement>();
-		int bestBefore = this.playerProfile.getEndlessBestWave();
-		this.playerProfile.recordEndlessWaveCleared(wave);
 		this.runPlayMillis += Math.max(0, waveMillis);
 		for (int i = 0; i < VOYAGER_IDS.length; i++)
 			if (wave >= VOYAGER_WAVES[i])
@@ -247,14 +247,16 @@ public class AchievementManager {
 			addIfUnlocked(unlocked, LAST_STAND_ID);
 		if (this.runPlayMillis >= MARATHON_MILLIS)
 			addIfUnlocked(unlocked, MARATHON_ID);
-		if (!unlocked.isEmpty() || wave > bestBefore)
+		if (!unlocked.isEmpty())
 			saveProfile();
 		return unlocked;
 	}
 
 	/**
 	 * Records the end of an endless run, for Endless Veteran (GOG-143).
-	 * Called through {@link EndlessMode#fireRunEnded}.
+	 * Called through {@link EndlessMode#fireRunEnded}. What it unlocks is
+	 * kept for the run summary screen, which shows it (no game screen is
+	 * open any more for a popup).
 	 *
 	 * @return Endless Veteran if it was just unlocked, otherwise null.
 	 */
@@ -264,7 +266,28 @@ public class AchievementManager {
 		if (this.playerProfile.getEndlessRunsPlayed() >= VETERAN_RUNS)
 			addIfUnlocked(unlocked, VETERAN_ID);
 		saveProfile();
+		this.runEndedUnlocks.addAll(unlocked);
 		return unlocked.isEmpty() ? null : unlocked.get(0);
+	}
+
+	/**
+	 * Hands over (and forgets) what the last endless run unlocked when it
+	 * ended, so the run summary screen can show it once.
+	 *
+	 * @return Achievements unlocked at the end of the run (may be empty).
+	 */
+	public final List<Achievement> takeRunEndedUnlocks() {
+		List<Achievement> result = new ArrayList<Achievement>(this.runEndedUnlocks);
+		this.runEndedUnlocks.clear();
+		return result;
+	}
+
+	/**
+	 * @return Highest endless wave cleared so far, from the best-wave
+	 *         record (GOG-142), which stores the wave reached.
+	 */
+	private static int bestEndlessWaveCleared() {
+		return Math.max(0, EndlessBestWave.get() - 1);
 	}
 
 	/** @return Endless bosses beaten in the current run. */
@@ -893,13 +916,11 @@ public class AchievementManager {
 		// GOG-143: endless progress.
 		for (int i = 0; i < VOYAGER_IDS.length; i++)
 			if (achievement.getId().equals(VOYAGER_IDS[i]))
-				return Math.min(VOYAGER_WAVES[i],
-						this.playerProfile.getEndlessBestWave()) + "/"
-						+ VOYAGER_WAVES[i];
+				return Math.min(VOYAGER_WAVES[i], bestEndlessWaveCleared())
+						+ "/" + VOYAGER_WAVES[i];
 		if (achievement.getId().equals(SECTOR_EXPLORER_ID))
-			return Math.min(SECTOR_EXPLORER_WAVE,
-					this.playerProfile.getEndlessBestWave()) + "/"
-					+ SECTOR_EXPLORER_WAVE;
+			return Math.min(SECTOR_EXPLORER_WAVE, bestEndlessWaveCleared())
+					+ "/" + SECTOR_EXPLORER_WAVE;
 		if (achievement.getId().equals(VETERAN_ID))
 			return Math.min(VETERAN_RUNS,
 					this.playerProfile.getEndlessRunsPlayed()) + "/"
