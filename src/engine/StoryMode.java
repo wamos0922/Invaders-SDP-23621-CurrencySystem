@@ -314,6 +314,8 @@ public final class StoryMode {
                 new StoryTutorialScreen(width, height, fps);
 
         int result = frame.setScreen(tutorial);
+        if (tutorial.isCompleted())
+            Core.getAchievementManager().recordTutorialCompleted(); // GOG-148
 
         if (result != 2) {
 

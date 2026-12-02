@@ -127,6 +127,8 @@ public final class StoryTutorialScreen extends Screen {
     private String notice;
     private boolean enterWasDown;
     private boolean skipWasDown;
+    /** True once the player cleared every step (not skipped). */
+    private boolean completed;
     private long phaseStart;
     private final GlitchEffect glitch = new GlitchEffect();
     private long nextGlitchBurst;
@@ -348,6 +350,7 @@ public final class StoryTutorialScreen extends Screen {
         }
         if (drones.isEmpty()) {
             step = Step.COMPLETE;
+            completed = true;   // GOG-148: Flight School
             // Same as clearing a stage: music stops, victory jingle plays.
             SoundManager.getInstance().stopBgm();
             SoundManager.getInstance().playSfx(Sound.VICTORY);
@@ -787,5 +790,10 @@ public final class StoryTutorialScreen extends Screen {
             super(x, y, 8 * 2, 8 * 2, CELL_COLOR);
             this.spriteType = SpriteType.TutorialCell;
         }
+    }
+
+    /** @return True if the player finished every step instead of skipping (GOG-148). */
+    public boolean isCompleted() {
+        return completed;
     }
 }
