@@ -47,6 +47,15 @@ the first adds 2 HP to each boss, up to its story health.
   in endless, and the free roam crash check works on boss waves.
 - `engine/EndlessMode.java`: a new run resets the deck.
 
+## Wave banner and boss warning (GOG-138)
+
+- Every wave's start countdown says "Wave 12" instead of "Level 12",
+  then 3-2-1-GO as before.
+- On a boss wave the first 2 s of the countdown are the story boss
+  warning panel with the boss's name (e.g. RING DREADNOUGHT, from
+  `EndlessBosses.bossName`), its alarm and a short screen shake; then
+  3-2-1-GO and the boss flies in.
+
 ## Testing
 
 Compile `src` and `tests/EndlessBossesTest.java` into an isolated build
