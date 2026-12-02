@@ -151,6 +151,16 @@ public final class EndlessBosses {
 	}
 
 	/**
+	 * @param wave
+	 *            A boss wave.
+	 * @return The boss's name for the boss warning (GOG-138), e.g.
+	 *         "RING DREADNOUGHT", the same names story mode shows.
+	 */
+	public static String bossName(final int wave) {
+		return bossFor(wave).name().replace('_', ' ');
+	}
+
+	/**
 	 * Makes the nerfed boss of a boss wave, placed like in story mode.
 	 *
 	 * @param wave
