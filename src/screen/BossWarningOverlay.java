@@ -11,7 +11,26 @@ import java.awt.RenderingHints;
 public final class BossWarningOverlay {
     private static final String INCOMING = "WARNING: BOSS INCOMING";
     private static final String FINAL_HINT = "DON'T DRAG THIS FIGHT";
+    /**
+     * Endless (GOG-138): on a boss wave the first part of the wave-start
+     * countdown is this warning, as long as the story warning lasts.
+     */
+    public static final int ENDLESS_WARNING_MILLIS = 2000;
+    /** Endless: the screen keeps shaking this long after the warning starts. */
+    public static final int ENDLESS_SHAKE_MILLIS = 200;
     private BossWarningOverlay() { }
+
+    /**
+     * @param endless True in an endless run.
+     * @param bossWave True if the wave is a boss wave.
+     * @param countdownElapsed Time since the wave's countdown started.
+     * @return True while the endless boss warning shows (GOG-138).
+     */
+    public static boolean isEndlessWarning(boolean endless, boolean bossWave,
+                                           long countdownElapsed) {
+        return endless && bossWave && countdownElapsed >= 0
+                && countdownElapsed < ENDLESS_WARNING_MILLIS;
+    }
 
     public static boolean isIncoming(boolean story, int level, String text) {
         if (!story || text == null || bossName(level) == null) return false;
@@ -33,8 +52,23 @@ public final class BossWarningOverlay {
     public static void draw(Graphics2D target, Font pixelFont, int width, int height,
                             int level, long elapsedMillis) {
         String name = bossName(level);
-        if (name == null || width < 140 || height < 180) return;
-        boolean finale = level == 40;
+        if (name == null) return;
+        drawPanel(target, pixelFont, width, height, name, level == 40, elapsedMillis);
+    }
+
+    /**
+     * The same warning panel for a boss given by name: endless picks its
+     * bosses at random, so the level doesn't say which boss it is (GOG-138).
+     */
+    public static void drawBoss(Graphics2D target, Font pixelFont, int width, int height,
+                                String name, long elapsedMillis) {
+        if (name == null) return;
+        drawPanel(target, pixelFont, width, height, name, false, elapsedMillis);
+    }
+
+    private static void drawPanel(Graphics2D target, Font pixelFont, int width, int height,
+                                  String name, boolean finale, long elapsedMillis) {
+        if (width < 140 || height < 180) return;
         int duration = finale ? 3000 : 2000;
         long elapsed = Math.max(0, Math.min(duration, elapsedMillis));
         int panelW = Math.min(width - 32, finale ? 408 : 368);

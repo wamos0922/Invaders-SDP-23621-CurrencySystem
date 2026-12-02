@@ -1804,8 +1804,16 @@ public class GameScreen extends Screen {
 		String warning = this.midBoss == null ? null : this.midBoss.getWarningText();
 		boolean incoming = BossWarningOverlay.isIncoming(isStoryAttempt(), this.level, warning);
 		boolean warningVisible = incoming && !this.paused && !this.levelFinished && this.lives > 0;
+		// Endless boss waves warn in the countdown instead (GOG-138).
+		long countdownElapsed = System.currentTimeMillis() - this.gameStartTime;
+		boolean endlessWarning = !this.paused && !this.levelFinished && this.lives > 0
+				&& !this.quickStoryIntro && !this.inputDelay.checkFinished()
+				&& BossWarningOverlay.isEndlessWarning(EndlessMode.isEnabled(),
+						this.midBoss != null && engine.EndlessBosses.isBossWave(this.level),
+						countdownElapsed);
 		// The alarm plays over BGM, once per visible warning (not every frame).
-		this.bossWarningAlarm.setActive(warningVisible && !SoundManager.getInstance().isMuted());
+		this.bossWarningAlarm.setActive((warningVisible || endlessWarning)
+				&& !SoundManager.getInstance().isMuted());
 		if (incoming) {
 			if (warningVisible)
 				BossWarningOverlay.draw(drawManager.getWorldGraphics(),
@@ -1846,12 +1854,23 @@ public class GameScreen extends Screen {
 			int countdown = (int) ((INPUT_DELAY
 					- (System.currentTimeMillis()
 					- this.gameStartTime)) / 1000);
-			drawManager.drawCountDown(this, this.level, countdown,
-					this.bonusLife);
-			drawManager.drawHorizontalLine(this, this.height / 2 - this.height
-					/ 12);
-			drawManager.drawHorizontalLine(this, this.height / 2 + this.height
-					/ 12);
+			if (endlessWarning) {
+				// Endless boss wave (GOG-138): the story boss panel with
+				// the boss's name, the alarm and a short shake, then
+				// 3-2-1-GO as usual.
+				BossWarningOverlay.drawBoss(drawManager.getWorldGraphics(),
+						drawManager.getPixelFont(16f, true), this.width, this.height,
+						engine.EndlessBosses.bossName(this.level), countdownElapsed);
+				if (countdownElapsed < BossWarningOverlay.ENDLESS_SHAKE_MILLIS)
+					this.screenShake.trigger();
+			} else {
+				drawManager.drawCountDown(this, this.level, countdown,
+						this.bonusLife);
+				drawManager.drawHorizontalLine(this, this.height / 2 - this.height
+						/ 12);
+				drawManager.drawHorizontalLine(this, this.height / 2 + this.height
+						/ 12);
+			}
 			drawManager.drawItemHint(this, this.items); // Item System (Team CS)
 			drawManager.drawKeyHints(this, EndlessMode.isEnabled()
 					? "arrows / WASD fly anywhere, P to pause"

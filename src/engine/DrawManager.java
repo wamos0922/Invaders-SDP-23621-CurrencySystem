@@ -2419,13 +2419,15 @@ public final class DrawManager {
 		backBufferGraphics.fillRect(0, screen.getHeight() / 2 - rectHeight / 2,
 				rectWidth, rectHeight);
 		backBufferGraphics.setColor(Color.GREEN);
+		// Endless calls its levels waves (GOG-138).
+		String title = (EndlessMode.isEnabled() ? "Wave " : "Level ") + level;
 		if (number >= 4)
 			if (!bonusLife) {
-				drawCenteredBigString(screen, "Level " + level,
+				drawCenteredBigString(screen, title,
 						screen.getHeight() / 2
 								+ fontBigMetrics.getHeight() / 3);
 			} else {
-				drawCenteredBigString(screen, "Level " + level
+				drawCenteredBigString(screen, title
 								+ " - Bonus life!",
 						screen.getHeight() / 2
 								+ fontBigMetrics.getHeight() / 3);
