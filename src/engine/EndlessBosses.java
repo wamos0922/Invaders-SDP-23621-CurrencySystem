@@ -83,6 +83,18 @@ public final class EndlessBosses {
 	}
 
 	/**
+	 * Endless HUD text after the "WAVE" label (GOG-139).
+	 *
+	 * @param wave
+	 *            Wave number, starting at 1.
+	 * @return "12" on a normal wave, "20 · BOSS" on a boss wave.
+	 */
+	public static String hudValue(final int wave) {
+		return isBossWave(wave) ? wave + " \u00b7 BOSS"
+				: Integer.toString(wave);
+	}
+
+	/**
 	 * @param wave
 	 *            A boss wave.
 	 * @return Which pass through the deck it is: 1 for waves 10-30, 2 for

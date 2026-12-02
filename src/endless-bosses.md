@@ -31,6 +31,11 @@ the first adds 2 HP to each boss, up to its story health.
 
 ## Endless only
 
+- HUD (GOG-139): the top-centre indicator shows "WAVE 12" instead of
+  "LEVEL 12", and "WAVE 20 · BOSS" on a boss wave
+  (`EndlessBosses.hudValue`). The number is green, and red on a boss
+  wave.
+
 - No black hole after the AI Warship; the run goes on.
 - Free roam: flying into the boss or one of its helpers (drones, mobs)
   costs a life and sends the ship back, like ramming an enemy.
