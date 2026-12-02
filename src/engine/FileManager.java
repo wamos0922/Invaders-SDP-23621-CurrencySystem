@@ -372,8 +372,19 @@ public final class FileManager {
 			if (!completed.isEmpty())
 				for (String shipId : completed.split(","))
 					completedShips.add(shipId);
-			return new PlayerProfile(totalEnemiesKilled, unlockedAchievements,
-					completedShips, flawlessLevelsCleared, totalItemsUsed);
+			PlayerProfile profile = new PlayerProfile(totalEnemiesKilled,
+					unlockedAchievements, completedShips, flawlessLevelsCleared,
+					totalItemsUsed);
+			// GOG-148: story levels cleared and story bosses defeated.
+			for (String level : properties.getProperty("storyLevelsCleared", "")
+					.split(","))
+				if (!level.trim().isEmpty())
+					profile.recordStoryLevelCleared(Integer.parseInt(level.trim()));
+			for (String bossId : properties.getProperty("storyBossesDefeated", "")
+					.split(","))
+				if (!bossId.trim().isEmpty())
+					profile.recordStoryBossDefeated(bossId.trim());
+			return profile;
 		} finally {
 			if (inputStream != null)
 				inputStream.close();
@@ -406,6 +417,13 @@ public final class FileManager {
 					playerProfile.getLevel10CompletedShips()));
 			properties.setProperty("totalItemsUsed",
 					Integer.toString(playerProfile.getTotalItemsUsed()));
+			Set<String> levels = new HashSet<String>();
+			for (int level : playerProfile.getStoryLevelsCleared())
+				levels.add(Integer.toString(level));
+			properties.setProperty("storyLevelsCleared",
+					joinAchievementIds(levels));
+			properties.setProperty("storyBossesDefeated",
+					joinAchievementIds(playerProfile.getStoryBossesDefeated()));
 			properties.store(outputStream, "Space Invaders player profile");
 			logger.info("Saving player profile.");
 		} finally {
