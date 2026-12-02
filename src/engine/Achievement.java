@@ -9,7 +9,11 @@ public class Achievement {
 
 	/** Events that can unlock an achievement. */
 	public enum Requirement {
-		ENEMY_KILLS, LEVEL10_ALL_SHIPS, FLAWLESS_LEVELS, ACCURACY, RUNCOINS, ITEM_USES
+		ENEMY_KILLS, LEVEL10_ALL_SHIPS, FLAWLESS_LEVELS, ACCURACY, RUNCOINS, ITEM_USES,
+		/** Story levels cleared (GOG-148). */
+		STORY_LEVELS,
+		/** Story bosses defeated (GOG-148). */
+		STORY_BOSSES
 	}
 	private final Requirement requirement;
 

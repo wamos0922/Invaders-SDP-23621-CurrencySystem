@@ -1024,6 +1024,14 @@ public class GameScreen extends Screen {
 					showUnlockedAchievement(Core.getAchievementManager()
 							.recordLevelCompleted(this.level));
 				showUnlockedAchievement(Core.getAchievementManager().recordRunCoins(this.coinsCollected));
+				// GOG-148: story and boss achievements, real story runs only.
+				if (isStoryAttempt())
+					showUnlockedAchievements(Core.getAchievementManager()
+							.recordStoryLevelCleared(this.level, this.tookDamage,
+									this.midBoss != null && this.bossFightStarted
+											? System.currentTimeMillis()
+													- this.bossWarningStartedAt
+											: -1));
 
 				// Level 10 / game won only count in story mode (GOG-7).
 				if (!EndlessMode.isEnabled() && !DailyChallenge.isRunning())
