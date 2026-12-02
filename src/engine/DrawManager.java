@@ -1124,9 +1124,28 @@ public final class DrawManager {
 	 *            Current game level.
 	 */
 	public void drawLevel(final Screen screen, final int level) {
-		String label = "LEVEL";
-		String valueString = Integer.toString(level);
+		drawTopIndicator(screen, "LEVEL", Integer.toString(level),
+				Color.GREEN);
+	}
 
+	/**
+	 * Endless (GOG-139): the same top-centre spot shows "WAVE 12", or
+	 * "WAVE 20 · BOSS" on a boss wave, instead of "LEVEL 12". The number
+	 * is green, and red on a boss wave.
+	 *
+	 * @param screen
+	 *            Screen to draw on.
+	 * @param wave
+	 *            Current endless wave.
+	 */
+	public void drawWave(final Screen screen, final int wave) {
+		drawTopIndicator(screen, "WAVE", EndlessBosses.hudValue(wave),
+				EndlessBosses.isBossWave(wave) ? Color.RED : Color.GREEN);
+	}
+
+	/** Draws a white label and a coloured value, centred at the top. */
+	private void drawTopIndicator(final Screen screen, final String label,
+			final String valueString, final Color valueColor) {
 		backBufferGraphics.setFont(fontRegular);
 		int labelWidth = fontRegularMetrics.stringWidth(label);
 		int valueWidth = fontRegularMetrics.stringWidth(valueString);
@@ -1137,7 +1156,7 @@ public final class DrawManager {
 
 		backBufferGraphics.setColor(Color.WHITE);
 		backBufferGraphics.drawString(label, labelX, LEVEL_INDICATOR_Y);
-		backBufferGraphics.setColor(Color.GREEN);
+		backBufferGraphics.setColor(valueColor);
 		backBufferGraphics.drawString(valueString, valueX, LEVEL_INDICATOR_Y);
 	}
 	/** Y offset of the diamond counter below the score line. */
