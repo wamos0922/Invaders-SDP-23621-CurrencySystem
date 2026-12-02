@@ -28,6 +28,8 @@ public class EndlessSummaryScreen extends Screen {
 	private final int bestWave;
 	/** True if this run set a new best wave. */
 	private final boolean newBest;
+	/** Achievements unlocked as the run ended (GOG-143). */
+	private final java.util.List<engine.Achievement> unlocked;
 	/**
 	 * True once Space, Enter and Esc are released since the screen opened,
 	 * so the Space held for shooting (or the Esc used to quit the run)
@@ -56,6 +58,8 @@ public class EndlessSummaryScreen extends Screen {
 		this.summary = summary;
 		this.bestWave = bestWave;
 		this.newBest = newBest;
+		// GOG-143: achievements unlocked as the run ended (Endless Veteran).
+		this.unlocked = Core.getAchievementManager().takeRunEndedUnlocks();
 		this.keysReleased = false;
 		this.inputDelay = Core.getCooldown(CLOSE_DELAY);
 		this.inputDelay.reset();
@@ -116,6 +120,10 @@ public class EndlessSummaryScreen extends Screen {
 		this.drawManager.drawCenteredRegularString(this, "You have "
 				+ DiamondManager.getInstance().getDiamonds() + " diamonds",
 				y + 2 * LINE, MUTED);
+		for (int i = 0; i < this.unlocked.size(); i++)
+			this.drawManager.drawCenteredRegularString(this,
+					"Achievement unlocked: " + this.unlocked.get(i).getName(),
+					y + (4 + i) * LINE, Color.YELLOW);
 
 		this.drawManager.drawKeyHints(this, "space / esc continue");
 		this.drawManager.completeDrawing(this);

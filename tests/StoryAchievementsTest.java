@@ -41,7 +41,7 @@ public final class StoryAchievementsTest {
 
         AchievementManager m = new AchievementManager();
         check(m.getStoryAchievements().size() == 12, "12 story and boss achievements");
-        check(m.getAchievements().size() == 33, "21 old + 12 new achievements");
+        check(m.getAchievements().size() == 43, "21 old + 12 story + 10 endless (GOG-143) achievements");
         for (Achievement a : m.getStoryAchievements())
             check(!a.isUnlocked(), a.getId() + " starts locked");
 

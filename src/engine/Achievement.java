@@ -13,7 +13,9 @@ public class Achievement {
 		/** Story levels cleared (GOG-148). */
 		STORY_LEVELS,
 		/** Story bosses defeated (GOG-148). */
-		STORY_BOSSES
+		STORY_BOSSES,
+		/** Endless mode (GOG-143). */
+		ENDLESS
 	}
 	private final Requirement requirement;
 

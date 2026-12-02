@@ -22,6 +22,8 @@ public class PlayerProfile {
 	private Set<Integer> storyLevelsCleared = new HashSet<Integer>();
 	/** Story bosses defeated at least once, by boss id (GOG-148). */
 	private Set<String> storyBossesDefeated = new HashSet<String>();
+	/** Endless runs played to the end (GOG-143). */
+	private int endlessRunsPlayed;
 
 	/** Creates an empty player profile. */
 	public PlayerProfile() {
@@ -98,12 +100,6 @@ public class PlayerProfile {
 	}
 
 	/**
-	 * Checks whether an achievement is unlocked.
-	 *
-	 * @param achievementId Achievement identifier.
-	 * @return True when the achievement is unlocked.
-	 */
-	/**
 	 * Records a cleared story level (GOG-148).
 	 *
 	 * @param level Story level, 1 to 40.
@@ -133,6 +129,22 @@ public class PlayerProfile {
 		return new HashSet<String>(this.storyBossesDefeated);
 	}
 
+	/** Records one finished endless run (GOG-143). */
+	public final void recordEndlessRunPlayed() {
+		this.endlessRunsPlayed++;
+	}
+
+	/** @return Endless runs played to the end. */
+	public final int getEndlessRunsPlayed() {
+		return this.endlessRunsPlayed;
+	}
+
+	/**
+	 * Checks whether an achievement is unlocked.
+	 *
+	 * @param achievementId Achievement identifier.
+	 * @return True when the achievement is unlocked.
+	 */
 	public final boolean isAchievementUnlocked(final String achievementId) {
 		return this.unlockedAchievements.contains(achievementId);
 	}

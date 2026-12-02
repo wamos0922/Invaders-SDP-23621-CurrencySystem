@@ -379,6 +379,8 @@ public class GameScreen extends Screen {
 	private boolean paused;
 	/** Wall-clock time when the current pause began. */
 	private long pauseStartedAt;
+	/** Time spent paused this wave, for endless play time (GOG-143). */
+	private long pausedTotalMillis;
 	/** Debounces the pause key so holding it doesn't toggle every frame. */
 	private Cooldown pauseKeyCooldown;
 	/** Debounces cursor moves in the pause menu. */
@@ -626,6 +628,7 @@ public class GameScreen extends Screen {
 		this.pauseSelectionCooldown = Core.getCooldown(PAUSE_SELECTION_DEBOUNCE);
 		this.pauseSelection = PauseOption.RESUME;
 		this.pauseStartedAt = 0;
+		this.pausedTotalMillis = 0; // GOG-143: a restarted wave starts again
 
 		// Item System (Team CS): level 1 starts a new run, later levels keep it.
 		// Salvage and Cooled Barrel skill nodes change its drops (GOG-89).
@@ -1034,6 +1037,14 @@ public class GameScreen extends Screen {
 					showUnlockedAchievement(Core.getAchievementManager()
 							.recordLevelCompleted(this.level));
 				showUnlockedAchievement(Core.getAchievementManager().recordRunCoins(this.coinsCollected));
+				// GOG-143: endless achievements, endless runs only.
+				if (EndlessMode.isEnabled() && !DailyChallenge.isRunning())
+					showUnlockedAchievements(Core.getAchievementManager()
+							.recordEndlessWaveCleared(this.level, this.tookDamage,
+									this.lives,
+									engine.EndlessBosses.isBossWave(this.level),
+									System.currentTimeMillis() - this.gameStartTime
+											- this.pausedTotalMillis));
 				// GOG-148: story and boss achievements, real story runs only.
 				if (isStoryAttempt())
 					showUnlockedAchievements(Core.getAchievementManager()
@@ -1517,6 +1528,9 @@ public class GameScreen extends Screen {
 
 	/** Resumes the level without consuming the boss's warning time. */
 	private void resumeGameplay() {
+		if (this.paused)
+			this.pausedTotalMillis += Math.max(0L,
+					System.currentTimeMillis() - this.pauseStartedAt);
 		if (this.paused && this.quickStoryIntro) {
 			long elapsedAtPause = this.pauseStartedAt - this.gameStartTime;
 			if (StoryLevelIntro.isVisible(elapsedAtPause, this.midBoss != null)) {
