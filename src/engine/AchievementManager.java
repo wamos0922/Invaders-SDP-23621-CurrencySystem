@@ -64,6 +64,43 @@ public class AchievementManager {
 	private List<Achievement> tierAchievements;
 	/** Story and boss achievements, shown on page 3 (GOG-148). */
 	private List<Achievement> storyAchievements;
+	/** Endless achievements, shown on page 4 (GOG-143). */
+	private List<Achievement> endlessAchievements;
+
+	/** Waves for Bronze, Silver and Gold Voyager. */
+	static final int[] VOYAGER_WAVES = {10, 25, 50};
+	/** Achievement ids of Bronze, Silver and Gold Voyager. */
+	static final String[] VOYAGER_IDS =
+			{"endless_wave10", "endless_wave25", "endless_wave50"};
+	/** Achievement id of Deep Space Slayer. */
+	public static final String ENDLESS_BOSS_ID = "endless_boss";
+	/** Achievement id of Boss Rush. */
+	public static final String BOSS_RUSH_ID = "endless_boss_rush";
+	/** Endless bosses in one run for Boss Rush. */
+	static final int BOSS_RUSH_TARGET = 5;
+	/** Achievement id of Clean Sweep. */
+	public static final String CLEAN_SWEEP_ID = "endless_clean_sweep";
+	/** Achievement id of Sector Explorer. */
+	public static final String SECTOR_EXPLORER_ID = "endless_sectors";
+	/** Last wave of the fourth sector: clearing it flies into the fifth. */
+	static final int SECTOR_EXPLORER_WAVE = 40;
+	/** Achievement id of Last Stand. */
+	public static final String LAST_STAND_ID = "endless_last_stand";
+	/** Achievement id of Endless Veteran. */
+	public static final String VETERAN_ID = "endless_veteran";
+	/** Endless runs for Endless Veteran. */
+	static final int VETERAN_RUNS = 10;
+	/** Achievement id of Marathon. */
+	public static final String MARATHON_ID = "endless_marathon";
+	/** Play time in one run for Marathon, in milliseconds (15 minutes). */
+	public static final long MARATHON_MILLIS = 15 * 60 * 1000L;
+	/** Endless bosses beaten in the current run. */
+	private int runBossesBeaten;
+	/** Play time of the current run, pauses excluded, in milliseconds. */
+	private long runPlayMillis;
+	/** Counts finished endless runs for whichever profile is loaded. */
+	private static final EndlessMode.RunEndedListener RUN_ENDED =
+			summary -> Core.getAchievementManager().recordEndlessRunEnded();
 
 	/** Levels in one story act. */
 	private static final int LEVELS_PER_ACT = 10;
@@ -97,6 +134,7 @@ public class AchievementManager {
 		this.normalAchievements = new ArrayList<Achievement>();
 		this.tierAchievements = new ArrayList<Achievement>();
 		this.storyAchievements = new ArrayList<Achievement>();
+		this.endlessAchievements = new ArrayList<Achievement>();
 
 		// Page 1: normal achievements. Add new ones below.
 		addFirstKillAchievement();
@@ -121,6 +159,117 @@ public class AchievementManager {
 		// Page 3: story and boss achievements (GOG-148).
 		addStoryAchievements();
 		addBossAchievements();
+
+		// Page 4: endless achievements (GOG-143).
+		addEndlessAchievements();
+		EndlessMode.addRunEndedListener(RUN_ENDED);
+	}
+
+	/** Adds the 10 endless achievements. */
+	private void addEndlessAchievements() {
+		String[] tiers = {"Bronze", "Silver", "Gold"};
+		Color[] colors = {new Color(205, 127, 50), new Color(192, 192, 192),
+				new Color(255, 215, 0)};
+		for (int i = 0; i < VOYAGER_IDS.length; i++)
+			addEndlessAchievement(VOYAGER_IDS[i], tiers[i] + " Voyager",
+					"Clear endless wave " + VOYAGER_WAVES[i] + ".",
+					VOYAGER_WAVES[i], SpriteType.InfinityVoid, colors[i]);
+		addEndlessAchievement(ENDLESS_BOSS_ID, "Deep Space Slayer",
+				"Beat an endless boss.", 0, SpriteType.BossKill,
+				Color.ORANGE);
+		addEndlessAchievement(BOSS_RUSH_ID, "Boss Rush",
+				"Beat " + BOSS_RUSH_TARGET + " endless bosses in one run.",
+				BOSS_RUSH_TARGET, SpriteType.BossKill, new Color(255, 90, 60));
+		addEndlessAchievement(CLEAN_SWEEP_ID, "Clean Sweep",
+				"Clear an endless wave without a hit.", 0, SpriteType.Trophy,
+				new Color(120, 255, 200));
+		addEndlessAchievement(SECTOR_EXPLORER_ID, "Sector Explorer",
+				"Fly into all 5 sectors (wave 41).", SECTOR_EXPLORER_WAVE,
+				SpriteType.InfinityVoid, new Color(160, 32, 240));
+		addEndlessAchievement(LAST_STAND_ID, "Last Stand",
+				"Clear a wave with only 1 life left.", 0, SpriteType.Trophy,
+				new Color(230, 60, 60));
+		addEndlessAchievement(VETERAN_ID, "Endless Veteran",
+				"Play " + VETERAN_RUNS + " endless runs.", VETERAN_RUNS,
+				SpriteType.Trophy, new Color(90, 170, 255));
+		addEndlessAchievement(MARATHON_ID, "Marathon",
+				"Survive 15 minutes in one run.", 0, SpriteType.Trophy,
+				new Color(255, 215, 0));
+	}
+
+	/** Adds one achievement to page 4. */
+	private void addEndlessAchievement(final String id, final String name,
+			final String description, final int target,
+			final SpriteType icon, final Color color) {
+		this.endlessAchievements.add(new Achievement(id, name, description,
+				target, icon, this.playerProfile.isAchievementUnlocked(id),
+				Requirement.ENDLESS, color));
+	}
+
+	/** Starts counting a new endless run (bosses and play time) (GOG-143). */
+	public final void recordEndlessRunStarted() {
+		this.runBossesBeaten = 0;
+		this.runPlayMillis = 0;
+	}
+
+	/**
+	 * Records a cleared endless wave and unlocks the endless achievements
+	 * it completes (GOG-143).
+	 *
+	 * @param wave       Wave just cleared.
+	 * @param tookDamage Whether the player was hit during the wave.
+	 * @param livesLeft  Lives left after the wave.
+	 * @param bossWave   Whether the wave was a boss wave.
+	 * @param waveMillis Play time of the wave, pauses excluded.
+	 * @return Every achievement unlocked by this wave (may be empty).
+	 */
+	public final List<Achievement> recordEndlessWaveCleared(final int wave,
+			final boolean tookDamage, final int livesLeft,
+			final boolean bossWave, final long waveMillis) {
+		List<Achievement> unlocked = new ArrayList<Achievement>();
+		int bestBefore = this.playerProfile.getEndlessBestWave();
+		this.playerProfile.recordEndlessWaveCleared(wave);
+		this.runPlayMillis += Math.max(0, waveMillis);
+		for (int i = 0; i < VOYAGER_IDS.length; i++)
+			if (wave >= VOYAGER_WAVES[i])
+				addIfUnlocked(unlocked, VOYAGER_IDS[i]);
+		if (wave >= SECTOR_EXPLORER_WAVE)
+			addIfUnlocked(unlocked, SECTOR_EXPLORER_ID);
+		if (bossWave) {
+			this.runBossesBeaten++;
+			addIfUnlocked(unlocked, ENDLESS_BOSS_ID);
+			if (this.runBossesBeaten >= BOSS_RUSH_TARGET)
+				addIfUnlocked(unlocked, BOSS_RUSH_ID);
+		}
+		if (!tookDamage)
+			addIfUnlocked(unlocked, CLEAN_SWEEP_ID);
+		if (livesLeft == 1)
+			addIfUnlocked(unlocked, LAST_STAND_ID);
+		if (this.runPlayMillis >= MARATHON_MILLIS)
+			addIfUnlocked(unlocked, MARATHON_ID);
+		if (!unlocked.isEmpty() || wave > bestBefore)
+			saveProfile();
+		return unlocked;
+	}
+
+	/**
+	 * Records the end of an endless run, for Endless Veteran (GOG-143).
+	 * Called through {@link EndlessMode#fireRunEnded}.
+	 *
+	 * @return Endless Veteran if it was just unlocked, otherwise null.
+	 */
+	public final Achievement recordEndlessRunEnded() {
+		this.playerProfile.recordEndlessRunPlayed();
+		List<Achievement> unlocked = new ArrayList<Achievement>();
+		if (this.playerProfile.getEndlessRunsPlayed() >= VETERAN_RUNS)
+			addIfUnlocked(unlocked, VETERAN_ID);
+		saveProfile();
+		return unlocked.isEmpty() ? null : unlocked.get(0);
+	}
+
+	/** @return Endless bosses beaten in the current run. */
+	public final int getRunBossesBeaten() {
+		return this.runBossesBeaten;
 	}
 
 	/** Adds Flight School, one achievement per act, and Halfway There. */
@@ -708,7 +857,8 @@ public class AchievementManager {
 
 	/** @return Requirement text suitable for the achievement screen. */
 	public final String getRequirementText(final Achievement achievement) {
-		if (this.storyAchievements.contains(achievement))
+		if (this.storyAchievements.contains(achievement)
+				|| this.endlessAchievements.contains(achievement))
 			return achievement.getDescription();
 		if (achievement.getId().startsWith("item_use_"))
 			return achievement.getDescription();
@@ -739,6 +889,22 @@ public class AchievementManager {
 			return this.playerProfile.getStoryBossesDefeated().size() + "/"
 					+ STORY_BOSS_IDS.length;
 		if (this.storyAchievements.contains(achievement))
+			return "LOCKED";
+		// GOG-143: endless progress.
+		for (int i = 0; i < VOYAGER_IDS.length; i++)
+			if (achievement.getId().equals(VOYAGER_IDS[i]))
+				return Math.min(VOYAGER_WAVES[i],
+						this.playerProfile.getEndlessBestWave()) + "/"
+						+ VOYAGER_WAVES[i];
+		if (achievement.getId().equals(SECTOR_EXPLORER_ID))
+			return Math.min(SECTOR_EXPLORER_WAVE,
+					this.playerProfile.getEndlessBestWave()) + "/"
+					+ SECTOR_EXPLORER_WAVE;
+		if (achievement.getId().equals(VETERAN_ID))
+			return Math.min(VETERAN_RUNS,
+					this.playerProfile.getEndlessRunsPlayed()) + "/"
+					+ VETERAN_RUNS;
+		if (this.endlessAchievements.contains(achievement))
 			return "LOCKED";
 		if (achievement.getRequirement() == Requirement.LEVEL10_ALL_SHIPS) {
 			if (!this.level10RosterConfigured)
@@ -832,7 +998,13 @@ public class AchievementManager {
 				this.normalAchievements);
 		all.addAll(this.tierAchievements);
 		all.addAll(this.storyAchievements);
+		all.addAll(this.endlessAchievements);
 		return Collections.unmodifiableList(all);
+	}
+
+	/** @return Read-only list of endless achievements (page 4). */
+	public final List<Achievement> getEndlessAchievements() {
+		return Collections.unmodifiableList(this.endlessAchievements);
 	}
 
 	/** @return Read-only list of story and boss achievements (page 3). */
