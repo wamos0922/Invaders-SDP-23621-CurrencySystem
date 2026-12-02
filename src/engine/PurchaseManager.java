@@ -150,7 +150,7 @@ public final class PurchaseManager {
 	/**
 	 * @return Shared instance of PurchaseManager.
 	 */
-	public static PurchaseManager getInstance() {
+	public static synchronized PurchaseManager getInstance() {
 		if (instance == null)
 			instance = new PurchaseManager();
 		return instance;

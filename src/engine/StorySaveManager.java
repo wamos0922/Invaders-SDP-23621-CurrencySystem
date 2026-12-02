@@ -116,7 +116,11 @@ public final class StorySaveManager {
         try (DirectoryStream<Path> files = Files.newDirectoryStream(DIR, "*.properties")) {
             for (Path path : files) {
                 try { slots.add(read(path)); }
-                catch (Exception ignored) { /* Skip malformed save; never crash the menu. */ }
+                catch (Exception e) {
+                    // Skip malformed save; never crash the menu, but leave a trace.
+                    java.util.logging.Logger.getLogger(StorySaveManager.class.getName())
+                            .warning("Skipped unreadable story save " + path + ": " + e);
+                }
             }
         }
         slots.sort(Comparator.comparingLong((Slot s) -> s.updated).reversed());

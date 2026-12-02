@@ -72,7 +72,7 @@ public final class SoundManager {
 	 *
 	 * @return Shared instance of SoundManager.
 	 */
-	public static SoundManager getInstance() {
+	public static synchronized SoundManager getInstance() {
 		if (instance == null)
 			instance = new SoundManager();
 		return instance;

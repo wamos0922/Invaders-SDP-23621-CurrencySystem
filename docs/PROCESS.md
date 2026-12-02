@@ -155,7 +155,7 @@ Update this list as work is done. Last updated 2 Dec 2026, 00:50 KST (Team Meeti
 **Still to do**
 - [x] Close or remove GOG-36 ("cancel"): no longer in Jira.
 - [x] GOG-70: no longer needed, the epic is Done.
-- [ ] Decide the tool for static analysis (SpotBugs, Checkstyle or SonarLint). GOG-68 (Akif) is due 3 Dec and has not started.
+- [x] Decided the tool for static analysis: SpotBugs 4.8.6, with IntelliJ inspections and metrics as extra evidence. GOG-68 is owned by Akif.
 - [ ] Set the WIP limit to 3 in Jira (In Review already exists and is where testing happens; the Testing column was cancelled).
 - [ ] Agree whether parent tickets count toward the WIP limit. Proposed: only work tickets count (subtasks, and tasks or features without subtasks); parents and epics do not.
 - [x] CI `tests` job added (GOG-103, 26 Nov); the tests that cannot run on CI are excluded (section 11).
@@ -313,7 +313,7 @@ Save images in `docs/process/images/` and date every file name. The "before" scr
 - [ ] `list-after-2026-12-02.png`: the list view after the 1-2 Dec cleanup (every open ticket with an owner, due date and parent)
 
 **Later**
-- [ ] Static-analysis results (before and after)
+- [x] Static-analysis results (before and after): [`process/static-analysis-report.md`](process/static-analysis-report.md)
 - [ ] PR review examples
 - [ ] Test results
 - [ ] Weekly check-in notes (section 12)

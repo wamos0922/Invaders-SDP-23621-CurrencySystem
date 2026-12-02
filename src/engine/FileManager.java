@@ -15,6 +15,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.net.URLDecoder;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -224,7 +225,7 @@ public final class FileManager {
 		try {
 			inputStream = FileManager.class.getClassLoader()
 					.getResourceAsStream("scores");
-			reader = new BufferedReader(new InputStreamReader(inputStream));
+			reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
 
 			Score highScore = null;
 			String name = reader.readLine();

@@ -1243,7 +1243,7 @@ public final class Core {
 		return FileManager.getInstance();
 	}
 
-	public static AchievementManager getAchievementManager() {
+	public static synchronized AchievementManager getAchievementManager() {
 		if (achievementManager == null) {
 			achievementManager = new AchievementManager();
 

@@ -43,7 +43,7 @@ public final class StaminaManager {
      *
      * @return Singleton stamina manager.
      */
-    public static StaminaManager getInstance() {
+    public static synchronized StaminaManager getInstance() {
         if (instance == null)
             instance = new StaminaManager();
         return instance;
