@@ -20,14 +20,9 @@ import endless.EndlessCardVisuals;
  */
 public final class EndlessCardSelectionScreen extends Screen {
     private static final long CENTRAL_SPIN_MILLIS = 3000L;
-    private static final long SPLIT_MILLIS = 650L;
-    private static final int CARD_WIDTH = 154;
-    private static final int CARD_HEIGHT = 207;
-    private static final int TOP_ROW_Y = 62;
-    private static final int BOTTOM_ROW_Y = 288;
-    private static final int TOP_LEFT_X = 61;
-    private static final int TOP_RIGHT_X = 233;
-    private static final int BOTTOM_X = 147;
+    private static final long CAROUSEL_REVEAL_MILLIS = 700L;
+    private static final long CAROUSEL_SLIDE_MILLIS = 1000L;
+    private static final double CARD_ASPECT = 880.0 / 1200.0;
 
     private static final Color TEXT = new Color(255, 244, 220);
     private static final Color SELECTED = new Color(255, 224, 92);
@@ -37,6 +32,8 @@ public final class EndlessCardSelectionScreen extends Screen {
     private final long animationStartedAt;
 
     private int selectedIndex;
+    private int previousSelectedIndex;
+    private long selectionChangedAt;
     private boolean waitingForInputRelease;
     private boolean previousMouseDown;
     private boolean previousConfirmDown;
@@ -46,10 +43,6 @@ public final class EndlessCardSelectionScreen extends Screen {
     private boolean previousTwoDown;
     private boolean previousThreeDown;
 
-    // Track mouse movement so a stationary pointer cannot override keyboard navigation.
-    private int previousMouseX = Integer.MIN_VALUE;
-    private int previousMouseY = Integer.MIN_VALUE;
-
     public EndlessCardSelectionScreen(final int width, final int height,
             final int fps, final EndlessCardManager manager,
             final List<EndlessCard> cardChoices) {
@@ -58,7 +51,9 @@ public final class EndlessCardSelectionScreen extends Screen {
             throw new IllegalArgumentException("manager and cardChoices are required");
         this.cardManager = manager;
         this.choices = cardChoices;
-        this.selectedIndex = 0;
+        this.selectedIndex = Math.min(1, cardChoices.size() - 1);
+        this.previousSelectedIndex = this.selectedIndex;
+        this.selectionChangedAt = System.currentTimeMillis();
         this.animationStartedAt = System.currentTimeMillis();
         this.waitingForInputRelease = true;
         this.previousMouseDown = inputManager.isLeftMousePressed();
@@ -68,8 +63,6 @@ public final class EndlessCardSelectionScreen extends Screen {
         this.previousOneDown = inputManager.isKeyDown(KeyEvent.VK_1);
         this.previousTwoDown = inputManager.isKeyDown(KeyEvent.VK_2);
         this.previousThreeDown = inputManager.isKeyDown(KeyEvent.VK_3);
-        this.previousMouseX = inputManager.getMouseX();
-        this.previousMouseY = inputManager.getMouseY();
     }
 
     @Override
@@ -108,18 +101,8 @@ public final class EndlessCardSelectionScreen extends Screen {
 
         int mouseX = inputManager.getMouseX();
         int mouseY = inputManager.getMouseY();
-        boolean mouseMoved = mouseX != previousMouseX
-                || mouseY != previousMouseY;
-
-        if (mouseMoved) {
-            int hovered = cardAt(mouseX, mouseY);
-            if (hovered >= 0)
-                selectedIndex = hovered;
-        }
-
-        previousMouseX = mouseX;
-        previousMouseY = mouseY;
-
+        // Hovering previews does not commit a choice; side clicks slide
+        // to that card, while clicking the centred card confirms it.
         if (oneDown && !previousOneDown) {
             chooseIndex(0);
         } else if (twoDown && !previousTwoDown) {
@@ -127,15 +110,18 @@ public final class EndlessCardSelectionScreen extends Screen {
         } else if (threeDown && !previousThreeDown) {
             chooseIndex(2);
         } else if (leftDown && !previousLeftDown) {
-            selectedIndex = Math.max(0, selectedIndex - 1);
+            setSelectedIndex((selectedIndex + choices.size() - 1) % choices.size());
         } else if (rightDown && !previousRightDown) {
-            selectedIndex = Math.min(choices.size() - 1, selectedIndex + 1);
+            setSelectedIndex((selectedIndex + 1) % choices.size());
         } else if (confirmDown && !previousConfirmDown) {
             chooseIndex(selectedIndex);
         } else if (mouseDown && !previousMouseDown) {
             int clicked = cardAt(mouseX, mouseY);
-            if (clicked >= 0)
+            if (clicked == selectedIndex) {
                 chooseIndex(clicked);
+            } else if (clicked >= 0) {
+                setSelectedIndex(clicked);
+            }
         }
 
         rememberInput(mouseDown, confirmDown, leftDown, rightDown,
@@ -170,12 +156,21 @@ public final class EndlessCardSelectionScreen extends Screen {
         previousThreeDown = threeDown;
     }
 
+    private void setSelectedIndex(final int index) {
+        if (index == selectedIndex || index < 0 || index >= choices.size())
+            return;
+        previousSelectedIndex = selectedIndex;
+        selectedIndex = index;
+        selectionChangedAt = System.currentTimeMillis();
+    }
+
     private long elapsed() {
         return System.currentTimeMillis() - animationStartedAt;
     }
 
     private boolean isSelectionReady() {
-        return elapsed() >= CENTRAL_SPIN_MILLIS + SPLIT_MILLIS;
+        return elapsed() >= CENTRAL_SPIN_MILLIS + CAROUSEL_REVEAL_MILLIS
+                && System.currentTimeMillis() - selectionChangedAt >= CAROUSEL_SLIDE_MILLIS;
     }
 
     private void chooseIndex(final int index) {
@@ -188,19 +183,31 @@ public final class EndlessCardSelectionScreen extends Screen {
     private int cardAt(final int mouseX, final int mouseY) {
         if (!isSelectionReady())
             return -1;
-        int[][] bounds = {
-            { TOP_LEFT_X, TOP_ROW_Y },
-            { TOP_RIGHT_X, TOP_ROW_Y },
-            { BOTTOM_X, BOTTOM_ROW_Y }
-        };
-        for (int i = 0; i < choices.size(); i++) {
-            int x = bounds[i][0];
-            int y = bounds[i][1];
-            if (mouseX >= x && mouseX < x + CARD_WIDTH
-                    && mouseY >= y && mouseY < y + CARD_HEIGHT)
-                return i;
-        }
+        int centerX = width / 2;
+        int centerY = carouselCenterY();
+        int cardWidth = carouselCardWidth();
+        int cardHeight = (int) Math.round(cardWidth / CARD_ASPECT);
+        int left = centerX - cardWidth / 2;
+        int right = centerX + cardWidth / 2;
+        int top = centerY - cardHeight / 2;
+        int bottom = centerY + cardHeight / 2;
+        if (mouseX >= left && mouseX <= right && mouseY >= top && mouseY <= bottom)
+            return selectedIndex;
+        if (mouseX < left && mouseX >= 0 && mouseY >= top - 24 && mouseY <= bottom + 24)
+            return (selectedIndex + choices.size() - 1) % choices.size();
+        if (mouseX > right && mouseX < width && mouseY >= top - 24 && mouseY <= bottom + 24)
+            return (selectedIndex + 1) % choices.size();
         return -1;
+    }
+
+    private int carouselCardWidth() {
+        int availableHeight = Math.max(180, (int) (height * 0.80));
+        return Math.max(110, Math.min((int) (width * 0.62),
+                (int) (availableHeight * CARD_ASPECT)));
+    }
+
+    private int carouselCenterY() {
+        return height / 2 + 4;
     }
 
     private void draw() {
@@ -209,21 +216,21 @@ public final class EndlessCardSelectionScreen extends Screen {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                 RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 
         long time = elapsed();
         if (time < CENTRAL_SPIN_MILLIS) {
             drawCentralSpin(g, time);
         } else {
-            drawManager.drawCenteredRegularString(this, "Choose One", 34, TEXT);
+            drawManager.drawCenteredRegularString(this, "CHOOSE ONE", 34, TEXT);
             drawManager.drawCenteredRegularString(this,
-                    "Select one card to continue", 50, TEXT);
-            drawSeparatedCards(g, time - CENTRAL_SPIN_MILLIS);
+                    "SLIDE LEFT OR RIGHT TO EXPLORE", 50, TEXT);
+            drawCarousel(g, time - CENTRAL_SPIN_MILLIS);
         }
 
         if (isSelectionReady())
             drawManager.drawKeyHints(this,
-                    "click a card | 1-3 select | arrows move | space confirm");
+                    "click side cards or arrows | LEFT / RIGHT move | ENTER select");
         drawManager.completeDrawing(this);
     }
 
@@ -232,8 +239,10 @@ public final class EndlessCardSelectionScreen extends Screen {
         double p = Math.max(0.0, Math.min(1.0,
                 time / (double) CENTRAL_SPIN_MILLIS));
         double eased = p * p * (3.0 - 2.0 * p);
-        int w = (int) Math.round(25 + (CARD_WIDTH - 25) * eased);
-        int h = (int) Math.round(34 + (CARD_HEIGHT - 34) * eased);
+        int cardWidth = carouselCardWidth();
+        int cardHeight = (int) Math.round(cardWidth / CARD_ASPECT);
+        int w = (int) Math.round(25 + (cardWidth - 25) * eased);
+        int h = (int) Math.round(34 + (cardHeight - 34) * eased);
         double angle = time / (double) CENTRAL_SPIN_MILLIS
                 * Math.PI * 2.0 * 5.5;
         BufferedImage frame = EndlessCardVisuals.pickupFrame();
@@ -245,58 +254,104 @@ public final class EndlessCardSelectionScreen extends Screen {
         }
     }
 
-    /** The centre card separates into two upper choices and one lower choice. */
-    private void drawSeparatedCards(final Graphics2D g, final long splitTime) {
-        double p = Math.max(0.0, Math.min(1.0,
-                splitTime / (double) SPLIT_MILLIS));
-        double eased = 1.0 - Math.pow(1.0 - p, 3.0);
-        int[][] target = {
-            { TOP_LEFT_X, TOP_ROW_Y },
-            { TOP_RIGHT_X, TOP_ROW_Y },
-            { BOTTOM_X, BOTTOM_ROW_Y }
-        };
-        double[][] origins = {
-            { width / 2.0 - CARD_WIDTH / 2.0, height / 2.0 - CARD_HEIGHT / 2.0 },
-            { width / 2.0 - CARD_WIDTH / 2.0, height / 2.0 - CARD_HEIGHT / 2.0 },
-            { width / 2.0 - CARD_WIDTH / 2.0, height / 2.0 - CARD_HEIGHT / 2.0 }
-        };
+    /** Draws one large centred card with two partially visible side previews. */
+    private void drawCarousel(final Graphics2D g, final long revealTime) {
+        double reveal = Math.max(0.0, Math.min(1.0,
+                revealTime / (double) CAROUSEL_REVEAL_MILLIS));
+        double revealEase = 1.0 - Math.pow(1.0 - reveal, 3.0);
+        double slide = Math.max(0.0, Math.min(1.0,
+                (System.currentTimeMillis() - selectionChangedAt) / (double) CAROUSEL_SLIDE_MILLIS));
+        slide = slide * slide * (3.0 - 2.0 * slide);
 
-        for (int i = 0; i < choices.size(); i++) {
-            double x = origins[i][0]
-                    + (target[i][0] - origins[i][0]) * eased;
-            double y = origins[i][1]
-                    + (target[i][1] - origins[i][1]) * eased;
-            double angle = (1.0 - eased) * Math.PI * 2.0 * (i % 2 == 0 ? 1 : -1);
-            EndlessCard card = choices.get(i);
-            int nextLevel = cardManager.getLevel(card.getId()) + 1;
-            BufferedImage art = EndlessCardVisuals.cardArt(
-                    card.getId(), nextLevel);
-            boolean selected = i == selectedIndex && isSelectionReady();
-            if (art != null) {
-                EndlessCardVisuals.drawFlip(g, art,
-                        x + CARD_WIDTH / 2.0, y + CARD_HEIGHT / 2.0,
-                        CARD_WIDTH, CARD_HEIGHT, angle, false);
-                if (selected) {
-                    Color oldColor = g.getColor();
-                    Stroke oldStroke = g.getStroke();
-                    g.setColor(SELECTED);
-                    g.setStroke(new BasicStroke(3f));
-                    g.drawRect((int) Math.round(x) + 2,
-                            (int) Math.round(y) + 2,
-                            CARD_WIDTH - 4, CARD_HEIGHT - 4);
-                    g.setColor(oldColor);
-                    g.setStroke(oldStroke);
+        int cardWidth = carouselCardWidth();
+        int cardHeight = (int) Math.round(cardWidth / CARD_ASPECT);
+        int centerX = width / 2;
+        int centerY = carouselCenterY();
+        int sideWidth = Math.max(72, (int) (cardWidth * 0.61));
+        int sideHeight = (int) Math.round(sideWidth / CARD_ASPECT);
+        int sideOffset = (int) (cardWidth * 0.72);
+
+        // Draw side cards first and the card nearest the centre last.
+        // This keeps the selected card above the previews throughout the slide.
+        for (int pass = 0; pass < 2; pass++) {
+            for (int index = 0; index < choices.size(); index++) {
+                double oldOffset = carouselOffset(index, previousSelectedIndex);
+                double newOffset = carouselOffset(index, selectedIndex);
+                double offset = oldOffset + (newOffset - oldOffset) * slide;
+                double prominence = Math.max(0.0, 1.0 - Math.abs(offset));
+                boolean centreLayer = Math.abs(offset) < 0.48;
+                if ((pass == 0 && centreLayer) || (pass == 1 && !centreLayer))
+                    continue;
+
+                EndlessCard card = choices.get(index);
+                double centreScale = 0.88 + 0.12 * revealEase;
+                // Interpolate size continuously: never snap between side and centre sizes.
+                double sideScale = 0.92 + 0.08 * prominence;
+                double sideW = sideWidth * sideScale;
+                double centreW = cardWidth * centreScale;
+                int w = (int) Math.round(sideW + (centreW - sideW) * prominence);
+                int h = (int) Math.round(w / CARD_ASPECT);
+                double x = centerX + offset * sideOffset * revealEase;
+                double y = centerY + (1.0 - prominence) * 12.0 * revealEase;
+                float alpha = (float) (0.58 + 0.42 * prominence);
+
+                Graphics2D layer = (Graphics2D) g.create();
+                try {
+                    layer.setComposite(java.awt.AlphaComposite.getInstance(
+                            java.awt.AlphaComposite.SRC_OVER, alpha));
+                    BufferedImage art = EndlessCardVisuals.cardArt(card.getId(),
+                            cardManager.getLevel(card.getId()) + 1);
+                    if (art != null) {
+                        EndlessCardVisuals.drawFlip(layer, art, x, y, w, h,
+                                -0.10 * offset, false);
+                    } else {
+                        BufferedImage frame = EndlessCardVisuals.frame(card.getCategory());
+                        EndlessCardVisuals.drawFlip(layer, frame, x, y, w, h,
+                                -0.10 * offset, false);
+                        drawPlaceholder(layer, card, (int) (x - w / 2),
+                                (int) (y - h / 2), w, h, prominence > 0.85);
+                    }
+                    if (prominence > 0.85) {
+                        Color oldColor = layer.getColor();
+                        Stroke oldStroke = layer.getStroke();
+                        layer.setColor(SELECTED);
+                        layer.setStroke(new BasicStroke(3f));
+                        layer.drawRect((int) x - w / 2 + 2,
+                                (int) y - h / 2 + 2, w - 4, h - 4);
+                        layer.setColor(oldColor);
+                        layer.setStroke(oldStroke);
+                    }
+                } finally {
+                    layer.dispose();
                 }
-            } else {
-                BufferedImage frame = EndlessCardVisuals.frame(
-                        card.getCategory());
-                EndlessCardVisuals.drawFlip(g, frame,
-                        x + CARD_WIDTH / 2.0, y + CARD_HEIGHT / 2.0,
-                        CARD_WIDTH, CARD_HEIGHT, angle, false);
-                drawPlaceholder(g, card, (int) Math.round(x),
-                        (int) Math.round(y), CARD_WIDTH, CARD_HEIGHT, selected);
             }
         }
+
+        drawArrow(g, Math.max(24, centerX - sideOffset - sideWidth / 2 - 10),
+                centerY, false);
+        drawArrow(g, Math.min(width - 24, centerX + sideOffset + sideWidth / 2 + 10),
+                centerY, true);
+    }
+
+    private double carouselOffset(final int index, final int anchor) {
+        int offset = (index - anchor + choices.size()) % choices.size();
+        if (offset > choices.size() / 2)
+            offset -= choices.size();
+        return offset;
+    }
+
+    private void drawArrow(final Graphics2D g, final int x,
+            final int y, final boolean right) {
+        int radius = Math.max(15, Math.min(23, width / 28));
+        g.setColor(new Color(220, 255, 112));
+        g.fillOval(x - radius, y - radius, radius * 2, radius * 2);
+        g.setColor(new Color(22, 35, 24));
+        g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        int direction = right ? 1 : -1;
+        int cx = x - direction * 4;
+        g.drawLine(cx, y, cx + direction * 10, y);
+        g.drawLine(cx + direction * 10, y, cx + direction * 4, y - 6);
+        g.drawLine(cx + direction * 10, y, cx + direction * 4, y + 6);
     }
 
     private void drawPlaceholder(final Graphics2D g, final EndlessCard card,
