@@ -2624,6 +2624,29 @@ public final class DrawManager {
 	}
 
 	/**
+	 * Draws part of a picture into a box on screen, scaled, keeping hard
+	 * pixel edges (endless sector layers, GOG-137).
+	 *
+	 * @param image Picture to draw; nothing is drawn if null.
+	 * @param dx1   Left edge on screen.
+	 * @param dy1   Top edge on screen.
+	 * @param dx2   Right edge on screen.
+	 * @param dy2   Bottom edge on screen.
+	 * @param sx1   Left edge in the picture.
+	 * @param sy1   Top edge in the picture.
+	 * @param sx2   Right edge in the picture.
+	 * @param sy2   Bottom edge in the picture.
+	 */
+	public void drawImageRegion(final BufferedImage image, final int dx1,
+			final int dy1, final int dx2, final int dy2, final int sx1,
+			final int sy1, final int sx2, final int sy2) {
+		if (image == null)
+			return;
+		backBufferGraphics.drawImage(image, dx1, dy1, dx2, dy2, sx1, sy1, sx2,
+				sy2, null);
+	}
+
+	/**
 	 * Draws a picture scaled to a box, keeping hard pixel edges
 	 * (shard icons, GOG-51).
 	 *
