@@ -1762,7 +1762,11 @@ public class GameScreen extends Screen {
 		drawManager.drawLives(this, this.lives, realLives(),
 				this.vulnerableActive ? "VULNERABLE " + ((left + 999) / 1000) + "s" : "",
 				this.lifeHud, hudNow);
-		drawManager.drawLevel(this, this.level);
+		// Endless shows the wave instead of the level (GOG-139).
+		if (EndlessMode.isEnabled())
+			drawManager.drawWave(this, this.level);
+		else
+			drawManager.drawLevel(this, this.level);
 		// Explicit Y (36, not the 25 default): the level indicator now
 		// sits centred at y=14, and the coin icon is tall enough that at
 		// y=25 it climbs into the level text above it. Dropping it to its
