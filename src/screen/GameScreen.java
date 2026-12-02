@@ -248,6 +248,8 @@ public class GameScreen extends Screen {
 	private Set<Coin> coins;
 	/** Story background for this level, or null for endless mode (GOG-14). */
 	private java.awt.image.BufferedImage storyBackground;
+	/** Scrolling endless sector behind the waves, or null (GOG-137). */
+	private engine.EndlessSectors endlessSector;
 	/** Small animations on top of the story background (GOG-14). */
 	private engine.StoryBackgroundEffects backgroundEffects;
 
@@ -448,6 +450,14 @@ public class GameScreen extends Screen {
 				.isEnabled() ? engine.EndlessBackground.get() : null;
 		if (endlessBackground != null) {
 			this.storyBackground = endlessBackground;
+			this.backgroundEffects = null;
+		}
+		// GOG-137: endless flies through a new scrolling sector every 10
+		// waves. It replaces the single image above when its files exist.
+		this.endlessSector = EndlessMode.isEnabled()
+				? engine.EndlessSectors.forWave(this.level) : null;
+		if (this.endlessSector != null) {
+			this.storyBackground = null;
 			this.backgroundEffects = null;
 		}
 		this.score = gameState.getScore();
@@ -1637,6 +1647,8 @@ public class GameScreen extends Screen {
 			return;
 		}
 		drawManager.initDrawing(this);
+		if (this.endlessSector != null)
+			this.endlessSector.draw(drawManager, this);
 		if (this.storyBackground != null) {
 			drawManager.drawBackground(this, this.storyBackground);
 			if (this.backgroundEffects != null)
