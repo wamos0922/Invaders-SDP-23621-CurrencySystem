@@ -62,6 +62,28 @@ public class AchievementManager {
 	private List<Achievement> normalAchievements;
 	/** Tier achievements, shown on page 2 of the achievements screen. */
 	private List<Achievement> tierAchievements;
+	/** Story and boss achievements, shown on page 3 (GOG-148). */
+	private List<Achievement> storyAchievements;
+
+	/** Levels in one story act. */
+	private static final int LEVELS_PER_ACT = 10;
+	/** Story levels for Halfway There. */
+	private static final int HALFWAY_LEVELS_TARGET = 20;
+	/** Story boss levels, in order: 10, 20, 30, 40. */
+	private static final String[] STORY_BOSS_IDS =
+			{"ai_warship", "tempest_queen", "ring_dreadnought", "ai_commander"};
+	/** Longest boss fight, in milliseconds, that still counts as Speed Kill. */
+	public static final long SPEED_KILL_MILLIS = 60000;
+	/** Achievement id of Flight School. */
+	public static final String FLIGHT_SCHOOL_ID = "flight_school";
+	/** Achievement id of Halfway There. */
+	public static final String HALFWAY_ID = "story_halfway";
+	/** Achievement id of Boss Hunter. */
+	public static final String BOSS_HUNTER_ID = "boss_hunter";
+	/** Achievement id of Untouchable. */
+	public static final String UNTOUCHABLE_ID = "boss_untouchable";
+	/** Achievement id of Speed Kill. */
+	public static final String SPEED_KILL_ID = "boss_speed_kill";
 
 	/** Creates the manager and loads the saved player profile. */
 	public AchievementManager() {
@@ -74,6 +96,7 @@ public class AchievementManager {
 
 		this.normalAchievements = new ArrayList<Achievement>();
 		this.tierAchievements = new ArrayList<Achievement>();
+		this.storyAchievements = new ArrayList<Achievement>();
 
 		// Page 1: normal achievements. Add new ones below.
 		addFirstKillAchievement();
@@ -94,6 +117,157 @@ public class AchievementManager {
 		addAccuracyAchievements();
         addRunCoinAchievements();
 		addItemUseAchievements();
+
+		// Page 3: story and boss achievements (GOG-148).
+		addStoryAchievements();
+		addBossAchievements();
+	}
+
+	/** Adds Flight School, one achievement per act, and Halfway There. */
+	private void addStoryAchievements() {
+		addStoryAchievement(FLIGHT_SCHOOL_ID, "Flight School",
+				"Finish the tutorial, no skipping.", 0,
+				Requirement.ENEMY_KILLS, SpriteType.FirstFlight,
+				new Color(120, 200, 255));
+		addStoryAchievement(actId(1), "Earthbound No More",
+				"Clear Act 1 (levels 1-10).", LEVELS_PER_ACT,
+				Requirement.STORY_LEVELS, SpriteType.Trophy,
+				new Color(90, 170, 255));
+		addStoryAchievement(actId(2), "Eye of the Storm",
+				"Clear Act 2 (levels 11-20).", LEVELS_PER_ACT,
+				Requirement.STORY_LEVELS, SpriteType.Trophy,
+				new Color(170, 120, 255));
+		addStoryAchievement(actId(3), "Planet Two Liberated",
+				"Clear Act 3 (levels 21-30).", LEVELS_PER_ACT,
+				Requirement.STORY_LEVELS, SpriteType.Trophy,
+				new Color(230, 110, 120));
+		addStoryAchievement(HALFWAY_ID, "Halfway There",
+				"Clear " + HALFWAY_LEVELS_TARGET + " story levels.",
+				HALFWAY_LEVELS_TARGET, Requirement.STORY_LEVELS,
+				SpriteType.Trophy, new Color(255, 215, 0));
+	}
+
+	/** Adds one achievement per story boss, Boss Hunter, Untouchable and Speed Kill. */
+	private void addBossAchievements() {
+		String[] names = {"Warship Down", "Calm After the Storm",
+				"Ring Breaker", "Commander Fallen"};
+		String[] bosses = {"the AI Warship", "the Tempest Queen",
+				"the Ring Dreadnought", "the AI Commander"};
+		for (int i = 0; i < STORY_BOSS_IDS.length; i++)
+			addStoryAchievement(bossId(STORY_BOSS_IDS[i]), names[i],
+					"Defeat " + bosses[i] + ".", 0, Requirement.STORY_BOSSES,
+					SpriteType.BossKill, Color.ORANGE);
+		addStoryAchievement(BOSS_HUNTER_ID, "Boss Hunter",
+				"Defeat all " + STORY_BOSS_IDS.length + " story bosses.",
+				STORY_BOSS_IDS.length, Requirement.STORY_BOSSES,
+				SpriteType.BossKill, new Color(255, 215, 0));
+		addStoryAchievement(UNTOUCHABLE_ID, "Untouchable",
+				"Beat a story boss without a hit.", 0,
+				Requirement.STORY_BOSSES, SpriteType.BossKill,
+				new Color(120, 255, 200));
+		addStoryAchievement(SPEED_KILL_ID, "Speed Kill",
+				"Beat a story boss in " + SPEED_KILL_MILLIS / 1000
+						+ " seconds.", 0, Requirement.STORY_BOSSES,
+				SpriteType.BossKill, new Color(255, 90, 60));
+	}
+
+	/** Adds one achievement to page 3. */
+	private void addStoryAchievement(final String id, final String name,
+			final String description, final int target,
+			final Requirement requirement, final SpriteType icon,
+			final Color color) {
+		this.storyAchievements.add(new Achievement(id, name, description,
+				target, icon, this.playerProfile.isAchievementUnlocked(id),
+				requirement, color));
+	}
+
+	/** @return Achievement id for clearing one act (1-3). */
+	static String actId(final int act) {
+		return "story_act" + act;
+	}
+
+	/** @return Achievement id for defeating one story boss. */
+	static String bossId(final String boss) {
+		return "boss_" + boss;
+	}
+
+	/**
+	 * @return Story boss id for a boss level (10, 20, 30, 40), or null for
+	 *         any other level.
+	 */
+	static String storyBossForLevel(final int level) {
+		if (level < LEVELS_PER_ACT || level % LEVELS_PER_ACT != 0
+				|| level / LEVELS_PER_ACT > STORY_BOSS_IDS.length)
+			return null;
+		return STORY_BOSS_IDS[level / LEVELS_PER_ACT - 1];
+	}
+
+	/** @return How many levels of one act (1-4) are cleared. */
+	public final int getActLevelsCleared(final int act) {
+		int count = 0;
+		for (int level : this.playerProfile.getStoryLevelsCleared())
+			if (level > (act - 1) * LEVELS_PER_ACT && level <= act * LEVELS_PER_ACT)
+				count++;
+		return count;
+	}
+
+	/**
+	 * Records that the tutorial was finished (not skipped) (GOG-148).
+	 *
+	 * @return Flight School if it was just unlocked, otherwise null.
+	 */
+	public final Achievement recordTutorialCompleted() {
+		return unlockById(FLIGHT_SCHOOL_ID);
+	}
+
+	/**
+	 * Records a cleared story level and unlocks the story and boss
+	 * achievements it completes (GOG-148). Call only for real story
+	 * attempts, not endless or challenges.
+	 *
+	 * @param level         Story level just cleared, 1 to 40.
+	 * @param tookDamage    Whether the player was hit during the level.
+	 * @param bossFightMillis How long the boss fight took, or a negative
+	 *                      value when the level has no boss.
+	 * @return Every achievement unlocked by this level (may be empty).
+	 */
+	public final List<Achievement> recordStoryLevelCleared(final int level,
+			final boolean tookDamage, final long bossFightMillis) {
+		List<Achievement> unlocked = new ArrayList<Achievement>();
+		boolean changed = this.playerProfile.recordStoryLevelCleared(level);
+		for (int act = 1; act <= 3; act++)
+			if (getActLevelsCleared(act) >= LEVELS_PER_ACT)
+				addIfUnlocked(unlocked, actId(act));
+		if (this.playerProfile.getStoryLevelsCleared().size()
+				>= HALFWAY_LEVELS_TARGET)
+			addIfUnlocked(unlocked, HALFWAY_ID);
+
+		String boss = storyBossForLevel(level);
+		if (boss != null) {
+			changed |= this.playerProfile.recordStoryBossDefeated(boss);
+			addIfUnlocked(unlocked, bossId(boss));
+			if (this.playerProfile.getStoryBossesDefeated().size()
+					>= STORY_BOSS_IDS.length)
+				addIfUnlocked(unlocked, BOSS_HUNTER_ID);
+			if (!tookDamage)
+				addIfUnlocked(unlocked, UNTOUCHABLE_ID);
+			if (bossFightMillis >= 0 && bossFightMillis <= SPEED_KILL_MILLIS)
+				addIfUnlocked(unlocked, SPEED_KILL_ID);
+		}
+		if (changed || !unlocked.isEmpty())
+			saveProfile();
+		return unlocked;
+	}
+
+	/** Unlocks one achievement without saving, and lists it if it was locked. */
+	private void addIfUnlocked(final List<Achievement> unlocked,
+			final String id) {
+		for (Achievement achievement : getAchievements())
+			if (achievement.getId().equals(id) && !achievement.isUnlocked()) {
+				achievement.unlock();
+				this.playerProfile.unlockAchievement(id);
+				unlocked.add(achievement);
+			}
 	}
 
 	/** Adds the First Flight achievement. */
@@ -534,6 +708,8 @@ public class AchievementManager {
 
 	/** @return Requirement text suitable for the achievement screen. */
 	public final String getRequirementText(final Achievement achievement) {
+		if (this.storyAchievements.contains(achievement))
+			return achievement.getDescription();
 		if (achievement.getId().startsWith("item_use_"))
 			return achievement.getDescription();
 		if (achievement.getRequirement() == Requirement.ACCURACY)
@@ -551,6 +727,19 @@ public class AchievementManager {
 	public final String getProgressText(final Achievement achievement) {
 		if (achievement.isUnlocked())
 			return "UNLOCKED";
+		// GOG-148: story and boss progress.
+		for (int act = 1; act <= 3; act++)
+			if (achievement.getId().equals(actId(act)))
+				return getActLevelsCleared(act) + "/" + LEVELS_PER_ACT;
+		if (achievement.getId().equals(HALFWAY_ID))
+			return Math.min(HALFWAY_LEVELS_TARGET,
+					this.playerProfile.getStoryLevelsCleared().size()) + "/"
+					+ HALFWAY_LEVELS_TARGET;
+		if (achievement.getId().equals(BOSS_HUNTER_ID))
+			return this.playerProfile.getStoryBossesDefeated().size() + "/"
+					+ STORY_BOSS_IDS.length;
+		if (this.storyAchievements.contains(achievement))
+			return "LOCKED";
 		if (achievement.getRequirement() == Requirement.LEVEL10_ALL_SHIPS) {
 			if (!this.level10RosterConfigured)
 				return "PENDING";
@@ -642,7 +831,13 @@ public class AchievementManager {
 		List<Achievement> all = new ArrayList<Achievement>(
 				this.normalAchievements);
 		all.addAll(this.tierAchievements);
+		all.addAll(this.storyAchievements);
 		return Collections.unmodifiableList(all);
+	}
+
+	/** @return Read-only list of story and boss achievements (page 3). */
+	public final List<Achievement> getStoryAchievements() {
+		return Collections.unmodifiableList(this.storyAchievements);
 	}
 
 	/** @return Read-only list of normal achievements (page 1). */
