@@ -62,6 +62,7 @@ public final class EndlessBossesTest {
     public static void main(String[] args) throws Exception {
         Core.getLogger().setUseParentHandlers(false);
         bossWavesAndCycles();
+        hudShowsWaveAndBoss();
         deckShowsEveryBossBeforeRepeating();
         healthGrowsEachCycleUpToStory();
         storyBossesAreUnchanged();
@@ -73,6 +74,28 @@ public final class EndlessBossesTest {
         rammingABossCostsALife();
         EndlessMode.setEnabled(false);
         System.out.println("PASS: " + checks + " checks");
+    }
+
+    /** Endless HUD (GOG-139): "WAVE 12", or "WAVE 20 · BOSS", fitting the top bar. */
+    private static void hudShowsWaveAndBoss() throws Exception {
+        check(EndlessBosses.hudValue(1).equals("1"), "Wave 1 shows 1");
+        check(EndlessBosses.hudValue(12).equals("12"), "Wave 12 shows 12");
+        check(EndlessBosses.hudValue(20).equals("20 \u00b7 BOSS"), "Wave 20 shows the boss");
+        check(EndlessBosses.hudValue(10).endsWith("BOSS")
+                && !EndlessBosses.hudValue(19).contains("BOSS"),
+                "Only boss waves say BOSS");
+        // The text sits top-centre between the lives panel (x 5 to 145)
+        // and the score: it must stay clear of the panel on a 448 px screen.
+        java.awt.Font font = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT,
+                new java.io.File("res/silkscreen/Silkscreen-Regular.ttf")).deriveFont(14f);
+        java.awt.FontMetrics metrics = new java.awt.image.BufferedImage(1, 1,
+                java.awt.image.BufferedImage.TYPE_INT_ARGB).createGraphics().getFontMetrics(font);
+        for (int wave = 1; wave < 200; wave++) {
+            int width = metrics.stringWidth("WAVE") + 6
+                    + metrics.stringWidth(EndlessBosses.hudValue(wave));
+            check((WIDTH - width) / 2 > 145,
+                    "Wave " + wave + " HUD text (" + width + " px) clears the lives panel");
+        }
     }
 
     private static void bossWavesAndCycles() {
