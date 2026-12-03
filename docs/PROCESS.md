@@ -79,11 +79,23 @@ Key facts at the time:
 **Testing: shared, not a one-person job.**
 - Each feature owner writes unit tests for their own logic (we planned JUnit like the CSE2024 labs, but in practice the tests are plain Java programs with their own `main()` and `check()` helper in `tests/`, and CI runs them).
 - The tester owns the bigger picture: the test plan and checklist, weekly playtests, bug tickets and the final test report.
-- We cap the tester at about 4-5 tickets to avoid overload and last-week crunch. On 2 Dec 2026 the tester (Akif) has four open tickets: GOG-68 (static analysis), GOG-144 (endless playtest), GOG-153 (full playthrough) and GOG-154 (test plan and report). His earlier boss review ticket GOG-87 was merged into GOG-153.
+- We cap the tester at about 4-5 tickets to avoid overload and last-week crunch. On 2 Dec 2026 the tester (Akif) has three open tickets: GOG-68 (static analysis), GOG-153 (full playthrough) and GOG-154 (test plan and report). His earlier boss review ticket GOG-87 and the endless playtest ticket GOG-144 were both merged into GOG-153 (GOG-144 on 2 Dec, 12:49 KST), so one playthrough covers both. He is also the first reviewer on every PR, so his load is the main risk in the last week.
 
 **Documentation: one epic, one ticket.** Docs get their own epic (GOG-63) so the work is visible in Jira. We first created four child tickets, then merged them into a single task (GOG-66) with a checklist, the same style as GOG-6. One ticket is easier to keep up to date, and GOG-64, 65 and 67 were deleted as duplicates.
 
 **Static analysis: one ticket, not an epic.** It is a small job (run it, fix the top findings, write a summary), so it is a single ticket (GOG-68). The quality epic GOG-20 was later merged into GOG-63 (23 Nov 2026).
+
+**Final week: prove the game works, no new features (2 Dec 2026).** After reading the code review and two team briefings, we agreed on the direction: do not add features to compete; finish the existing ones, test them, and keep honest records. Details:
+- Scope is cut early, not on 4 Dec. On 2 Dec the Endless extras GOG-133 and GOG-134 (flank spawns and warning arrows) and GOG-121 (power-up balancing) were closed, and GOG-144 was merged into GOG-153. A ticket that will not make the freeze is closed with a comment.
+- We do not restructure the packages or split the large classes (`GameScreen`, `DrawManager`, `Core`) before 8 Dec. The review recommended it as a later step; since the evaluation ends on 8 Dec and the risk of breaking the build is high, it is not done. It is listed as a known limitation instead.
+- We do not move the tests to JUnit, and we do not add Maven or Gradle now.
+- Evidence must be real: no invented test results, analysis numbers or backdated notes. Test cases that were not run are marked "Not run", never "Pass".
+- The 2 Dec review notes about competitor teams are subjective and unverified, so they are not used in the slides or in this document.
+
+**Epics (renamed 2 Dec 2026).** GOG-18 "Game Mode" was renamed **"Endless mode and game systems"**, because it holds the Endless run, level-up cards, stamina, achievements and file selection, not Story. The three feature epics are now:
+- **GOG-18 Endless mode and game systems** (in progress): how a run is played in Endless, plus stamina, cards and achievements.
+- **GOG-19 Story and enemies** (done): story planets, levels, enemy variants and bosses.
+- **GOG-70 Progression: shards, upgrades and customization** (done): what the player earns and spends outside a run (shards, skill tree, customize, ship upgrades).
 
 ## 7. Scrumban working agreement
 
@@ -108,7 +120,7 @@ Key facts at the time:
 
 ## 8. Changes and status
 
-Update this list as work is done. Last updated 2 Dec 2026, 00:50 KST (Team Meeting #3, the 1 Dec Jira cleanup and statuses checked against Jira and GitHub).
+Update this list as work is done. Last updated 2 Dec 2026, 13:15 KST (Team Meeting #3, the 1 Dec Jira cleanup, and the 2 Dec scope cuts and ticket changes; statuses checked against Jira).
 
 **Done**
 - [x] Documentation epic **GOG-63** created, with one task **GOG-66** (checklist for README, process notes and presentation). GOG-64, 65 and 67 were deleted as duplicates.
@@ -152,18 +164,33 @@ Update this list as work is done. Last updated 2 Dec 2026, 00:50 KST (Team Meeti
 - [x] Wrong ticket keys explained in comments: the Play tab menu work was branched under GOG-113 (story stamina) instead of GOG-127 (explained by Ikhwan on GOG-127), and the menu backgrounds under GOG-114 instead of GOG-128 (explained on GOG-114).
 - [x] GOG-70 (Progression epic) is Done (1 Dec).
 
+**Scope and ticket changes (2 Dec 2026, before the freeze)**
+- [x] GOG-144 (endless playtest and balance, Akif) merged into GOG-153 and closed with a comment, the same way as GOG-87 (12:49 KST).
+- [x] GOG-122 (card system integration testing, Amani) moved from GOG-9 to GOG-153 and renamed "Test: card system integration and bug fixes (Endless)". It is a test subtask, not a bug, and stays due 5 Dec.
+- [x] Cut and closed to protect the freeze: GOG-133 (flank spawns) and GOG-134 (flank warning arrows) under GOG-130, and GOG-121 (power-up balancing) under GOG-9. GOG-130 (wave director) is still open, now with only the wave-50 cap (GOG-135, assigned to Imran, checked in Jira on 2 Dec 13:20 KST).
+- [x] GOG-153 description updated: bug subtasks use the title `Bug: <what goes wrong> (<mode or screen>)` and a fixed description template (where, version, steps to reproduce, what happened, what should happen, screenshot or log, how often, severity). It also says GOG-122 counts as part of the playthrough, and "Done when" now includes GOG-122.
+- [x] Epic GOG-18 renamed "Endless mode and game systems" with a new description (see section 6).
+- [x] Closed on 2 Dec: GOG-98 (health bar), GOG-119 (offensive cards), GOG-97 (gameplay UI polish), GOG-126 (menu redesign), GOG-139 (endless HUD), GOG-151 (power-up icons).
+
 **Still to do**
 - [x] Close or remove GOG-36 ("cancel"): no longer in Jira.
 - [x] GOG-70: no longer needed, the epic is Done.
 - [x] Decided the tool for static analysis: SpotBugs 4.8.6, with IntelliJ inspections and metrics as extra evidence. GOG-68 is owned by Akif.
+- [ ] Static analysis (GOG-68, Akif, due 3 Dec): **In Progress** in Jira (checked 3 Dec 2026). The fixes and report are merged into `main`; findings went from 248 to 233 (high 25 to 20). See [`process/static-analysis-report.md`](process/static-analysis-report.md).
+- [ ] Static analysis follow-up: confirm the game was started once after the fixes, then close GOG-68.
+- [ ] Decide which remaining Endless and achievement tickets are kept or cut before 4 Dec: GOG-130, GOG-131, GOG-137, GOG-143 and GOG-148 (Wafi has four tickets, all To Do on 2 Dec; GOG-143 depends on GOG-132).
+- [ ] README: it still says Java 7 and has no build or run steps; the game needs Java 17 (CI uses 17). Fix with the final README update (GOG-66, due 4 Dec).
+- [ ] Coin purchase saving (found while reading the code, not reproduced): a purchase can be saved even when the coin balance fails to save. Decide whether to fix before the freeze or list it as a known issue; if it is found in the playthrough, log it as a bug subtask of GOG-153.
+- [ ] Untick the "Play and check" boxes in GOG-153 until the real playthrough is done (they were ticked before the freeze).
+- [ ] Update the epic name "Game Mode" wherever it appears in the README and the slides.
 - [ ] Set the WIP limit to 3 in Jira (In Review already exists and is where testing happens; the Testing column was cancelled).
 - [ ] Agree whether parent tickets count toward the WIP limit. Proposed: only work tickets count (subtasks, and tasks or features without subtasks); parents and epics do not.
 - [x] CI `tests` job added (GOG-103, 26 Nov); the tests that cannot run on CI are excluded (section 11).
 - [x] Add due dates (done 1 Dec).
 - [ ] Add Must / Should / Stretch labels (no ticket uses them yet).
-- [x] Create the tester's tickets: GOG-68, GOG-144, GOG-153 and GOG-154 are assigned to Akif.
+- [x] Create the tester's tickets: GOG-68, GOG-144, GOG-153 and GOG-154 were assigned to Akif (GOG-144 was merged into GOG-153 on 2 Dec).
 - [ ] Create a ticket to fix the two stale tests (`EffectIntegrationTest`, `TwoHitEnemyTest`).
-- [ ] Small Jira fixes: move GOG-151 to Done (its work is merged); the endless background work was branched under the parent GOG-131, so check whether GOG-137 is finished; the 1 Dec comment on GOG-109 should point to GOG-141, not GOG-109.
+- [ ] Small Jira fixes (GOG-151 is now Done): the endless background work was branched under the parent GOG-131, so check whether GOG-137 is finished; the 1 Dec comment on GOG-109 should point to GOG-141, not GOG-109.
 - [x] Merging GOG-39 to 43 is no longer needed: all five were finished on 22 Nov.
 - [x] GOG-35 (story visuals and sound) was finished by Muizzuddin on 27 Nov.
 
@@ -226,13 +253,15 @@ The README roles table should be updated to match this one (GOG-66).
 - **Tests CI skips:** `EffectIntegrationTest` and `TwoHitEnemyTest` are stale (they read level settings that no longer exist), and `test.StoryTest` is an interactive playtest. CI excludes these three on purpose; fixing the two stale tests is a follow-up under GOG-63 (no ticket yet).
 - **Local check (1 Dec 2026, 01:35 KST):** `main` compiled, all 47 tests that CI runs passed, and the game reached the profile selection screen with no exception (run on Java 21 with the same exclusions; CI uses Java 17).
 - **Test plan and report (GOG-154, Akif):** the plan (what is tested, how, and what counts as a pass) by 4 Dec, before the playthrough; the report (CI results, PR reviews, playthrough bugs, static analysis summary, known issues) by 6 Dec. Both saved in `docs/testing/` and linked from the README and GOG-66.
-- **Full playthrough (GOG-153, Akif, after the 4 Dec freeze, due 5 Dec):** every mode and menu on the latest `main` (story levels 1-40 and all four bosses, endless, challenges, Shard Space, shop and customize, stamina, pause and ESC), with no "Exception" in the log. It replaces the weekly playtests, which were not done, and includes the boss checks from GOG-87.
-- **Bugs found:** one **subtask of GOG-153 per bug**, titled `Bug: <what goes wrong>`, with steps to reproduce, what happened, what should happen and a screenshot, assigned to the owner of that feature and due before 7 Dec. The fix PR uses the bug subtask's key. Very small issues from the same owner may share one subtask; bugs that will not be fixed in time are closed with a "won't fix" comment.
+- **Full playthrough (GOG-153, Akif, after the 4 Dec freeze, due 5 Dec):** every mode and menu on the latest `main` (story levels 1-40 and all four bosses, endless, challenges, Shard Space, shop and customize, stamina, pause and ESC), with no "Exception" in the log. It replaces the weekly playtests, which were not done, and includes the boss checks from GOG-87 and the endless playtest to wave 25 or more from GOG-144. Amani's card integration testing (GOG-122) is a subtask of GOG-153.
+- **Bugs found:** one **subtask of GOG-153 per bug**, titled `Bug: <what goes wrong> (<mode or screen>)` (for example `Bug: Coins not saved after buying an item (Shop)`), with where and which version was tested, steps to reproduce, what happened, what should happen, a screenshot or log, how often it happens and its severity (the template is in the GOG-153 description), assigned to the owner of that feature and due before 7 Dec. The fix PR uses the bug subtask's key. Very small issues from the same owner may share one subtask; bugs that will not be fixed in time are closed with a "won't fix" comment.
 - **Code review:** every PR is reviewed by Akif, Ikhwan or Haikal (in that priority), never the author; reviews stay on GitHub, with P1-P5 priority tags (see `CONTRIBUTING.md`).
-- **Static analysis:** a tool such as SpotBugs, Checkstyle or SonarLint is run on the repo (GOG-68). We keep the before and after results and note the tool and version.
+- **Static analysis (GOG-68):** SpotBugs 4.8.6 reads the compiled code and warns about risky patterns without running the game, so it is separate from the unit tests (which run the code). Before (commit `31ddc02`): 248 findings (25 high, 97 medium, 126 low). After the small fixes: 233 (20 high, 87 medium, 126 low), with no new findings; repository tests 75 passed, 0 failed, 3 skipped, both before and after. IntelliJ metrics are extra evidence. Triage and limits are in [`process/static-analysis-report.md`](process/static-analysis-report.md), which is to be linked from the test report (GOG-154).
+- **Order of the testing work:** GOG-68 static analysis (3 Dec), test plan (4 Dec), full playthrough GOG-153 (5 Dec), test report (6 Dec). The test report includes the static analysis summary, so GOG-68 must be done first.
+- **Known limitations (to list in the test report):** the main classes are large (`GameScreen`, `DrawManager`, `Core`) and several settings are static, because a full restructure is not done before 8 Dec; the two stale tests are still excluded from CI; green CI and the startup smoke test do not prove a full playthrough.
 ## 12. Weekly check-in log
 
-Fill in at the end of each week. Weeks 1 and 2 were filled from Jira (resolution dates, KST): week 1 on 26 Nov 2026 and week 2 on 1 Dec 2026. Week 3 is filled up to 2 Dec 2026, 00:50 KST.
+Fill in at the end of each week. Weeks 1 and 2 were filled from Jira (resolution dates, KST): week 1 on 26 Nov 2026 and week 2 on 1 Dec 2026. Week 3 is filled up to 2 Dec 2026, 13:15 KST.
 
 ### Week 1 (17-23 Nov)
 - **Planned (moved to To Do):** the open tickets after the 17 Nov reassignments (section 9). Jira has no sprints, so the plan was not recorded as a separate step.
@@ -286,13 +315,16 @@ Fill in at the end of each week. Weeks 1 and 2 were filled from Jira (resolution
 - **Open on 2 Dec, 00:50 (26 tickets, epics not counted):**
   - Amani: GOG-9 (cards, parent), GOG-119 to 122 (offensive and defensive cards, balancing, testing). The first offensive cards are merged; GOG-119 is still In Progress.
   - Imran: GOG-130 to 134 (wave director, endless visuals, run end, side spawns, warning arrows)
-  - Asyrafuddin: GOG-135, GOG-138, GOG-139 (wave cap, wave banner, endless HUD; taken over from Haikal at Haikal's request)
+  - Asyrafuddin: GOG-138, GOG-139 (wave banner, endless HUD; taken over from Haikal at Haikal's request; both Done by 2 Dec 12:25 KST)
+  - Imran: GOG-135 (wave-50 cap): moved from Asyrafuddin to Imran and placed under GOG-130 (checked in Jira, 2 Dec 13:20 KST)
   - Wafi: GOG-96, GOG-137, GOG-143, GOG-148 (achievements, endless backgrounds)
   - Muizzuddin: GOG-97, GOG-98 (UI polish, health bar)
   - Ikhwan: GOG-126, GOG-151 (menu redesign, power-up icons)
   - Akif: GOG-68, GOG-144, GOG-153, GOG-154 (static analysis, endless playtest, playthrough, test plan and report)
   - Haikal: GOG-66 (documentation, slides and rehearsal)
 - **Slipped and why (so far):** GOG-98 (health bar) was due 28 Nov and is still In Progress. GOG-135 (wave cap) is due 2 Dec and has not started. GOG-68 (static analysis, due 3 Dec) has not started, so the static analysis evidence is at risk. Some tickets lag behind GitHub: GOG-151 is In Review although its work is merged, and the endless background work was merged under the parent key GOG-131.
+- **Update, 2 Dec 13:15 KST:** after reading the code review and two team briefings, we cut more scope: GOG-133, GOG-134 and GOG-121 were closed, GOG-144 was merged into GOG-153 and GOG-122 moved under GOG-153. GOG-98, 119, 97, 126, 139 and 151 were closed. Still open on the game side: GOG-9, 120 (defensive cards), 130, 131, 132, 135, 138, 96, 137, 143 and 148. GOG-68 is still To Do and due 3 Dec.
+- **Update, 3 Dec:** the GOG-68 static analysis fixes and report are merged into `main`; the ticket is still In Progress in Jira.
 - **Change for this week:** two stretch tickets dropped to protect the core features before the freeze; duplicates closed with comments instead of deleted; every open ticket given a due date; testing work (playthrough, test plan and report) made visible in Jira.
 - **What we would do differently:** see the 2 Dec additions in section 14.
 
@@ -335,9 +367,13 @@ Save images in `docs/process/images/` and date every file name. The "before" scr
 - Decide the stretch cut earlier. GOG-136 and GOG-140 were dropped only 3 days before the freeze.
 - Plan the playthrough and test report from the start. GOG-153 and GOG-154 were created 2 days before the freeze, and the weekly playtests never happened.
 - Write dependencies as Jira links, not inside another ticket's "Done when" (as first done with GOG-132 and endless achievements).
+- Merge overlapping test tickets into the playthrough ticket earlier. GOG-87 and GOG-144 both described the same playtest as GOG-153 and were only merged on 1-2 Dec.
+- Cut scope when a ticket is created behind schedule, not 2 days before the freeze: the flank spawns and warning arrows (GOG-133, 134) and power-up balancing (GOG-121) were closed on 2 Dec.
+- Name epics for what they really hold. "Game Mode" (GOG-18) ended up holding Endless, cards, stamina and achievements, and was renamed on 2 Dec.
+- Start static analysis early. GOG-68 was created on 17 Nov and was still not started on 2 Dec, one day before its due date.
 
 ## 15. Links
 
 - Jira project: GOG (gog-spaceinvaders.atlassian.net)
 - Before-state snapshot: [`process/jira-snapshot-2026-11-17.md`](process/jira-snapshot-2026-11-17.md)
-- Documentation epic: GOG-63 (task GOG-66) · Static analysis: GOG-68 · Playthrough: GOG-153 · Test plan and report: GOG-154 · Quality epic: GOG-20 (merged into GOG-63) · Progression epic: GOG-70 (Done)
+- Documentation epic: GOG-63 (task GOG-66) · Static analysis: GOG-68 · Playthrough: GOG-153 · Test plan and report: GOG-154 · Quality epic: GOG-20 (merged into GOG-63) · Progression epic: GOG-70 (Done) · Endless mode and game systems epic: GOG-18 (renamed 2 Dec) · Story and enemies epic: GOG-19 (Done)
