@@ -18,6 +18,8 @@ public class HighScoreScreen extends Screen {
 
 	/** List of past high scores. */
 	private List<Score> highScores;
+	/** Mouse clicks, one at a time. */
+	private final KeyPresses mouse;
 
 	/** Rows on the board. */
 	static final int ROWS = 10;
@@ -51,6 +53,7 @@ public class HighScoreScreen extends Screen {
 		super(width, height, fps);
 
 		this.returnCode = 1;
+		this.mouse = new KeyPresses(this.inputManager);
 
 		try {
 			this.highScores = Core.getFileManager().loadHighScores();
@@ -77,8 +80,13 @@ public class HighScoreScreen extends Screen {
 		super.update();
 
 		draw();
-		if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)
-				&& this.inputDelay.checkFinished())
+		if (!this.inputDelay.checkFinished())
+			return;
+		// A click anywhere goes back, like Esc.
+		this.mouse.startFrame();
+		boolean clicked = this.mouse.clicked();
+		this.mouse.endFrame();
+		if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE) || clicked)
 			this.isRunning = false;
 	}
 
@@ -91,7 +99,7 @@ public class HighScoreScreen extends Screen {
 
 		drawManager.drawScreenTitle(this, MenuItem.HIGH_SCORES.getTitle());
 		drawBoard();
-		drawManager.drawKeyHints(this, "esc back");
+		drawManager.drawKeyHints(this, "esc or click back");
 
 		drawManager.completeDrawing(this);
 	}

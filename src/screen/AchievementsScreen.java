@@ -1,6 +1,7 @@
 package screen;
 
 import java.awt.Color;
+import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -104,6 +105,12 @@ public class AchievementsScreen extends Screen {
 	 * Stops the selection moving on every frame.
 	 */
 	private Cooldown selectionCooldown;
+	/** Mouse clicks and movement, one at a time. */
+	private final KeyPresses mouse;
+	/** Width of the clickable page switcher ("< Normal 1/4 >"). */
+	static final int PAGE_SWITCH_WIDTH = 220;
+	/** Baseline of the "more below" line, which scrolls down on click. */
+	static final int MORE_BELOW_Y = 430;
 
 	/**
 	 * Constructor, establishes the properties of the screen.
@@ -129,6 +136,69 @@ public class AchievementsScreen extends Screen {
 		this.scrollOffset = 0;
 		this.selectionCooldown = Core.getCooldown(SELECTION_INTERVAL);
 		this.selectionCooldown.reset();
+		this.mouse = new KeyPresses(this.inputManager);
+	}
+
+	/**
+	 * @param width
+	 *            Screen width.
+	 * @param rows
+	 *            Rows shown on the page.
+	 * @return Area of each shown achievement card, top to bottom.
+	 */
+	static Rectangle[] rowAreas(final int width, final int rows) {
+		Rectangle[] areas = new Rectangle[rows];
+		for (int i = 0; i < rows; i++)
+			areas[i] = new Rectangle(CARD_MARGIN, FIRST_ROW_Y + i * ROW_SPACING
+					- 6, width - 2 * CARD_MARGIN, ROW_SPACING - 6);
+		return areas;
+	}
+
+	/**
+	 * @param width
+	 *            Screen width.
+	 * @param x
+	 *            Mouse x.
+	 * @param y
+	 *            Mouse y.
+	 * @return -1 on the left half of the page switcher (previous page), 1
+	 *         on its right half (next page), 0 elsewhere.
+	 */
+	static int pageStepAt(final int width, final int x, final int y) {
+		Rectangle area = new Rectangle(width / 2 - PAGE_SWITCH_WIDTH / 2,
+				PAGE_LABEL_Y - 14, PAGE_SWITCH_WIDTH, 18);
+		if (!area.contains(x, y))
+			return 0;
+		return x < width / 2 ? -1 : 1;
+	}
+
+	/**
+	 * Pointing at a card selects it; clicking the page switcher changes
+	 * page; clicking "more below" scrolls down one card.
+	 */
+	private void handleMouse() {
+		this.mouse.startFrame();
+		int x = this.mouse.mouseX();
+		int y = this.mouse.mouseY();
+		int hit = KeyPresses.indexAt(rowAreas(this.width, getRowCount()), x,
+				y);
+		if (hit >= 0 && (this.mouse.moved() || this.mouse.clicked()))
+			this.selected = this.scrollOffset + hit;
+		if (this.mouse.clicked()) {
+			int step = pageStepAt(this.width, x, y);
+			int page = this.currentPage + step;
+			if (step != 0 && page >= 0 && page < this.pages.size()) {
+				this.currentPage = page;
+				this.selected = 0;
+				this.scrollOffset = 0;
+			} else if (Math.abs(y - (MORE_BELOW_Y - 6)) <= 10
+					&& this.scrollOffset + getRowCount()
+							< this.pages.get(this.currentPage).size()) {
+				this.scrollOffset++;
+				this.selected = Math.max(this.selected, this.scrollOffset);
+			}
+		}
+		this.mouse.endFrame();
 	}
 
 	/**
@@ -149,6 +219,8 @@ public class AchievementsScreen extends Screen {
 	protected final void update() {
 		super.update();
 		draw();
+		if (this.inputDelay.checkFinished())
+			handleMouse();
 		if (this.inputDelay.checkFinished()
 				&& this.selectionCooldown.checkFinished()) {
 			if (this.inputManager.isKeyDown(KeyEvent.VK_UP)
@@ -246,12 +318,13 @@ public class AchievementsScreen extends Screen {
 				< this.pages.get(this.currentPage).size()) {
 			// Centred so it stays on screen at any width (GOG-12).
 			this.drawManager.drawCenteredRegularString(this,
-					"------  MORE ACHIEVEMENT BELOW  ------", 430, MUTED);
+					"------  MORE ACHIEVEMENT BELOW  ------", MORE_BELOW_Y,
+					MUTED);
 		}
 
 
 		this.drawManager.drawKeyHints(this,
-				"left right page, up down move, esc back");
+				"a/d or < > page, w/s or mouse, esc back");
 		this.drawManager.completeDrawing(this);
 	}
 
