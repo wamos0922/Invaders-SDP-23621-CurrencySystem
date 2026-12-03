@@ -112,9 +112,9 @@ public final class EndlessCardSelectionScreen extends Screen {
         } else if (threeDown && !previousThreeDown) {
             chooseIndex(2);
         } else if (leftDown && !previousLeftDown) {
-            setSelectedIndex((selectedIndex + 1) % choices.size());
-        } else if (rightDown && !previousRightDown) {
             setSelectedIndex((selectedIndex + choices.size() - 1) % choices.size());
+        } else if (rightDown && !previousRightDown) {
+            setSelectedIndex((selectedIndex + 1) % choices.size());
         } else if (confirmDown && !previousConfirmDown) {
             chooseIndex(selectedIndex);
         } else if (mouseDown && !previousMouseDown) {
@@ -163,8 +163,8 @@ public final class EndlessCardSelectionScreen extends Screen {
             return;
         int oldIndex = selectedIndex;
         int count = choices.size();
-        // Moving to the previous choice slides the carousel to the right;
-        // moving to the next choice slides it to the left.
+        // Previous (left) choice enters from the left; next (right) choice
+        // enters from the right.
         if (index == (oldIndex + count - 1) % count)
             slideDirection = 1;
         else if (index == (oldIndex + 1) % count)
@@ -213,10 +213,10 @@ public final class EndlessCardSelectionScreen extends Screen {
         int rightArrowX = Math.min(width - 24, centerX + sideOffset + baseWidth / 3);
         if (square(mouseX - leftArrowX) + square(mouseY - centerY)
                 <= square(arrowRadius + 5))
-            return (selectedIndex + 1) % choices.size();
+            return (selectedIndex + choices.size() - 1) % choices.size();
         if (square(mouseX - rightArrowX) + square(mouseY - centerY)
                 <= square(arrowRadius + 5))
-            return (selectedIndex + choices.size() - 1) % choices.size();
+            return (selectedIndex + 1) % choices.size();
 
         int best = -1;
         int bestLayer = Integer.MIN_VALUE;

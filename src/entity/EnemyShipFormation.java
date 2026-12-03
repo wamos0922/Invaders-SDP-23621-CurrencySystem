@@ -546,16 +546,34 @@ public class EnemyShipFormation implements Iterable<EnemyShip> {
 	 * Updates the position of the ships.
 	 */
 	public final void update() {
-		if(this.shootingCooldown == null) {
+		update(true);
+	}
+
+	/**
+	 * Updates formation bookkeeping and ship animations every frame.
+	 * When movement is disabled, ships remain in place but cooldowns and
+	 * destroyed-ship cleanup continue normally (GOG-120 Freeze Enemy).
+	 *
+	 * @param allowMovement whether the formation may advance this frame
+	 */
+	public final void update(final boolean allowMovement) {
+		if (this.shootingCooldown == null) {
 			this.shootingCooldown = Core.getVariableCooldown(shootingInterval,
 					shootingVariance);
 			this.shootingCooldown.reset();
 		}
 
+		removeFadeFinishedShips();
 		cleanUp();
 		// Detached Comets / Orbit Fighters are updated separately. If only
 		// they remain, there is no formation left to move or shoot.
 		if (this.enemyShips.isEmpty()) {
+			return;
+		}
+		if (!allowMovement) {
+			for (List<EnemyShip> column : this.enemyShips)
+				for (EnemyShip enemyShip : column)
+					enemyShip.update();
 			return;
 		}
 		this.formationTick++;
@@ -641,21 +659,6 @@ public class EnemyShipFormation implements Iterable<EnemyShip> {
 			positionX += movementX;
 			positionY += movementY;
 
-			// Cleans explosions.
-			List<EnemyShip> destroyed;
-			for (List<EnemyShip> column : this.enemyShips) {
-				destroyed = new ArrayList<EnemyShip>();
-				for (EnemyShip ship : column) {
-					if (ship != null && ship.isFadeFinished()) {
-						destroyed.add(ship);
-						this.logger.info("Removed enemy "
-								+ column.indexOf(ship) + " from column "
-								+ this.enemyShips.indexOf(column));
-					}
-				}
-				column.removeAll(destroyed);
-			}
-
 			for (List<EnemyShip> column : this.enemyShips)
 				for (EnemyShip enemyShip : column) {
 					enemyShip.move(movementX, movementY);
@@ -663,6 +666,26 @@ public class EnemyShipFormation implements Iterable<EnemyShip> {
 				}
 		}
 	}
+
+	/**
+	 * Removes enemies whose destruction animation has finished. This must run
+	 * even while Freeze Enemy Lv3 prevents formation movement.
+	 */
+	private void removeFadeFinishedShips() {
+		for (List<EnemyShip> column : this.enemyShips) {
+			List<EnemyShip> finished = new ArrayList<EnemyShip>();
+			for (EnemyShip ship : column) {
+				if (ship != null && ship.isFadeFinished()) {
+					finished.add(ship);
+					this.logger.info("Removed enemy "
+							+ column.indexOf(ship) + " from column "
+							+ this.enemyShips.indexOf(column));
+				}
+			}
+			column.removeAll(finished);
+		}
+	}
+
 	/**
 	 * Diagonal movement (Team A1): the whole formation keeps its spacing and
 	 * moves sideways and up and down at the same time. Touching a side

@@ -913,10 +913,12 @@ public class GameScreen extends Screen {
 				this.midBoss.shoot(this.bullets, this.gameSettings);
 				manageBossAttackHits(); // AI Commander laser and claw (GOG-77)
 			} else {
-				if (!this.items.enemiesFrozen() && advanceEnemyMovement) {
-					this.enemyShipFormation.update();
+				// Always update formation bookkeeping, shooting cooldown setup and
+				// destroyed-ship cleanup. Freeze Enemy only suppresses movement.
+				this.enemyShipFormation.update(
+						advanceEnemyMovement && !this.items.enemiesFrozen());
+				if (!this.items.enemiesFrozen() && advanceEnemyMovement)
 					this.enemyShipFormation.updateDives(); // Comet kamikaze (GOG-86)
-				}
 				// Halo Lancer snipers aim at the player (GOG-85).
 				this.enemyShipFormation.setTarget(
 						this.ship.getPositionX() + this.ship.getWidth() / 2,
@@ -1597,6 +1599,10 @@ public class GameScreen extends Screen {
 		if (this.paused)
 			this.capstones.resumeAfterPause(
 					System.currentTimeMillis() - this.pauseStartedAt);
+		// Temporary Endless barriers must not expire while the game is paused.
+		if (this.paused)
+			this.endlessDefensiveState.resumeAfterPause(
+					this.pauseStartedAt, System.currentTimeMillis());
 		this.paused = false;
 		this.pauseStartedAt = 0;
 	}

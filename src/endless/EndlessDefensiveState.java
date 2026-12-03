@@ -50,6 +50,17 @@ public final class EndlessDefensiveState {
         return shieldHitsRemaining;
     }
 
+    /**
+     * Preserves the remaining barrier duration across a game pause.
+     * An already-expired barrier is never reactivated by a later pause.
+     */
+    public void resumeAfterPause(final long pauseStartedAt,
+                                 final long resumedAt) {
+        if (barrierUntil > pauseStartedAt && resumedAt > pauseStartedAt) {
+            barrierUntil += resumedAt - pauseStartedAt;
+        }
+    }
+
     public long getBarrierUntil() {
         return barrierUntil;
     }
