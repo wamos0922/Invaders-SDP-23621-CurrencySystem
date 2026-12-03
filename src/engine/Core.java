@@ -835,7 +835,7 @@ public final class Core {
 			content.add(panel, BorderLayout.CENTER);
 			content.revalidate();
 			content.repaint();
-			panel.requestFocusInWindow();
+			// NameEntryPanel requests focus for its text field after installation.
 		});
 
 		await(done, "Profile name entry interrupted");
