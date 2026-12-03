@@ -128,11 +128,7 @@ Run on 2 Dec 2026 (14:02-14:06 KST) with the IntelliJ **Analyze > Calculate Metr
 - Reviewers should read changes to these files more carefully. A method with v(G) of 85 would need about 85 test cases to cover every path, so for `GameScreen` the weekly playtest is a better check than a unit test.
 - The currency classes are small and simple (`CurrencyManager` WMC 13, `DiamondManager` 27, `StaminaManager` 38), so they are cheap to unit test. `PurchaseManager` (WMC 126) is the largest of them and is the best next candidate for a dedicated test.
 
-Screenshots (add before merging):
 
-- [ ] `docs/process/images/intellij-metrics-loc-2026-12-02.png`
-- [ ] `docs/process/images/intellij-metrics-complexity-2026-12-02.png`
-- [ ] `docs/process/images/intellij-metrics-ck-2026-12-02.png`
 
 ## 6. Limits of this analysis
 
