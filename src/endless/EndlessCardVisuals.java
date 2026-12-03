@@ -16,33 +16,41 @@ import javax.imageio.ImageIO;
 
 /** Shared card-frame loading and vertical-axis 3D flip rendering for GOG-9. */
 public final class EndlessCardVisuals {
-    private static BufferedImage offensiveFrame;
-    private static BufferedImage defensiveFrame;
+    private static BufferedImage cardFrame;
     private static final Map<String, BufferedImage> CARD_ART =
             new HashMap<String, BufferedImage>();
 
     private EndlessCardVisuals() {
     }
 
-    public static BufferedImage frame(final EndlessCard.Category category) {
-        if (category == EndlessCard.Category.DEFENSIVE) {
-            if (defensiveFrame == null)
-                defensiveFrame = load("res/cards/frames/defensive_card_frame.png");
-            return defensiveFrame;
-        }
-        if (offensiveFrame == null)
-            offensiveFrame = load("res/cards/frames/offensive_card_frame.png");
-        return offensiveFrame;
-    }
-
-    /** The falling pickup is a generic card, so it uses the offensive frame. */
-    public static BufferedImage pickupFrame() {
-        return frame(EndlessCard.Category.OFFENSIVE);
+    /**
+     * Returns the shared fallback frame used by both offensive and defensive
+     * cards when an individual card artwork image cannot be loaded.
+     */
+    public static BufferedImage frame() {
+        if (cardFrame == null)
+            cardFrame = load("res/cards/frames/card-frame.png");
+        return cardFrame;
     }
 
     /**
-     * Loads the supplied per-level artwork for the five offensive cards.
-     * Defensive cards continue to use the existing frame-and-text fallback.
+     * Backward-compatible overload for existing callers. Card category no
+     * longer changes the frame because the project now uses one shared frame.
+     */
+    public static BufferedImage frame(final EndlessCard.Category category) {
+        return frame();
+    }
+
+    /**
+     * Neutral card back/frame shown during the level-clear spin animation,
+     * before the three individual card choices are revealed.
+     */
+    public static BufferedImage pickupFrame() {
+        return frame();
+    }
+
+    /**
+     * Loads the supplied per-level artwork for all offensive and defensive cards.
      */
     public static BufferedImage cardArt(final String cardId, final int level) {
         if (level < 1 || level > 3)
@@ -58,12 +66,29 @@ public final class EndlessCardVisuals {
             prefix = "explosive_rpg";
         else if (EndlessCardManager.CHAIN_LIGHTNING.equals(cardId))
             prefix = "chain_lightning";
+        else if (EndlessCardManager.ENERGY_SHIELD.equals(cardId))
+            prefix = "energy_shield";
+        else if (EndlessCardManager.FREEZE_ENEMY.equals(cardId))
+            prefix = "freeze_enemy";
+        else if (EndlessCardManager.EVASIVE_THRUSTERS.equals(cardId))
+            prefix = "evasive_thrusters";
+        else if (EndlessCardManager.EMERGENCY_BARRIER.equals(cardId))
+            prefix = "emergency_barrier";
+        else if (EndlessCardManager.DEFLECT_BARRIER.equals(cardId))
+            prefix = "deflect_barrier";
         else
             return null;
 
         String key = prefix + "_" + level;
-        if (!CARD_ART.containsKey(key))
-            CARD_ART.put(key, load("res/cards/offensive/" + key + ".png"));
+        if (!CARD_ART.containsKey(key)) {
+            String directory = cardId.equals(EndlessCardManager.ENERGY_SHIELD)
+                    || cardId.equals(EndlessCardManager.FREEZE_ENEMY)
+                    || cardId.equals(EndlessCardManager.EVASIVE_THRUSTERS)
+                    || cardId.equals(EndlessCardManager.EMERGENCY_BARRIER)
+                    || cardId.equals(EndlessCardManager.DEFLECT_BARRIER)
+                    ? "defensive" : "offensive";
+            CARD_ART.put(key, load("res/cards/" + directory + "/" + key + ".png"));
+        }
         return CARD_ART.get(key);
     }
 

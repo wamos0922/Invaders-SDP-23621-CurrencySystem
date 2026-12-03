@@ -150,7 +150,12 @@ public final class EndlessOffensiveCardsPr3BTest {
 
     private static void testArtwork() {
         String[] ids = { EndlessCardManager.EXPLOSIVE_RPG,
-                EndlessCardManager.CHAIN_LIGHTNING };
+                EndlessCardManager.CHAIN_LIGHTNING,
+                EndlessCardManager.ENERGY_SHIELD,
+                EndlessCardManager.FREEZE_ENEMY,
+                EndlessCardManager.EVASIVE_THRUSTERS,
+                EndlessCardManager.EMERGENCY_BARRIER,
+                EndlessCardManager.DEFLECT_BARRIER };
         for (String id : ids)
             for (int level = 1; level <= 3; level++)
                 check(EndlessCardVisuals.cardArt(id, level) != null,

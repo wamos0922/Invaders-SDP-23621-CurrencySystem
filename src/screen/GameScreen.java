@@ -15,6 +15,8 @@ import java.util.Set;
 import endless.EndlessCardSelection;
 import endless.EndlessCardManager;
 import endless.OffensiveCardMechanics;
+import endless.DefensiveCardMechanics;
+import endless.EndlessDefensiveState;
 import endless.EndlessCardVisuals;
 import engine.soundEngine.Sound;
 import engine.soundEngine.SoundManager;
@@ -241,6 +243,11 @@ public class GameScreen extends Screen {
 	private Set<Bullet> bullets;
 	/** Last time the separate Endless RPG volley was launched. */
 	private long lastRpgShotAt;
+	/** Runtime Energy Shield and temporary barrier state for this level. */
+	private final EndlessDefensiveState endlessDefensiveState =
+			new EndlessDefensiveState();
+	/** Fractional frame accumulator used to slow enemy movement without slowing fire. */
+	private double enemyMovementCarry;
 	/** Short-lived orange blast rings and yellow card-lightning segments. */
 	private final List<long[]> rpgExplosionMarks = new ArrayList<long[]>();
 	private final List<long[]> cardLightningArcs = new ArrayList<long[]>();
@@ -500,6 +507,10 @@ public class GameScreen extends Screen {
 		this.cardPickupX = 0;
 		this.cardPickupY = 0;
 		this.cardPickupStartedAt = 0;
+		this.endlessDefensiveState.beginLevel(EndlessMode.isEnabled()
+				? DefensiveCardMechanics.shieldHits(EndlessCardSelection.getCardLevel(
+						EndlessCardManager.ENERGY_SHIELD)) : 0);
+		this.enemyMovementCarry = 0.0;
 		this.superweaponSequence = null;
 		this.superweaponRewarded = false;
 		this.developerF8Held = false;
@@ -798,7 +809,17 @@ public class GameScreen extends Screen {
 			return;
 		}
 
+		boolean advanceEnemyMovement = false;
 		if (this.inputDelay.checkFinished() && !this.levelFinished) {
+			int freezeLevel = EndlessMode.isEnabled()
+					? EndlessCardSelection.getCardLevel(EndlessCardManager.FREEZE_ENEMY) : 0;
+			double movementFactor = DefensiveCardMechanics.enemyMovementFactor(
+					DefensiveCardMechanics.freezePercent(freezeLevel));
+			this.enemyMovementCarry += movementFactor;
+			if (this.enemyMovementCarry >= 1.0) {
+				advanceEnemyMovement = true;
+				this.enemyMovementCarry -= 1.0;
+			}
 
 			// The boss's clock starts when the countdown ends, so its
 			// warning and timers don't run out during it (GOG-75).
@@ -861,7 +882,8 @@ public class GameScreen extends Screen {
 
 			if (this.enemyShipSpecial != null) {
 				if (!this.enemyShipSpecial.isDestroyed())
-					this.enemyShipSpecial.move(this.items.enemiesFrozen() ? 0 : 2, 0);
+					this.enemyShipSpecial.move(
+							this.items.enemiesFrozen() || !advanceEnemyMovement ? 0 : 2, 0);
 				else if (this.enemyShipSpecialExplosionCooldown.checkFinished())
 					this.enemyShipSpecial = null;
 
@@ -882,7 +904,8 @@ public class GameScreen extends Screen {
 			if (this.midBoss != null) {
 				if (!this.items.enemiesFrozen()) {
 					this.midBoss.update();
-					this.midBoss.moveBoss(this.width, this.height, this.gameSettings);
+					if (advanceEnemyMovement)
+						this.midBoss.moveBoss(this.width, this.height, this.gameSettings);
 				}
 				this.midBoss.setTarget(
 						this.ship.getPositionX() + this.ship.getWidth() / 2,
@@ -890,10 +913,12 @@ public class GameScreen extends Screen {
 				this.midBoss.shoot(this.bullets, this.gameSettings);
 				manageBossAttackHits(); // AI Commander laser and claw (GOG-77)
 			} else {
-				if (!this.items.enemiesFrozen()) {
-					this.enemyShipFormation.update();
+				// Always update formation bookkeeping, shooting cooldown setup and
+				// destroyed-ship cleanup. Freeze Enemy only suppresses movement.
+				this.enemyShipFormation.update(
+						advanceEnemyMovement && !this.items.enemiesFrozen());
+				if (!this.items.enemiesFrozen() && advanceEnemyMovement)
 					this.enemyShipFormation.updateDives(); // Comet kamikaze (GOG-86)
-				}
 				// Halo Lancer snipers aim at the player (GOG-85).
 				this.enemyShipFormation.setTarget(
 						this.ship.getPositionX() + this.ship.getWidth() / 2,
@@ -1279,6 +1304,9 @@ public class GameScreen extends Screen {
 			if (!fight.isLost() && (!fight.isRecovering() || (fight.getFrame()/6)%2 == 0))
 				drawManager.drawEntity(this.ship, this.ship.getPositionX(), this.ship.getPositionY());
 			drawManager.drawItemShield(this.ship, this.items);
+			drawManager.drawEndlessBarrier(this.ship,
+					this.endlessDefensiveState.isDeflectBarrier(), System.currentTimeMillis(),
+					this.endlessDefensiveState.getBarrierUntil());
 			if (active && this.armor.shieldActive(System.currentTimeMillis()))
 				drawManager.drawBox(this.ship.getPositionX() - 4, this.ship.getPositionY() - 4,
 						this.ship.getWidth() + 8, this.ship.getHeight() + 8, new Color(120, 220, 255));
@@ -1571,6 +1599,10 @@ public class GameScreen extends Screen {
 		if (this.paused)
 			this.capstones.resumeAfterPause(
 					System.currentTimeMillis() - this.pauseStartedAt);
+		// Temporary Endless barriers must not expire while the game is paused.
+		if (this.paused)
+			this.endlessDefensiveState.resumeAfterPause(
+					this.pauseStartedAt, System.currentTimeMillis());
 		this.paused = false;
 		this.pauseStartedAt = 0;
 	}
@@ -1733,6 +1765,9 @@ public class GameScreen extends Screen {
 			if (this.warpIn != null && this.warpIn.takeImpact())
 				this.screenShake.trigger();
 			drawManager.drawItemShield(this.ship, this.items); // Item System (Team CS)
+			drawManager.drawEndlessBarrier(this.ship,
+					this.endlessDefensiveState.isDeflectBarrier(), System.currentTimeMillis(),
+					this.endlessDefensiveState.getBarrierUntil());
 			if (this.armor.shieldActive(System.currentTimeMillis())) // Armor skill shield (GOG-89)
 				drawManager.drawBox(this.ship.getPositionX() - 4,
 						this.ship.getPositionY() - 4, this.ship.getWidth() + 8,
@@ -2053,7 +2088,7 @@ public class GameScreen extends Screen {
 				|| inputManager.isKeyDown(KeyEvent.VK_W);
 		boolean moveDown = inputManager.isKeyDown(KeyEvent.VK_DOWN)
 				|| inputManager.isKeyDown(KeyEvent.VK_S);
-		int speed = this.ship.getSpeed();
+		int speed = moveUp != moveDown ? this.ship.getMovementStep() : 0;
 		int y = this.ship.getPositionY();
 		if (moveUp && !moveDown)
 			this.ship.setPositionY(Math.max(FREE_ROAM_TOP, y - speed));
@@ -2106,8 +2141,13 @@ public class GameScreen extends Screen {
 			this.logger.info("Crashed into an enemy, blocked by shield.");
 			return;
 		}
+		if (shouldBlockEndlessHit()) {
+			this.logger.info("Crashed into an enemy, blocked by an Endless defensive card.");
+			return;
+		}
 		this.ship.destroy();
 		this.lives--;
+		activateEndlessBarrierAfterCleanHit();
 		this.armor.onLifeLost(this.lives, System.currentTimeMillis()); // GOG-89
 		PlayerSounds.playHit(this.lives);
 		this.tookDamage = true;
@@ -2170,13 +2210,14 @@ public class GameScreen extends Screen {
 				continue;
 			if (this.capstones.dashInvincible(System.currentTimeMillis()) // Blink Dash (GOG-91)
 					|| this.armor.tryBlockHit(System.currentTimeMillis()) // Armor skill nodes (GOG-89)
-					|| this.items.tryBlockHit()) { // Shield item (Team CS)
+					|| this.items.tryBlockHit() || shouldBlockEndlessHit()) { // Shield item / Endless defensive cards
 				this.midBoss.onPlayerHitBlocked();
 				this.logger.info("Boss attack blocked by a shield.");
 				continue;
 			}
 			this.ship.destroy();
 			this.lives--;
+			activateEndlessBarrierAfterCleanHit();
 			this.armor.onLifeLost(this.lives, System.currentTimeMillis()); // GOG-89
 			PlayerSounds.playHit(this.lives);
 			this.tookDamage = true;
@@ -2205,10 +2246,20 @@ public class GameScreen extends Screen {
 				}
 				if (checkCollision(bullet, this.ship) && !this.levelFinished
 						&& !recyclable.contains(bullet)) {
+					if (tryDeflectEndlessBullet(bullet)) {
+						this.logger.info("Enemy projectile reflected by the Endless Deflect Barrier.");
+						continue;
+					}
 					recyclable.add(bullet);
 					if (bullet.isVulnerable()) {
-						// Stinger bullet: 1 life left for 5 s (GOG-86).
-						startVulnerable();
+						// Energy Shield / active barrier can absorb the Stinger hit too.
+						if (!this.ship.isDestroyed() && !INVINCIBLE
+								&& shouldBlockEndlessHit()) {
+							this.logger.info("Stinger hit blocked by an Endless defensive card.");
+						} else {
+							// Stinger bullet: 1 life left for 5 s (GOG-86).
+							startVulnerable();
+						}
 					} else if (bullet.isFreezing()) {
 						// Polar freeze bullet: locks the ship, no life lost (GOG-84).
 						if (this.ship.freeze())
@@ -2216,9 +2267,11 @@ public class GameScreen extends Screen {
 					} else if (!this.ship.isDestroyed() && !INVINCIBLE
 							&& !this.capstones.dashInvincible(System.currentTimeMillis()) // Blink Dash (GOG-91)
 							&& !this.armor.tryBlockHit(System.currentTimeMillis()) // Armor skill nodes (GOG-89)
-							&& !this.items.tryBlockHit()) { // Shield item (Team CS)
+							&& !this.items.tryBlockHit() // Shield item (Team CS)
+							&& !shouldBlockEndlessHit()) { // Energy Shield / active barrier
 						this.ship.destroy();
 						this.lives--;
+						activateEndlessBarrierAfterCleanHit();
 						this.armor.onLifeLost(this.lives, System.currentTimeMillis()); // GOG-89
 						PlayerSounds.playHit(this.lives); // <-- Ajout du son
 						this.tookDamage = true; // Survivor tiers (Mantis)
@@ -2530,10 +2583,46 @@ public class GameScreen extends Screen {
 		}
 	}
 
+	/**
+	 * Consumes one Energy Shield hit or blocks a hit during an active barrier.
+	 * Call only after the existing dash, armor and item blockers have declined.
+	 */
+	private boolean shouldBlockEndlessHit() {
+		if (!EndlessMode.isEnabled())
+			return false;
+		return this.endlessDefensiveState.blocksHit(System.currentTimeMillis());
+	}
+
+	/** Starts the selected barrier only after a hit has actually cost one life. */
+	private void activateEndlessBarrierAfterCleanHit() {
+		if (!EndlessMode.isEnabled())
+			return;
+		int emergencyLevel = EndlessCardSelection.getCardLevel(
+				EndlessCardManager.EMERGENCY_BARRIER);
+		int deflectLevel = EndlessCardSelection.getCardLevel(
+				EndlessCardManager.DEFLECT_BARRIER);
+		boolean deflect = deflectLevel > 0 && emergencyLevel == 0;
+		int level = deflect ? deflectLevel : emergencyLevel;
+		long duration = DefensiveCardMechanics.barrierDurationMillis(level);
+		this.endlessDefensiveState.activateBarrier(
+				System.currentTimeMillis(), duration, deflect);
+	}
+
+	/** Reflects a projectile that touches an active Deflect Barrier back upward. */
+	private boolean tryDeflectEndlessBullet(final Bullet bullet) {
+		if (!EndlessMode.isEnabled() || bullet == null
+				|| !this.endlessDefensiveState.isDeflectBarrierActive(System.currentTimeMillis()))
+			return false;
+		bullet.setSpeed(-Math.max(1, Math.abs(bullet.getSpeed())));
+		bullet.setSpeedX(-bullet.getSpeedX());
+		bullet.setSprite();
+		return true;
+	}
+
 	private boolean insideBlast(final Entity enemy, final int x, final int y) {
-		return OffensiveCardMechanics.insideRpgBlast(
-				enemy.getPositionX() + enemy.getWidth() / 2,
-				enemy.getPositionY() + enemy.getHeight() / 2, x, y);
+		return OffensiveCardMechanics.rpgBlastOverlapsBounds(
+				enemy.getPositionX(), enemy.getPositionY(),
+				enemy.getWidth(), enemy.getHeight(), x, y);
 	}
 
 	/**
@@ -2764,12 +2853,13 @@ public class GameScreen extends Screen {
 				this.logger.info("Comet blast blocked by Armor.");
 				continue;
 			}
-			if (this.items.tryBlockHit()) { // Shield item (Team CS)
-				this.logger.info("Comet blast blocked by shield.");
+			if (this.items.tryBlockHit() || shouldBlockEndlessHit()) { // Shield item / Endless defensive cards
+				this.logger.info("Comet blast blocked by a shield.");
 				continue;
 			}
 			this.ship.destroy();
 			this.lives--;
+			activateEndlessBarrierAfterCleanHit();
 			this.armor.onLifeLost(this.lives, System.currentTimeMillis()); // GOG-89
 			PlayerSounds.playHit(this.lives);
 			this.tookDamage = true;
@@ -2798,12 +2888,13 @@ public class GameScreen extends Screen {
 				this.logger.info("Orbit Fighter crash blocked by Armor.");
 				continue;
 			}
-			if (this.items.tryBlockHit()) { // Shield item (Team CS)
-				this.logger.info("Orbit Fighter crash blocked by shield.");
+			if (this.items.tryBlockHit() || shouldBlockEndlessHit()) { // Shield item / Endless defensive cards
+				this.logger.info("Orbit Fighter crash blocked by a shield.");
 				continue;
 			}
 			this.ship.destroy();
 			this.lives--;
+			activateEndlessBarrierAfterCleanHit();
 			this.armor.onLifeLost(this.lives, System.currentTimeMillis()); // GOG-89
 			PlayerSounds.playHit(this.lives);
 			this.tookDamage = true;

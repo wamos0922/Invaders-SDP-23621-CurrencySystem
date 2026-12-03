@@ -727,6 +727,32 @@ public final class DrawManager {
 		MeteorManager.drawDiamond(backBufferGraphics, drop, fontRegular);
 	}
 
+	/** Draws the Endless defensive barrier around the player while active. */
+	public void drawEndlessBarrier(final Entity ship, final boolean deflect,
+	                               final long now, final long until) {
+		if (ship == null || until <= now)
+			return;
+		int padding = deflect ? 10 : 7;
+		int x = ship.getPositionX() - padding;
+		int y = ship.getPositionY() - padding;
+		int width = ship.getWidth() + padding * 2;
+		int height = ship.getHeight() + padding * 2;
+		Color previous = backBufferGraphics.getColor();
+		Color color = deflect ? new Color(255, 92, 225) : new Color(80, 220, 255);
+		int alpha = (int) (105 + 45 * Math.sin(now / 95.0));
+		backBufferGraphics.setColor(new Color(color.getRed(), color.getGreen(),
+				color.getBlue(), Math.max(45, Math.min(150, alpha))));
+		backBufferGraphics.fillOval(x, y, width, height);
+		backBufferGraphics.setColor(color);
+		backBufferGraphics.drawOval(x, y, width, height);
+		if (deflect) {
+			backBufferGraphics.drawOval(x - 4, y - 4, width + 8, height + 8);
+		} else {
+			backBufferGraphics.drawOval(x + 3, y + 3, width - 6, height - 6);
+		}
+		backBufferGraphics.setColor(previous);
+	}
+
 	/**
 	 * Draws the item drops on the field (Team CS - Item System). Drops have
 	 * no entry in the shared sprite file yet, so the item system draws
