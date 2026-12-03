@@ -407,7 +407,7 @@ public class Ship extends Entity {
 				: 1.0 + EndlessCardManager.getCard(
 						EndlessCardManager.RAPID_FIRE)
 						.getLevelValue(rapidFireLevel) / 100.0;
-		if (newEndlessFactor != this.endlessFireRateFactor) {
+		if (Math.abs(newEndlessFactor - this.endlessFireRateFactor) > 1e-9) {
 			this.endlessFireRateFactor = newEndlessFactor;
 			changed = true;
 		}

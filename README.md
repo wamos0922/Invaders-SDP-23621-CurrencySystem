@@ -44,6 +44,7 @@ Register your team by adding one row to the table below and submitting the chang
 - Contribution rules (branches, commits, PR titles, reviews): [CONTRIBUTING.md](CONTRIBUTING.md)
 - Process review, Scrumban agreement, roles and weekly check-ins: [docs/PROCESS.md](docs/PROCESS.md)
 - First-half roles and requirements: [teams/GoG.md](teams/GoG.md)
+- Static analysis (SpotBugs) before and after results: [docs/process/static-analysis-report.md](docs/process/static-analysis-report.md)
 
 | Member | Role in the second half | Main work |
 | --- | --- | --- |

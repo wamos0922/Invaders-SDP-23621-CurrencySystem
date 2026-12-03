@@ -41,7 +41,7 @@ public final class CurrencyManager {
 	 *
 	 * @return shared instance of CurrencyManager.
 	 */
-	public static CurrencyManager getInstance() {
+	public static synchronized CurrencyManager getInstance() {
 		if (instance == null)
 			instance = new CurrencyManager();
 		return instance;
