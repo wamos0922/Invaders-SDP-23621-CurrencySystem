@@ -1,6 +1,7 @@
 package screen;
 
 import java.awt.Color;
+import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -20,6 +21,8 @@ import engine.soundEngine.SoundManager;
  * Play tab: one menu entry for every game mode. Each mode is a card with
  * a short description, a live status line (checkpoint, best score, claimed
  * rewards, plays left) and a tag saying whether it uses stamina.
+ *
+ * Keys or mouse: pointing at a card selects it, clicking opens it.
  *
  * Returns the code of the chosen mode ({@link StoryOptionsPanel#CODE},
  * {@link #ENDLESS}, {@link ChallengeMenuScreen#CODE} or
@@ -108,6 +111,8 @@ public class PlayScreen extends Screen {
 	private final String[] status = new String[Mode.values().length];
 	/** Message after Space on a mode that can't start, or null. */
 	private String warning;
+	/** Mouse clicks and movement, one at a time. */
+	private final KeyPresses mouse;
 
 	/**
 	 * @param width
@@ -123,6 +128,7 @@ public class PlayScreen extends Screen {
 		this.selected = lastSelected;
 		this.moveCooldown = Core.getCooldown(MOVE_DELAY);
 		this.moveCooldown.reset();
+		this.mouse = new KeyPresses(this.inputManager);
 
 		StorySaveManager.Slot slot = ProfileSession.getActive();
 		this.status[Mode.STORY.ordinal()] = slot == null ? "NO PROFILE"
@@ -199,6 +205,20 @@ public class PlayScreen extends Screen {
 				+ " MODES OPEN";
 	}
 
+	/**
+	 * @param width
+	 *            Screen width.
+	 * @return Area of each card on screen, in {@link Mode} order.
+	 */
+	static Rectangle[] cardAreas(final int width) {
+		Rectangle[] areas = new Rectangle[Mode.values().length];
+		for (int i = 0; i < areas.length; i++)
+			areas[i] = new Rectangle(CARD_MARGIN,
+					CARDS_TOP + i * (CARD_HEIGHT + CARD_GAP),
+					width - 2 * CARD_MARGIN, CARD_HEIGHT);
+		return areas;
+	}
+
 	/** @return Saved high scores, or none if they can't be read. */
 	private List<Score> loadScores() {
 		try {
@@ -225,6 +245,8 @@ public class PlayScreen extends Screen {
 		draw();
 		if (!this.inputDelay.checkFinished())
 			return;
+		if (handleMouse())
+			return;
 
 		if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
 			this.returnCode = 1;
@@ -247,6 +269,28 @@ public class PlayScreen extends Screen {
 		if (inputManager.isKeyDown(KeyEvent.VK_SPACE)
 				|| inputManager.isKeyDown(KeyEvent.VK_ENTER))
 			choose();
+	}
+
+	/**
+	 * Pointing at a card selects it; clicking a card opens it.
+	 *
+	 * @return True if a click opened a mode.
+	 */
+	private boolean handleMouse() {
+		this.mouse.startFrame();
+		int hit = KeyPresses.indexAt(cardAreas(this.width),
+				this.mouse.mouseX(), this.mouse.mouseY());
+		boolean clicked = this.mouse.clicked();
+		if (hit >= 0 && (this.mouse.moved() || clicked)
+				&& this.selected != Mode.values()[hit]) {
+			this.selected = Mode.values()[hit];
+			this.warning = null;
+		}
+		this.mouse.endFrame();
+		if (hit < 0 || !clicked)
+			return false;
+		choose();
+		return !this.isRunning;
 	}
 
 	/** Opens the selected mode, if it can start. */
@@ -275,7 +319,7 @@ public class PlayScreen extends Screen {
 
 		int width = this.width - 2 * CARD_MARGIN;
 		for (Mode mode : Mode.values()) {
-			int top = CARDS_TOP + mode.ordinal() * (CARD_HEIGHT + CARD_GAP);
+			int top = cardAreas(this.width)[mode.ordinal()].y;
 			boolean on = mode == this.selected;
 			this.drawManager.fillBox(CARD_MARGIN, top, width, CARD_HEIGHT,
 					on ? SELECTED_FILL : CARD_FILL);
@@ -302,7 +346,7 @@ public class PlayScreen extends Screen {
 					CARDS_TOP + 4 * (CARD_HEIGHT + CARD_GAP) + 10, Color.RED);
 
 		this.drawManager.drawKeyHints(this,
-				"w/s move, space select, esc back");
+				"w/s or mouse, space or click, esc back");
 		this.drawManager.completeDrawing(this);
 	}
 }

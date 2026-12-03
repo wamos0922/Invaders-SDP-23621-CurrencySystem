@@ -1,6 +1,7 @@
 package screen;
 
 import java.awt.Color;
+import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,6 +31,10 @@ public class ShardSpaceScreen extends Screen {
 	private static final Color DISABLED = new Color(110, 110, 110);
 	/** Grey for secondary text. */
 	private static final Color MUTED = new Color(170, 170, 170);
+	/** Space between two mode rows. */
+	static final int ROW_SPACING = 28;
+	/** Width of the clickable area of a row. */
+	static final int ROW_WIDTH = 260;
 
 	/** The player's Shard Space progress. */
 	private final ShardSpace progress;
@@ -43,6 +48,8 @@ public class ShardSpaceScreen extends Screen {
 	private Mode chosen;
 	/** Message after Space on a mode that can't start, or null. */
 	private String warning;
+	/** Mouse clicks and movement, one at a time. */
+	private final KeyPresses mouse;
 
 	/**
 	 * @param width
@@ -61,6 +68,7 @@ public class ShardSpaceScreen extends Screen {
 		this.returnCode = ChallengeMenuScreen.CODE;
 		this.moveCooldown = Core.getCooldown(MOVE_DELAY);
 		this.moveCooldown.reset();
+		this.mouse = new KeyPresses(this.inputManager);
 		// Start on the hardest open mode.
 		for (Mode mode : Mode.values())
 			if (progress.isUnlocked(mode))
@@ -88,6 +96,21 @@ public class ShardSpaceScreen extends Screen {
 		draw();
 		if (!this.inputDelay.checkFinished())
 			return;
+		// Pointing at a row selects it; clicking it plays (or goes back).
+		this.mouse.startFrame();
+		int hit = KeyPresses.indexAt(rowAreas(this.width, this.height),
+				this.mouse.mouseX(), this.mouse.mouseY());
+		boolean clicked = this.mouse.clicked() && hit >= 0;
+		if (hit >= 0 && (this.mouse.moved() || clicked)
+				&& hit != this.selected) {
+			this.selected = hit;
+			this.warning = null;
+		}
+		this.mouse.endFrame();
+		if (clicked) {
+			choose();
+			return;
+		}
 
 		if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
 			this.isRunning = false;
@@ -106,19 +129,41 @@ public class ShardSpaceScreen extends Screen {
 			}
 		}
 		if (inputManager.isKeyDown(KeyEvent.VK_SPACE)
-				|| inputManager.isKeyDown(KeyEvent.VK_ENTER)) {
-			if (this.selected == Mode.values().length) {
-				this.isRunning = false;
-				return;
-			}
-			Mode mode = Mode.values()[this.selected];
-			this.warning = this.progress.startProblem(mode, LocalDate.now());
-			if (this.warning == null) {
-				this.chosen = mode;
-				this.returnCode = PLAY;
-				this.isRunning = false;
-			}
+				|| inputManager.isKeyDown(KeyEvent.VK_ENTER))
+			choose();
+	}
+
+	/**
+	 * Plays the selected mode, or shows why it can't start; Back leaves.
+	 */
+	private void choose() {
+		if (this.selected == Mode.values().length) {
+			this.isRunning = false;
+			return;
 		}
+		Mode mode = Mode.values()[this.selected];
+		this.warning = this.progress.startProblem(mode, LocalDate.now());
+		if (this.warning == null) {
+			this.chosen = mode;
+			this.returnCode = PLAY;
+			this.isRunning = false;
+		}
+	}
+
+	/**
+	 * @param width
+	 *            Screen width.
+	 * @param height
+	 *            Screen height.
+	 * @return Clickable area of each row: the modes in order, then Back.
+	 */
+	static Rectangle[] rowAreas(final int width, final int height) {
+		Rectangle[] areas = new Rectangle[Mode.values().length + 1];
+		int first = height / 5 + 36;
+		for (int i = 0; i < areas.length; i++)
+			areas[i] = new Rectangle(width / 2 - ROW_WIDTH / 2,
+					first + i * ROW_SPACING - 20, ROW_WIDTH, 26);
+		return areas;
 	}
 
 	/** Draws the modes and the details of the highlighted one. */
@@ -146,7 +191,7 @@ public class ShardSpaceScreen extends Screen {
 					!open ? DISABLED
 							: isSelected ? mode.getRarity().getColor()
 									: Color.WHITE);
-			y += 28;
+			y += ROW_SPACING;
 		}
 		boolean back = this.selected == Mode.values().length;
 		this.drawManager.drawCenteredRegularString(this,
@@ -155,16 +200,19 @@ public class ShardSpaceScreen extends Screen {
 		y += 44;
 		if (!back)
 			y = drawDetails(Mode.values()[this.selected], y);
-		if (this.progress.playsLeft(today) <= 0)
+		if (this.progress.playsLeft(today) <= 0) {
 			this.drawManager.drawCenteredRegularString(this, "New plays in "
 					+ DailyChallenge.formatCountdown(DailyChallenge
 							.timeUntilReset(LocalDateTime.now())), y, MUTED);
+			y += 22;
+		}
+		// Right under the details, so it never reaches the key hints.
 		if (this.warning != null)
-			this.drawManager.drawCenteredRegularString(this, this.warning,
-					y + 26, Color.RED);
+			this.drawManager.drawCenteredRegularString(this, this.warning, y,
+					Color.RED);
 
 		this.drawManager.drawKeyHints(this,
-				"w/s move, space select, esc back");
+				"w/s or mouse, space or click, esc back");
 		this.drawManager.completeDrawing(this);
 	}
 
