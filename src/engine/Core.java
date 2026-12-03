@@ -395,6 +395,8 @@ public final class Core {
 					boolean exitStoryAfterClear = false;
 					// Endless pays the whole run at the end (GOG-141).
 					int endlessFirstWave = gameState.getLevel();
+					if (endless)
+						getAchievementManager().recordEndlessRunStarted(); // GOG-143
 					int walletAtStart = DiamondManager.getInstance()
 							.getDiamonds();
 
@@ -1243,7 +1245,7 @@ public final class Core {
 		return FileManager.getInstance();
 	}
 
-	public static AchievementManager getAchievementManager() {
+	public static synchronized AchievementManager getAchievementManager() {
 		if (achievementManager == null) {
 			achievementManager = new AchievementManager();
 

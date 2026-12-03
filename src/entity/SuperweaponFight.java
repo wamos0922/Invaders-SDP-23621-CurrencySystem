@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
+import engine.CombatHealthHud;
 
 /**
  * GOG-105: standalone combat model for the stationary post-Level-40 weapon.
@@ -40,6 +41,8 @@ public final class SuperweaponFight {
     private static final double WAVE_BAND = 8.0;
     private static final double WAVE_OPEN_HALF_ANGLE = Math.toRadians(11.5);
     public static final int PLAYER_WIDTH = 26, PLAYER_HEIGHT = 16;
+    /** Match normal items' default eight-second lifetime after landing (60 FPS). */
+    public static final int PICKUP_GROUND_FRAMES = 8 * 60;
     public static final int ALLY_LIVES = 1;
     public static final double ALLY_DAMAGE = 0.5;
     public static final int ALLY_ARRIVAL_FRAMES = 72;
@@ -67,6 +70,7 @@ public final class SuperweaponFight {
         public final PowerUp type;
         public final double x;
         public double y;
+        private int groundedAt=-1;
         Pickup(PowerUp type,double x,double y){this.type=type;this.x=x;this.y=y;}
     }
     public static final class Ally {
@@ -157,6 +161,9 @@ public final class SuperweaponFight {
     private final List<Bomb> bombs = new ArrayList<>();
     private final List<Drone> drones = new ArrayList<>();
     private final List<Blast> blasts = new ArrayList<>();
+    private final CombatHealthHud.Pulse shieldHud = new CombatHealthHud.Pulse();
+    private final CombatHealthHud.Pulse hullHud = new CombatHealthHud.Pulse();
+    private final CombatHealthHud.Pulse previewLifeHud = new CombatHealthHud.Pulse();
     private double shield=SHIELD_HP,hull=HULL_HP;
     private int lives=3;
     private int frame, nextVolley=45, nextSpecial=120, nextPlayerShot;
@@ -168,6 +175,7 @@ public final class SuperweaponFight {
     private boolean enemiesFrozen;
     private boolean cometTrailEnabled;
     private java.util.function.Consumer<Drone> droneDestroyedListener = drone -> {};
+    private java.util.function.BiConsumer<Double, Double> playerBossHitListener = (x, y) -> {};
     private java.util.function.BooleanSupplier hitBlocker=()->false;
     private int hitFlashUntil;
     // Visual-only timestamps. Never affect attack scheduling, RNG or hit detection.
@@ -199,6 +207,10 @@ public final class SuperweaponFight {
     public void setDroneDestroyedListener(java.util.function.Consumer<Drone> listener){
         droneDestroyedListener=java.util.Objects.requireNonNull(listener);
     }
+    /** Successful nonlethal player hits, for the Story item's drop system. */
+    public void setPlayerBossHitListener(java.util.function.BiConsumer<Double, Double> listener){
+        playerBossHitListener=java.util.Objects.requireNonNull(listener);
+    }
     /** Import a real Ship.shoot projectile, preserving velocity and dimensions. */
     public void addPlayerProjectile(double x,double y,double vx,double vy,int w,int h){
         if(!ended())friendly.add(new PlayerShot(x,y,vx,Math.min(-1,vy),Math.max(1,w),Math.max(1,h),isPowerActive(PowerUp.EXPLOSIVE),isPowerActive(PowerUp.PENETRATION),false));
@@ -228,10 +240,17 @@ public final class SuperweaponFight {
             dropForDeveloper(pickupBag.remove(pickupBag.size()-1),24+pickupRandom.nextInt(width-48));
         }
         if(pickup==null)return;
-        pickup.y+=2.2;
-        if(overlapsPlayer(pickup.x,pickup.y,9,9)){
+        // The bottom of the pickup stops at the same floor as the player ship.
+        if(pickup.groundedAt<0){
+            double floor=getPlayerY()+PLAYER_HEIGHT-9;
+            pickup.y=Math.min(floor,pickup.y+2.2);
+            if(pickup.y>=floor)pickup.groundedAt=frame;
+        }
+        if(pickup.groundedAt>=0 && frame-pickup.groundedAt>=PICKUP_GROUND_FRAMES){
+            pickup=null;
+        }else if(overlapsPlayer(pickup.x,pickup.y,9,9)){
             activatePower(pickup.type);pickup=null;
-        }else if(pickup.y>height+12)pickup=null;
+        }
         if(pickup==null)nextPickup=frame+540+pickupRandom.nextInt(241);
     }
     private void activatePower(PowerUp type){
@@ -327,9 +346,9 @@ public final class SuperweaponFight {
     }
     /** A single player hit, returning false if the reflective barrier blocks it. */
     public boolean hitBoss(double x,double y){
-        return hitBoss(x,y,1,false);
+        return hitBoss(x,y,1,false,false);
     }
-    private boolean hitBoss(double x,double y,double damage,boolean piercing){
+    private boolean hitBoss(double x,double y,double damage,boolean piercing,boolean ally){
         if(ended())return false;
         if(isReflecting()&&!piercing){
             addAimed(x,y+8,playerCenter(),getPlayerY()+8,4,Kind.REFLECTED);
@@ -345,6 +364,8 @@ public final class SuperweaponFight {
             hostile.clear();beams.clear();bombs.clear();drones.clear();friendly.clear();
             reflectiveUntil=0;megaStarted=false;wave=null;slowedUntil=0;frozenUntil=0;vulnerableUntil=0;protectedUntil=0;
 
+        }else if(!ally){
+            playerBossHitListener.accept(x,y);
         }
         return true;
     }
@@ -643,7 +664,7 @@ public final class SuperweaponFight {
             if(consumed){it.remove();continue;}
             if(playerShotHitsHull(s,previousY)){
                 it.remove();
-                boolean accepted=hitBoss(s.x,s.y,s.ally?ALLY_DAMAGE:s.explosive?2:1,s.piercing);
+                boolean accepted=hitBoss(s.x,s.y,s.ally?ALLY_DAMAGE:s.explosive?2:1,s.piercing,s.ally);
                 if(accepted&&s.explosive)blasts.add(new Blast(s.x,s.y,frame+15,true));
                 if(isWon())return;continue;
             }
@@ -931,13 +952,15 @@ public final class SuperweaponFight {
     public void drawHud(Graphics2D g,Font font){
         g.setColor(Color.BLACK);g.fillRect(0,0,width,Superweapon.TOP_Y);
         g.setFont(font);g.setColor(Color.WHITE);
-        g.drawString("SUPERWEAPON / PHASE "+(isPhaseTwo()?2:1),10,16);
-        String life=invincible?"TEST: INVINCIBLE":"LIVES: "+getLives();
-        g.drawString(life,width-10-g.getFontMetrics().stringWidth(life),16);
+        CombatHealthHud.drawLives(g,font,width,getLives(),getRealLives(),
+                invincible?"TEST: INVINCIBLE":isVulnerable()?"VULNERABLE":"",previewLifeHud,frame*1000L/60);
         g.setColor(Color.GREEN);g.fillRect(0,40,width,2);
         g.setColor(isFrozen()?ICE:isSlowed()?AMBER:isVulnerable()?VIOLET:Color.WHITE);
         String line=isWon()?"SUPERWEAPON DESTROYED - R: RESTART":isLost()?"GAME OVER - R: RESTART":isFrozen()?"FROZEN":isSlowed()?"EMP SLOWED - "+(getSlowFramesRemaining()+59)/60+"s":isVulnerable()?"VULNERABLE":"";
-        g.setFont(font.deriveFont(10f));g.drawString(line,10,31);
+        g.setFont(font.deriveFont(10f));
+        int room=width-158,lineWidth=g.getFontMetrics().stringWidth(line);
+        if(lineWidth>room)g.setFont(font.deriveFont(10f*room/lineWidth));
+        g.drawString(line,width-8-g.getFontMetrics().stringWidth(line),31);
         drawBossBar(g,font);
     }
     public void drawStoryStatus(Graphics2D g,Font font){
@@ -946,17 +969,12 @@ public final class SuperweaponFight {
         g.setFont(font.deriveFont(10f));g.setColor(isFrozen()?ICE:isSlowed()?AMBER:Color.WHITE);
         int w=g.getFontMetrics().stringWidth(text);g.drawString(text,(width-w)/2,getBossBottom()+24);
     }
-    private static String formatHp(double hp){return hp==(int)hp?Integer.toString((int)hp):Double.toString(hp);}
     public void drawBossBar(Graphics2D g,Font font){
-        g.setFont(font);g.setColor(Color.WHITE);
-        String label="BOSS";g.drawString(label,(width-g.getFontMetrics().stringWidth(label))/2,64);
-        int w=width/2,x=(width-w)/2,y=68,h=8;
-        g.setColor(Color.RED);g.drawRect(x,y,w,h);
-        g.fillRect(x,y,(int)Math.ceil(w*hull/HULL_HP),h);
-        if(shield>0){g.setColor(Color.WHITE);g.fillRect(x,y,(int)Math.ceil(w*shield/SHIELD_HP),h);}
-        g.setFont(font.deriveFont(10f));g.setColor(Color.WHITE);
-        g.drawString("S "+formatHp(shield)+"/"+SHIELD_HP,8,76);
-        String right="HP "+formatHp(hull)+"/"+HULL_HP;
-        g.drawString(right,width-8-g.getFontMetrics().stringWidth(right),76);
+        drawBossBarFeedback(g,font);
+    }
+    /** Return an edge-triggered cue; GameScreen owns audio, not the combat model. */
+    public CombatHealthHud.Change drawBossBarFeedback(Graphics2D g,Font font){
+        return CombatHealthHud.drawSuperweapon(g,font,width,shield,SHIELD_HP,hull,HULL_HP,
+                isPhaseTwo(),isReflecting(),shieldHud,hullHud,frame*1000L/60);
     }
 }

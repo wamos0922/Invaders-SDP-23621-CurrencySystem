@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 import screen.MenuItem;
+import screen.EndlessCardSelectionScreen;
 import screen.Screen;
 import screen.Starfield;
 import entity.Boss;
@@ -503,7 +504,9 @@ public final class DrawManager {
 		} else {
 			// GOG-5: draw the logical canvas magnified to the bigger window.
 			g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-					RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+					screen instanceof EndlessCardSelectionScreen
+						? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+						: RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 			g2.drawImage(backBuffer, frame.getInsets().left,
 					frame.getInsets().top,
 					(int) Math.round(backBuffer.getWidth() * scale),
@@ -981,36 +984,17 @@ public final class DrawManager {
 				+ iconTextGap, positionY);
 	}
 
-/** Width of the boss health bar, as a fraction of the screen width. */
-	private static final double BOSS_BAR_WIDTH_RATIO = 0.5;
-	/** Height, in pixels, of the boss health bar. */
-	private static final int BOSS_BAR_HEIGHT = 8;
-	/** Gap between the "BOSS" label baseline and the top of the bar. */
-	private static final int BOSS_BAR_GAP = 4;
-	
-	/** Draws the current boss's remaining health as a labelled bar below the item HUD, so the player can track a Stage 5 (MidBoss) or Stage 10 (FinalBoss) encounter at a glance (Requirement 8 - Gameplay HUD). Boss may be null when the stage has no boss or it has already been defeated. */
+	/** Compatibility entry point for callers without persistent animation state. */
 	public void drawBossHealthBar(final Screen screen, final Boss boss, final int positionY) {
-		if (boss == null || boss.isDestroyed())
-			return;
-		
-		int maxHp = Math.max(1, boss.getMaxHp());
-		int hp = Math.max(0, Math.min(boss.getHp(), maxHp));
-		
-		int barWidth = (int) (screen.getWidth() * BOSS_BAR_WIDTH_RATIO);
-		int barX = (screen.getWidth() - barWidth) / 2;
-		int barY = positionY + BOSS_BAR_GAP;
-		int filledWidth = barWidth * hp / maxHp;
-		
-		backBufferGraphics.setFont(fontRegular);
-		backBufferGraphics.setColor(Color.WHITE);
-		drawCenteredRegularString(screen, "BOSS", positionY);
-		
-		backBufferGraphics.setColor(Color.RED);
-		backBufferGraphics.drawRect(barX, barY, barWidth, BOSS_BAR_HEIGHT);
-		if (filledWidth > 0)
-			backBufferGraphics.fillRect(barX, barY, filledWidth, BOSS_BAR_HEIGHT);
+		drawBossHealthBar(screen, boss, positionY, new CombatHealthHud.Pulse(), System.currentTimeMillis());
 	}
-	
+
+	public CombatHealthHud.Change drawBossHealthBar(final Screen screen, final Boss boss,
+			final int positionY, final CombatHealthHud.Pulse pulse, final long now) {
+		return CombatHealthHud.drawBoss(getWorldGraphics(), getPixelFont(10f, false),
+				screen.getWidth(), positionY - 3, boss, pulse, now);
+	}
+
 	/**
 	 * Draws a sparkle, see-through according to its age.
 	 * AUTHORED BY: VFX TEAM (Effection)
@@ -1117,32 +1101,15 @@ public final class DrawManager {
 		backBufferGraphics.drawString(scoreString, scoreX, textY);
 	}
 
-	/**
-	 * Draws number of remaining lives on screen.
-	 *
-	 * @param screen
-	 *            Screen to draw on.
-	 * @param lives
-	 *            Current lives.
-	 */
-	/** Horizontal space reserved for the "LIVES" label. */
-	private static final int LIVES_LABEL_WIDTH = 46;
-	/** Horizontal space reserved per life icon. */
-	private static final int LIVES_ICON_SPACING = 35;
-
+	/** Compact pixel hearts; overflow lives are shown as a count. */
 	public void drawLives(final Screen screen, final int lives) {
-		backBufferGraphics.setFont(fontRegular);
-		backBufferGraphics.setColor(Color.WHITE);
-		backBufferGraphics.drawString("LIVES", 20, 25);
+		drawLives(screen, lives, lives, "", new CombatHealthHud.Pulse(), System.currentTimeMillis());
+	}
 
-		Ship dummyShip = new Ship(0, 0, Core.getSelectedShipType());
-		// Life icons use the ship look chosen in Customize (A1).
-		shop.ShapeSkin shape = PurchaseManager.getInstance()
-				.getSelectedShape(dummyShip.getType());
-		dummyShip.setShapeSprite(shape == null ? null : shape.getSprite());
-		for (int i = 0; i < lives; i++)
-			drawEntity(dummyShip, 20 + LIVES_LABEL_WIDTH
-					+ LIVES_ICON_SPACING * i, 10);
+	public void drawLives(final Screen screen, final int active, final int actual,
+			final String status, final CombatHealthHud.Pulse pulse, final long now) {
+		CombatHealthHud.drawLives(getWorldGraphics(), getPixelFont(10f, false),
+				screen.getWidth(), active, actual, status, pulse, now);
 	}
 
 	/** Baseline Y of the top-centre level indicator, kept off y=25 so it
@@ -1160,9 +1127,28 @@ public final class DrawManager {
 	 *            Current game level.
 	 */
 	public void drawLevel(final Screen screen, final int level) {
-		String label = "LEVEL";
-		String valueString = Integer.toString(level);
+		drawTopIndicator(screen, "LEVEL", Integer.toString(level),
+				Color.GREEN);
+	}
 
+	/**
+	 * Endless (GOG-139): the same top-centre spot shows "WAVE 12", or
+	 * "WAVE 20 · BOSS" on a boss wave, instead of "LEVEL 12". The number
+	 * is green, and red on a boss wave.
+	 *
+	 * @param screen
+	 *            Screen to draw on.
+	 * @param wave
+	 *            Current endless wave.
+	 */
+	public void drawWave(final Screen screen, final int wave) {
+		drawTopIndicator(screen, "WAVE", EndlessBosses.hudValue(wave),
+				EndlessBosses.isBossWave(wave) ? Color.RED : Color.GREEN);
+	}
+
+	/** Draws a white label and a coloured value, centred at the top. */
+	private void drawTopIndicator(final Screen screen, final String label,
+			final String valueString, final Color valueColor) {
 		backBufferGraphics.setFont(fontRegular);
 		int labelWidth = fontRegularMetrics.stringWidth(label);
 		int valueWidth = fontRegularMetrics.stringWidth(valueString);
@@ -1173,7 +1159,7 @@ public final class DrawManager {
 
 		backBufferGraphics.setColor(Color.WHITE);
 		backBufferGraphics.drawString(label, labelX, LEVEL_INDICATOR_Y);
-		backBufferGraphics.setColor(Color.GREEN);
+		backBufferGraphics.setColor(valueColor);
 		backBufferGraphics.drawString(valueString, valueX, LEVEL_INDICATOR_Y);
 	}
 	/** Y offset of the diamond counter below the score line. */
@@ -2433,13 +2419,15 @@ public final class DrawManager {
 		backBufferGraphics.fillRect(0, screen.getHeight() / 2 - rectHeight / 2,
 				rectWidth, rectHeight);
 		backBufferGraphics.setColor(Color.GREEN);
+		// Endless calls its levels waves (GOG-138).
+		String title = (EndlessMode.isEnabled() ? "Wave " : "Level ") + level;
 		if (number >= 4)
 			if (!bonusLife) {
-				drawCenteredBigString(screen, "Level " + level,
+				drawCenteredBigString(screen, title,
 						screen.getHeight() / 2
 								+ fontBigMetrics.getHeight() / 3);
 			} else {
-				drawCenteredBigString(screen, "Level " + level
+				drawCenteredBigString(screen, title
 								+ " - Bonus life!",
 						screen.getHeight() / 2
 								+ fontBigMetrics.getHeight() / 3);
@@ -2633,6 +2621,29 @@ public final class DrawManager {
 						final int width, final int height, final Color color) {
 		backBufferGraphics.setColor(color);
 		backBufferGraphics.fillRect(positionX, positionY, width, height);
+	}
+
+	/**
+	 * Draws part of a picture into a box on screen, scaled, keeping hard
+	 * pixel edges (endless sector layers, GOG-137).
+	 *
+	 * @param image Picture to draw; nothing is drawn if null.
+	 * @param dx1   Left edge on screen.
+	 * @param dy1   Top edge on screen.
+	 * @param dx2   Right edge on screen.
+	 * @param dy2   Bottom edge on screen.
+	 * @param sx1   Left edge in the picture.
+	 * @param sy1   Top edge in the picture.
+	 * @param sx2   Right edge in the picture.
+	 * @param sy2   Bottom edge in the picture.
+	 */
+	public void drawImageRegion(final BufferedImage image, final int dx1,
+			final int dy1, final int dx2, final int dy2, final int sx1,
+			final int sy1, final int sx2, final int sy2) {
+		if (image == null)
+			return;
+		backBufferGraphics.drawImage(image, dx1, dy1, dx2, dy2, sx1, sy1, sx2,
+				sy2, null);
 	}
 
 	/**

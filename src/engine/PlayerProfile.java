@@ -18,6 +18,12 @@ public class PlayerProfile {
 	/** Total levels cleared without the player taking damage. */
 	private int flawlessLevelsCleared;
 	private int totalItemsUsed;
+	/** Story levels cleared at least once (GOG-148). */
+	private Set<Integer> storyLevelsCleared = new HashSet<Integer>();
+	/** Story bosses defeated at least once, by boss id (GOG-148). */
+	private Set<String> storyBossesDefeated = new HashSet<String>();
+	/** Endless runs played to the end (GOG-143). */
+	private int endlessRunsPlayed;
 
 	/** Creates an empty player profile. */
 	public PlayerProfile() {
@@ -91,6 +97,46 @@ public class PlayerProfile {
 
 	/** @return Total successful item uses. */
 	public final int getTotalItemsUsed() {return this.totalItemsUsed;
+	}
+
+	/**
+	 * Records a cleared story level (GOG-148).
+	 *
+	 * @param level Story level, 1 to 40.
+	 * @return True if this level was not cleared before.
+	 */
+	public final boolean recordStoryLevelCleared(final int level) {
+		return this.storyLevelsCleared.add(level);
+	}
+
+	/** @return Story levels cleared at least once. */
+	public final Set<Integer> getStoryLevelsCleared() {
+		return new HashSet<Integer>(this.storyLevelsCleared);
+	}
+
+	/**
+	 * Records a defeated story boss (GOG-148).
+	 *
+	 * @param bossId Stable boss id, for example "ai_warship".
+	 * @return True if this boss was not defeated before.
+	 */
+	public final boolean recordStoryBossDefeated(final String bossId) {
+		return this.storyBossesDefeated.add(bossId);
+	}
+
+	/** @return Story bosses defeated at least once. */
+	public final Set<String> getStoryBossesDefeated() {
+		return new HashSet<String>(this.storyBossesDefeated);
+	}
+
+	/** Records one finished endless run (GOG-143). */
+	public final void recordEndlessRunPlayed() {
+		this.endlessRunsPlayed++;
+	}
+
+	/** @return Endless runs played to the end. */
+	public final int getEndlessRunsPlayed() {
+		return this.endlessRunsPlayed;
 	}
 
 	/**

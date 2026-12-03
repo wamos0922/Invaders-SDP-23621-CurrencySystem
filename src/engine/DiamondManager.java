@@ -36,7 +36,7 @@ public final class DiamondManager {
 	 *
 	 * @return shared instance of DiamondManager.
 	 */
-	public static DiamondManager getInstance() {
+	public static synchronized DiamondManager getInstance() {
 		if (instance == null)
 			instance = new DiamondManager();
 		return instance;

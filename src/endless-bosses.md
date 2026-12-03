@@ -31,6 +31,11 @@ the first adds 2 HP to each boss, up to its story health.
 
 ## Endless only
 
+- HUD (GOG-139): the top-centre indicator shows "WAVE 12" instead of
+  "LEVEL 12", and "WAVE 20 · BOSS" on a boss wave
+  (`EndlessBosses.hudValue`). The number is green, and red on a boss
+  wave.
+
 - No black hole after the AI Warship; the run goes on.
 - Free roam: flying into the boss or one of its helpers (drones, mobs)
   costs a life and sends the ship back, like ramming an enemy.
@@ -46,6 +51,15 @@ the first adds 2 HP to each boss, up to its story health.
 - `screen/GameScreen.java`: spawns the endless boss, skips the black hole
   in endless, and the free roam crash check works on boss waves.
 - `engine/EndlessMode.java`: a new run resets the deck.
+
+## Wave banner and boss warning (GOG-138)
+
+- Every wave's start countdown says "Wave 12" instead of "Level 12",
+  then 3-2-1-GO as before.
+- On a boss wave the first 2 s of the countdown are the story boss
+  warning panel with the boss's name (e.g. RING DREADNOUGHT, from
+  `EndlessBosses.bossName`), its alarm and a short screen shake; then
+  3-2-1-GO and the boss flies in.
 
 ## Testing
 

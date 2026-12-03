@@ -83,6 +83,18 @@ public final class EndlessBosses {
 	}
 
 	/**
+	 * Endless HUD text after the "WAVE" label (GOG-139).
+	 *
+	 * @param wave
+	 *            Wave number, starting at 1.
+	 * @return "12" on a normal wave, "20 · BOSS" on a boss wave.
+	 */
+	public static String hudValue(final int wave) {
+		return isBossWave(wave) ? wave + " \u00b7 BOSS"
+				: Integer.toString(wave);
+	}
+
+	/**
 	 * @param wave
 	 *            A boss wave.
 	 * @return Which pass through the deck it is: 1 for waves 10-30, 2 for
@@ -148,6 +160,16 @@ public final class EndlessBosses {
 			final int cycle) {
 		return Math.min(storyHp,
 				nerfedHp + HP_PER_CYCLE * (Math.max(1, cycle) - 1));
+	}
+
+	/**
+	 * @param wave
+	 *            A boss wave.
+	 * @return The boss's name for the boss warning (GOG-138), e.g.
+	 *         "RING DREADNOUGHT", the same names story mode shows.
+	 */
+	public static String bossName(final int wave) {
+		return bossFor(wave).name().replace('_', ' ');
 	}
 
 	/**

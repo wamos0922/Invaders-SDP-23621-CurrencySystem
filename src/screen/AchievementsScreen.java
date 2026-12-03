@@ -66,7 +66,7 @@ public class AchievementsScreen extends Screen {
 	/**
 	 * Name of each page, in page order.
 	 */
-	private static final String[] PAGE_NAMES = {"Normal", "Tier"};
+	private static final String[] PAGE_NAMES = {"Normal", "Tier", "Story", "Endless"};
 	/** Trophy hall picture behind the list (UI redesign). */
 	private static final String BACKGROUND = "trophy_hall.png";
 	/** Darkness over the trophy hall: light, so the trophies show. */
@@ -121,6 +121,8 @@ public class AchievementsScreen extends Screen {
 		this.pages = new ArrayList<List<Achievement>>();
 		this.pages.add(manager.getNormalAchievements());
 		this.pages.add(manager.getTierAchievements());
+		this.pages.add(manager.getStoryAchievements()); // GOG-148
+		this.pages.add(manager.getEndlessAchievements()); // GOG-143
 		this.totalKills = manager.getTotalEnemiesKilled();
 		this.currentPage = 0;
 		this.selected = 0;

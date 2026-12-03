@@ -176,8 +176,8 @@ Update this list as work is done. Last updated 2 Dec 2026, 13:15 KST (Team Meeti
 - [x] Close or remove GOG-36 ("cancel"): no longer in Jira.
 - [x] GOG-70: no longer needed, the epic is Done.
 - [x] Decided the tool for static analysis: SpotBugs 4.8.6, with IntelliJ inspections and metrics as extra evidence. GOG-68 is owned by Akif.
-- [ ] Static analysis (GOG-68, Akif, due 3 Dec): **In Progress** (checked in Jira, 3 Dec 2026). A run on 2 Dec showed findings going from 248 to 233 (high 25 to 20) after small fixes, but the fixes are not ready to merge.
-- [ ] Static analysis follow-up: finish and merge the fixes, add the report and the IntelliJ metrics screenshots to `docs/process/`, and start the game once to check.
+- [ ] Static analysis (GOG-68, Akif, due 3 Dec): **In Progress** in Jira (checked 3 Dec 2026). The fixes and report are merged into `main`; findings went from 248 to 233 (high 25 to 20). See [`process/static-analysis-report.md`](process/static-analysis-report.md).
+- [ ] Static analysis follow-up: confirm the game was started once after the fixes, then close GOG-68.
 - [ ] Decide which remaining Endless and achievement tickets are kept or cut before 4 Dec: GOG-130, GOG-131, GOG-137, GOG-143 and GOG-148 (Wafi has four tickets, all To Do on 2 Dec; GOG-143 depends on GOG-132).
 - [ ] README: it still says Java 7 and has no build or run steps; the game needs Java 17 (CI uses 17). Fix with the final README update (GOG-66, due 4 Dec).
 - [ ] Coin purchase saving (found while reading the code, not reproduced): a purchase can be saved even when the coin balance fails to save. Decide whether to fix before the freeze or list it as a known issue; if it is found in the playthrough, log it as a bug subtask of GOG-153.
@@ -256,7 +256,7 @@ The README roles table should be updated to match this one (GOG-66).
 - **Full playthrough (GOG-153, Akif, after the 4 Dec freeze, due 5 Dec):** every mode and menu on the latest `main` (story levels 1-40 and all four bosses, endless, challenges, Shard Space, shop and customize, stamina, pause and ESC), with no "Exception" in the log. It replaces the weekly playtests, which were not done, and includes the boss checks from GOG-87 and the endless playtest to wave 25 or more from GOG-144. Amani's card integration testing (GOG-122) is a subtask of GOG-153.
 - **Bugs found:** one **subtask of GOG-153 per bug**, titled `Bug: <what goes wrong> (<mode or screen>)` (for example `Bug: Coins not saved after buying an item (Shop)`), with where and which version was tested, steps to reproduce, what happened, what should happen, a screenshot or log, how often it happens and its severity (the template is in the GOG-153 description), assigned to the owner of that feature and due before 7 Dec. The fix PR uses the bug subtask's key. Very small issues from the same owner may share one subtask; bugs that will not be fixed in time are closed with a "won't fix" comment.
 - **Code review:** every PR is reviewed by Akif, Ikhwan or Haikal (in that priority), never the author; reviews stay on GitHub, with P1-P5 priority tags (see `CONTRIBUTING.md`).
-- **Static analysis (GOG-68):** SpotBugs 4.8.6 reads the compiled code and warns about risky patterns without running the game, so it is separate from the unit tests (which run the code). Before (commit `31ddc02`): 248 findings (25 high, 97 medium, 126 low). After the small fixes (not yet ready to merge): 233 (20 high, 87 medium, 126 low), with no new findings; repository tests 75 passed, 0 failed, 3 skipped, both before and after. IntelliJ metrics are extra evidence. The report will be linked from the test report (GOG-154) once it is merged.
+- **Static analysis (GOG-68):** SpotBugs 4.8.6 reads the compiled code and warns about risky patterns without running the game, so it is separate from the unit tests (which run the code). Before (commit `31ddc02`): 248 findings (25 high, 97 medium, 126 low). After the small fixes: 233 (20 high, 87 medium, 126 low), with no new findings; repository tests 75 passed, 0 failed, 3 skipped, both before and after. IntelliJ metrics are extra evidence. Triage and limits are in [`process/static-analysis-report.md`](process/static-analysis-report.md), which is to be linked from the test report (GOG-154).
 - **Order of the testing work:** GOG-68 static analysis (3 Dec), test plan (4 Dec), full playthrough GOG-153 (5 Dec), test report (6 Dec). The test report includes the static analysis summary, so GOG-68 must be done first.
 - **Known limitations (to list in the test report):** the main classes are large (`GameScreen`, `DrawManager`, `Core`) and several settings are static, because a full restructure is not done before 8 Dec; the two stale tests are still excluded from CI; green CI and the startup smoke test do not prove a full playthrough.
 ## 12. Weekly check-in log
@@ -324,7 +324,7 @@ Fill in at the end of each week. Weeks 1 and 2 were filled from Jira (resolution
   - Haikal: GOG-66 (documentation, slides and rehearsal)
 - **Slipped and why (so far):** GOG-98 (health bar) was due 28 Nov and is still In Progress. GOG-135 (wave cap) is due 2 Dec and has not started. GOG-68 (static analysis, due 3 Dec) has not started, so the static analysis evidence is at risk. Some tickets lag behind GitHub: GOG-151 is In Review although its work is merged, and the endless background work was merged under the parent key GOG-131.
 - **Update, 2 Dec 13:15 KST:** after reading the code review and two team briefings, we cut more scope: GOG-133, GOG-134 and GOG-121 were closed, GOG-144 was merged into GOG-153 and GOG-122 moved under GOG-153. GOG-98, 119, 97, 126, 139 and 151 were closed. Still open on the game side: GOG-9, 120 (defensive cards), 130, 131, 132, 135, 138, 96, 137, 143 and 148. GOG-68 is still To Do and due 3 Dec.
-- **Update, 3 Dec:** GOG-68 (static analysis) is In Progress; the fixes are not ready to merge.
+- **Update, 3 Dec:** the GOG-68 static analysis fixes and report are merged into `main`; the ticket is still In Progress in Jira.
 - **Change for this week:** two stretch tickets dropped to protect the core features before the freeze; duplicates closed with comments instead of deleted; every open ticket given a due date; testing work (playthrough, test plan and report) made visible in Jira.
 - **What we would do differently:** see the 2 Dec additions in section 14.
 
@@ -345,7 +345,7 @@ Save images in `docs/process/images/` and date every file name. The "before" scr
 - [ ] `list-after-2026-12-02.png`: the list view after the 1-2 Dec cleanup (every open ticket with an owner, due date and parent)
 
 **Later**
-- [ ] Static-analysis results (before and after): GOG-68 is In Progress
+- [x] Static-analysis results (before and after): [`process/static-analysis-report.md`](process/static-analysis-report.md)
 - [ ] PR review examples
 - [ ] Test results
 - [ ] Weekly check-in notes (section 12)

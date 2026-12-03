@@ -137,7 +137,7 @@ public final class LevelRewards {
 	}
 
 	/** @return Claimed levels, loaded from disk on first use. */
-	private static TreeSet<Integer> claimedLevels() {
+	private static synchronized TreeSet<Integer> claimedLevels() {
 		if (claimed == null) {
 			claimed = new TreeSet<Integer>();
 			try {

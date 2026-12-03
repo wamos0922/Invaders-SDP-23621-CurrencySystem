@@ -67,6 +67,9 @@ public enum Sound {
 	SHIP_LAUNCH("sounds/ship_launch.wav", Category.SFX),
 	/** Incoming Story boss alarm (GOG-101). */
 	BOSS_WARNING("sounds/alarm.wav", Category.SFX),
+	/** Boss HUD phase change and repair cues (GOG-98). */
+	BOSS_PHASE_CHANGE("sounds/boss_phase_change.wav", Category.SFX),
+	BOSS_HEAL("sounds/boss_heal.wav", Category.SFX),
 
 	/** Background music of the title screen. */
 	BGM_TITLE("sounds/bgm_title.wav", Category.BGM),

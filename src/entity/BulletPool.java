@@ -78,6 +78,7 @@ public final class BulletPool {
 		bullet.setSpeedX(0);
 		bullet.setFreezing(false);
 		bullet.setVulnerable(false);
+		bullet.resetCardFlags();
 		bullet.setMaxY(Integer.MAX_VALUE);
 		bullet.setPierce(0); // skill nodes (GOG-89)
 		bullet.setVolley(0);

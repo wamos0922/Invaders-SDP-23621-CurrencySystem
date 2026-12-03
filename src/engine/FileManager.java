@@ -15,6 +15,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.net.URLDecoder;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -224,7 +225,7 @@ public final class FileManager {
 		try {
 			inputStream = FileManager.class.getClassLoader()
 					.getResourceAsStream("scores");
-			reader = new BufferedReader(new InputStreamReader(inputStream));
+			reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
 
 			Score highScore = null;
 			String name = reader.readLine();
@@ -372,8 +373,24 @@ public final class FileManager {
 			if (!completed.isEmpty())
 				for (String shipId : completed.split(","))
 					completedShips.add(shipId);
-			return new PlayerProfile(totalEnemiesKilled, unlockedAchievements,
-					completedShips, flawlessLevelsCleared, totalItemsUsed);
+			PlayerProfile profile = new PlayerProfile(totalEnemiesKilled,
+					unlockedAchievements, completedShips, flawlessLevelsCleared,
+					totalItemsUsed);
+			// GOG-148: story levels cleared and story bosses defeated.
+			for (String level : properties.getProperty("storyLevelsCleared", "")
+					.split(","))
+				if (!level.trim().isEmpty())
+					profile.recordStoryLevelCleared(Integer.parseInt(level.trim()));
+			for (String bossId : properties.getProperty("storyBossesDefeated", "")
+					.split(","))
+				if (!bossId.trim().isEmpty())
+					profile.recordStoryBossDefeated(bossId.trim());
+			// GOG-143: endless runs played. The best wave is EndlessBestWave's.
+			int runs = Integer.parseInt(properties.getProperty(
+					"endlessRunsPlayed", "0").trim());
+			for (int i = 0; i < runs; i++)
+				profile.recordEndlessRunPlayed();
+			return profile;
 		} finally {
 			if (inputStream != null)
 				inputStream.close();
@@ -406,6 +423,15 @@ public final class FileManager {
 					playerProfile.getLevel10CompletedShips()));
 			properties.setProperty("totalItemsUsed",
 					Integer.toString(playerProfile.getTotalItemsUsed()));
+			Set<String> levels = new HashSet<String>();
+			for (int level : playerProfile.getStoryLevelsCleared())
+				levels.add(Integer.toString(level));
+			properties.setProperty("storyLevelsCleared",
+					joinAchievementIds(levels));
+			properties.setProperty("storyBossesDefeated",
+					joinAchievementIds(playerProfile.getStoryBossesDefeated()));
+			properties.setProperty("endlessRunsPlayed",
+					Integer.toString(playerProfile.getEndlessRunsPlayed()));
 			properties.store(outputStream, "Space Invaders player profile");
 			logger.info("Saving player profile.");
 		} finally {

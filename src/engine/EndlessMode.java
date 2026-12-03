@@ -76,6 +76,13 @@ public final class EndlessMode {
 		void onRunEnded(EndlessRunSummary summary);
 	}
 
+	/**
+	 * Last wave that still gives progression rewards such as card picks
+	 * (GOG-135, agreed with Amani). After it the run is pure survival:
+	 * waves and bosses keep coming until the player dies.
+	 */
+	public static final int PROGRESSION_WAVES = 50;
+
 	/** Hooks that run when an endless run ends, in the order added. */
 	private static final List<RunEndedListener> RUN_ENDED_LISTENERS =
 			new ArrayList<RunEndedListener>();
@@ -221,5 +228,15 @@ public final class EndlessMode {
 		for (RunEndedListener l
 				: new ArrayList<RunEndedListener>(RUN_ENDED_LISTENERS))
 			l.onRunEnded(summary);
+	}
+
+	/**
+	 * @param wave
+	 *            Wave number (1-based).
+	 * @return True if clearing this wave can still give progression
+	 *         rewards, i.e. it is within {@link #PROGRESSION_WAVES}.
+	 */
+	public static boolean isProgressionWave(final int wave) {
+		return wave > 0 && wave <= PROGRESSION_WAVES;
 	}
 }

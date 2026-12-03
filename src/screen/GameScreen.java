@@ -13,12 +13,15 @@ import java.util.Queue;
 import java.util.Set;
 
 import endless.EndlessCardSelection;
+import endless.EndlessCardManager;
+import endless.OffensiveCardMechanics;
 import endless.EndlessCardVisuals;
 import engine.soundEngine.Sound;
 import engine.soundEngine.SoundManager;
 import story.StoryMusic;
 import engine.CoinDropManager;
 import engine.Cooldown;
+import engine.CombatHealthHud;
 import engine.Core;
 import engine.DrawManager;
 import engine.CurrencyManager;
@@ -236,10 +239,17 @@ public class GameScreen extends Screen {
 	private long achievementPopupStartedAt;
 	/** Set of all bullets fired by on screen ships. */
 	private Set<Bullet> bullets;
+	/** Last time the separate Endless RPG volley was launched. */
+	private long lastRpgShotAt;
+	/** Short-lived orange blast rings and yellow card-lightning segments. */
+	private final List<long[]> rpgExplosionMarks = new ArrayList<long[]>();
+	private final List<long[]> cardLightningArcs = new ArrayList<long[]>();
 	/** Set of coins currently dropped and falling on screen. */
 	private Set<Coin> coins;
 	/** Story background for this level, or null for endless mode (GOG-14). */
 	private java.awt.image.BufferedImage storyBackground;
+	/** Scrolling endless sector behind the waves, or null (GOG-137). */
+	private engine.EndlessSectors endlessSector;
 	/** Small animations on top of the story background (GOG-14). */
 	private engine.StoryBackgroundEffects backgroundEffects;
 
@@ -279,6 +289,17 @@ public class GameScreen extends Screen {
 	private final BossWarningAlarm bossWarningAlarm = new BossWarningAlarm(
 			() -> SoundManager.getInstance().playSfx(Sound.BOSS_WARNING),
 			() -> SoundManager.getInstance().stopSfx(Sound.BOSS_WARNING));
+	private final CombatHealthHud.Pulse lifeHud = new CombatHealthHud.Pulse();
+	private final CombatHealthHud.Pulse bossHud = new CombatHealthHud.Pulse();
+
+	/** Only new boss cues; existing player hit and pickup sounds remain unchanged. */
+	private void playHealthCue(CombatHealthHud.Change change) {
+		if (this.paused || this.levelFinished || this.lives <= 0) return;
+		if (change == CombatHealthHud.Change.PHASE)
+			SoundManager.getInstance().playSfx(Sound.BOSS_PHASE_CHANGE);
+		else if (change == CombatHealthHud.Change.HEAL)
+			SoundManager.getInstance().playSfx(Sound.BOSS_HEAL);
+	}
 	/**
 	 * End of Act 1 (GOG-74): the black hole that swallows the player after
 	 * the AI Warship is destroyed; null on every other level.
@@ -358,6 +379,8 @@ public class GameScreen extends Screen {
 	private boolean paused;
 	/** Wall-clock time when the current pause began. */
 	private long pauseStartedAt;
+	/** Time spent paused this wave, for endless play time (GOG-143). */
+	private long pausedTotalMillis;
 	/** Debounces the pause key so holding it doesn't toggle every frame. */
 	private Cooldown pauseKeyCooldown;
 	/** Debounces cursor moves in the pause menu. */
@@ -431,6 +454,14 @@ public class GameScreen extends Screen {
 			this.storyBackground = endlessBackground;
 			this.backgroundEffects = null;
 		}
+		// GOG-137: endless flies through a new scrolling sector every 10
+		// waves. It replaces the single image above when its files exist.
+		this.endlessSector = EndlessMode.isEnabled()
+				? engine.EndlessSectors.forWave(this.level) : null;
+		if (this.endlessSector != null) {
+			this.storyBackground = null;
+			this.backgroundEffects = null;
+		}
 		this.score = gameState.getScore();
 		this.lives = gameState.getLivesRemaining();
 		if (this.bonusLife)
@@ -459,6 +490,9 @@ public class GameScreen extends Screen {
 
 	public final void initialize() {
 		super.initialize();
+		// GOG-98: each initialization starts a fresh HUD encounter.
+		this.lifeHud.reset();
+		this.bossHud.reset();
 		this.bossWarningAlarm.setActive(false);
 		this.bossVictory = null;
 		this.cardPickupActive = false;
@@ -594,6 +628,7 @@ public class GameScreen extends Screen {
 		this.pauseSelectionCooldown = Core.getCooldown(PAUSE_SELECTION_DEBOUNCE);
 		this.pauseSelection = PauseOption.RESUME;
 		this.pauseStartedAt = 0;
+		this.pausedTotalMillis = 0; // GOG-143: a restarted wave starts again
 
 		// Item System (Team CS): level 1 starts a new run, later levels keep it.
 		// Salvage and Cooled Barrel skill nodes change its drops (GOG-89).
@@ -810,6 +845,7 @@ public class GameScreen extends Screen {
 					// once, and accuracy is kills per bullet.
 					int bulletsBefore = this.bullets.size();
 					if (this.ship.shoot(this.bullets)) {
+						markNormalCardProjectiles();
 						this.bulletsShot += this.bullets.size() - bulletsBefore;
 						// Skill nodes change the new bullets (GOG-89).
 						this.skillShots.onShot(this.ship.getLastShot(),
@@ -868,6 +904,7 @@ public class GameScreen extends Screen {
 				if (!DailyChallenge.isRunning())
 					this.meteors.trySpawn(this.enemyShipFormation, this.ship); // VFX meteor needs a normal formation.
 			}
+			updateExplosiveRpgCard();
 			updateLowHealthEffect();
 			this.ship.setBlinking(this.lowHealthActive);
 		}
@@ -963,7 +1000,7 @@ public class GameScreen extends Screen {
 				}
 				SoundManager.getInstance().playSfx(Sound.VICTORY);
 				this.pendingDiamonds += StoryLevelRewards.diamondsFor(
-						this.level, isStoryAttempt());
+					this.level, isStoryAttempt());
 				collectRemainingCoins();
 				this.pendingDiamonds += this.meteors.collectRemaining(); // VFX TEAM (Effection): collects remaining diamonds from the meteor and adds them to pending
 				// Act 1 ends: the AI Warship's wreck opens a black hole
@@ -1000,6 +1037,22 @@ public class GameScreen extends Screen {
 					showUnlockedAchievement(Core.getAchievementManager()
 							.recordLevelCompleted(this.level));
 				showUnlockedAchievement(Core.getAchievementManager().recordRunCoins(this.coinsCollected));
+				// GOG-143: endless achievements, endless runs only.
+				if (EndlessMode.isEnabled() && !DailyChallenge.isRunning())
+					showUnlockedAchievements(Core.getAchievementManager()
+							.recordEndlessWaveCleared(this.level, this.tookDamage,
+									this.lives,
+									engine.EndlessBosses.isBossWave(this.level),
+									System.currentTimeMillis() - this.gameStartTime
+											- this.pausedTotalMillis));
+				// GOG-148: story and boss achievements, real story runs only.
+				if (isStoryAttempt())
+					showUnlockedAchievements(Core.getAchievementManager()
+							.recordStoryLevelCleared(this.level, this.tookDamage,
+									this.midBoss != null && this.bossFightStarted
+											? System.currentTimeMillis()
+													- this.bossWarningStartedAt
+											: -1));
 
 				// Level 10 / game won only count in story mode (GOG-7).
 				if (!EndlessMode.isEnabled() && !DailyChallenge.isRunning())
@@ -1038,6 +1091,7 @@ public class GameScreen extends Screen {
 		StoryMusic.stop();
 		SoundManager.getInstance().stopBgm();
 		endVulnerable();
+		this.ship.clearHaloSlow(); // A fresh encounter starts without the Commander debuff.
 		AICommander commander = (AICommander) this.midBoss;
 		// The Commander is defeated, but Level 40 is not cleared yet.
 		BulletPool.recycle(this.bullets);
@@ -1048,6 +1102,9 @@ public class GameScreen extends Screen {
 				commander.getPositionX(), commander.getPositionY());
 		SuperweaponFight fight = this.superweaponSequence.getFight();
 		fight.setCometTrailEnabled(this.cometTrailOn);
+		fight.setPlayerBossHitListener((x, y) -> {
+			if (isStoryAttempt()) this.items.onFinalBossHit(true, x, y);
+		});
 		if (this.ghostTrail != null) this.ghostTrail.clear();
 		this.lightningChain.reset();
 		fight.setDroneDestroyedListener(drone -> {
@@ -1116,6 +1173,7 @@ public class GameScreen extends Screen {
 				if (inputManager.isKeyDown(KeyEvent.VK_SPACE)) {
 					// Use the native ship's gun/cooldown and convert newly fired bullets.
 					if (this.ship.shoot(this.bullets)) {
+						markNormalCardProjectiles();
 						this.bulletsShot += this.bullets.size();
 						this.skillShots.onShot(this.ship.getLastShot(), left || right);
 						this.capstones.onShot(this.ship.getLastShot(), System.currentTimeMillis());
@@ -1236,13 +1294,16 @@ public class GameScreen extends Screen {
 		}
 		// Same score, lives, currency, level and item HUD as the first encounter.
 		drawManager.drawScore(this, this.score);
-		drawManager.drawLives(this, fight.getLives());
+		drawManager.drawLives(this, fight.getLives(), fight.getRealLives(),
+				fight.isVulnerable() && !fight.isInvincible() ? "VULNERABLE" : "",
+				this.lifeHud, System.currentTimeMillis());
 		drawManager.drawLevel(this, this.level);
 		drawManager.drawCoinBalance(this, CurrencyManager.getInstance().getCoins(), 36);
 		drawManager.drawDiamonds(this, engine.DiamondManager.getInstance().getDiamonds());
 		drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT-1);
 		drawManager.drawItemHud(this, this.items);
-		if (this.superweaponSequence.isFightActive() && !fight.isWon()) fight.drawBossBar(g, font);
+		if (this.superweaponSequence.isFightActive() && !fight.isWon())
+			playHealthCue(fight.drawBossBarFeedback(g, font));
 		else if (!this.paused) drawManager.drawCenteredRegularString(this,
 				this.superweaponSequence.getCinematicLabel(), 74,
 				this.superweaponSequence.isWaitingForConfirmation() ? Color.WHITE : Color.RED);
@@ -1467,6 +1528,9 @@ public class GameScreen extends Screen {
 
 	/** Resumes the level without consuming the boss's warning time. */
 	private void resumeGameplay() {
+		if (this.paused)
+			this.pausedTotalMillis += Math.max(0L,
+					System.currentTimeMillis() - this.pauseStartedAt);
 		if (this.paused && this.quickStoryIntro) {
 			long elapsedAtPause = this.pauseStartedAt - this.gameStartTime;
 			if (StoryLevelIntro.isVisible(elapsedAtPause, this.midBoss != null)) {
@@ -1605,6 +1669,8 @@ public class GameScreen extends Screen {
 			return;
 		}
 		drawManager.initDrawing(this);
+		if (this.endlessSector != null)
+			this.endlessSector.draw(drawManager, this);
 		if (this.storyBackground != null) {
 			drawManager.drawBackground(this, this.storyBackground);
 			if (this.backgroundEffects != null)
@@ -1694,14 +1760,18 @@ public class GameScreen extends Screen {
 			// Hit sparkles move with the game world.
 			drawManager.drawParticles(this, this.particles,
 					SEPARATION_LINE_HEIGHT);
+			drawCardCombatEffects();
 			drawManager.drawLightningChain(this.lightningChain);
 
 			for (Bullet bullet : this.bullets) {
 				// Comet trail, player bullets only. AUTHORED BY: VFX TEAM (Effection)
-				if (this.cometTrailOn && bullet.getSpeed() < 0)
+				if (this.cometTrailOn && bullet.getSpeed() < 0 && !bullet.isRpg())
 					drawManager.drawBulletTrail(bullet);
-				drawManager.drawEntity(bullet, bullet.getPositionX(),
-						bullet.getPositionY());
+				if (bullet.isRpg())
+					drawRpgMissile(drawManager.getWorldGraphics(), bullet);
+				else
+					drawManager.drawEntity(bullet, bullet.getPositionX(),
+							bullet.getPositionY());
 			}
 			// Stop shake offset before full-screen dim.
 			drawManager.setWorldOffset(0, 0);
@@ -1738,16 +1808,18 @@ public class GameScreen extends Screen {
 
 		// Interface.
 		drawManager.drawScore(this, this.score);
-		drawManager.drawLives(this, this.lives);
-		// Stinger hit: show how long the player stays at 1 life (GOG-86).
-		if (this.vulnerableActive) {
-			long left = Math.max(0, this.vulnerableUntil
-					- System.currentTimeMillis());
-			drawManager.drawCenteredRegularString(this, "VULNERABLE "
-							+ ((left + 999) / 1000), SEPARATION_LINE_HEIGHT + 20,
-					EnemyType.VULNERABLE_BULLET_COLOR);
-		}
-		drawManager.drawLevel(this, this.level);
+		long hudNow = System.currentTimeMillis();
+		// Temporary vulnerability locks reserve hearts without treating them as lost.
+		long left = Math.max(0, this.vulnerableUntil - (this.paused ? this.pauseStartedAt : hudNow));
+		drawManager.drawLives(this, this.lives, realLives(),
+				this.vulnerableActive ? "VULNERABLE " + ((left + 999) / 1000) + "s"
+						: this.ship.isHaloSlowedAt(this.paused ? this.pauseStartedAt : hudNow) ? "SLOWED" : "",
+				this.lifeHud, hudNow);
+		// Endless shows the wave instead of the level (GOG-139).
+		if (EndlessMode.isEnabled())
+			drawManager.drawWave(this, this.level);
+		else
+			drawManager.drawLevel(this, this.level);
 		// Explicit Y (36, not the 25 default): the level indicator now
 		// sits centred at y=14, and the coin icon is tall enough that at
 		// y=25 it climbs into the level text above it. Dropping it to its
@@ -1760,14 +1832,22 @@ public class GameScreen extends Screen {
 		drawManager.drawItemHud(this, this.items); // Item System (Team CS)
 		// Boss health bar: fixed overlay a row below the item HUD slots
 		// (y 43-59, Team CS), so the two never collide.
-		drawManager.drawBossHealthBar(this, this.midBoss, 64);
+		playHealthCue(drawManager.drawBossHealthBar(this, this.midBoss, 64, this.bossHud, hudNow));
 		// GOG-101: upgrade only the incoming Story boss warning. Other
 		// boss hints (e.g. repair drones) and other modes keep their old UI.
 		String warning = this.midBoss == null ? null : this.midBoss.getWarningText();
 		boolean incoming = BossWarningOverlay.isIncoming(isStoryAttempt(), this.level, warning);
 		boolean warningVisible = incoming && !this.paused && !this.levelFinished && this.lives > 0;
+		// Endless boss waves warn in the countdown instead (GOG-138).
+		long countdownElapsed = System.currentTimeMillis() - this.gameStartTime;
+		boolean endlessWarning = !this.paused && !this.levelFinished && this.lives > 0
+				&& !this.quickStoryIntro && !this.inputDelay.checkFinished()
+				&& BossWarningOverlay.isEndlessWarning(EndlessMode.isEnabled(),
+						this.midBoss != null && engine.EndlessBosses.isBossWave(this.level),
+						countdownElapsed);
 		// The alarm plays over BGM, once per visible warning (not every frame).
-		this.bossWarningAlarm.setActive(warningVisible && !SoundManager.getInstance().isMuted());
+		this.bossWarningAlarm.setActive((warningVisible || endlessWarning)
+				&& !SoundManager.getInstance().isMuted());
 		if (incoming) {
 			if (warningVisible)
 				BossWarningOverlay.draw(drawManager.getWorldGraphics(),
@@ -1808,12 +1888,23 @@ public class GameScreen extends Screen {
 			int countdown = (int) ((INPUT_DELAY
 					- (System.currentTimeMillis()
 					- this.gameStartTime)) / 1000);
-			drawManager.drawCountDown(this, this.level, countdown,
-					this.bonusLife);
-			drawManager.drawHorizontalLine(this, this.height / 2 - this.height
-					/ 12);
-			drawManager.drawHorizontalLine(this, this.height / 2 + this.height
-					/ 12);
+			if (endlessWarning) {
+				// Endless boss wave (GOG-138): the story boss panel with
+				// the boss's name, the alarm and a short shake, then
+				// 3-2-1-GO as usual.
+				BossWarningOverlay.drawBoss(drawManager.getWorldGraphics(),
+						drawManager.getPixelFont(16f, true), this.width, this.height,
+						engine.EndlessBosses.bossName(this.level), countdownElapsed);
+				if (countdownElapsed < BossWarningOverlay.ENDLESS_SHAKE_MILLIS)
+					this.screenShake.trigger();
+			} else {
+				drawManager.drawCountDown(this, this.level, countdown,
+						this.bonusLife);
+				drawManager.drawHorizontalLine(this, this.height / 2 - this.height
+						/ 12);
+				drawManager.drawHorizontalLine(this, this.height / 2 + this.height
+						/ 12);
+			}
 			drawManager.drawItemHint(this, this.items); // Item System (Team CS)
 			drawManager.drawKeyHints(this, EndlessMode.isEnabled()
 					? "arrows / WASD fly anywhere, P to pause"
@@ -1939,6 +2030,7 @@ public class GameScreen extends Screen {
 	 */
 	private void cleanBullets() {
 		Set<Bullet> recyclable = new HashSet<Bullet>();
+		refreshRpgMissileTargets();
 		for (Bullet bullet : this.bullets) {
 			bullet.update();
 			if (bullet.getPositionY() < SEPARATION_LINE_HEIGHT
@@ -2056,10 +2148,20 @@ public class GameScreen extends Screen {
 
 	/**
 	 * Boss attacks that aren't bullets (GOG-77: AI Commander laser and Claw
-	 * Slam). Each hit takes a life, or only the shield.
+	 * Slam). Story Commander halos slow instead of taking a life.
 	 */
 	private void manageBossAttackHits() {
-		int hits = this.midBoss.takePlayerHits(this.ship);
+		int hits;
+		if (isStoryFinalBoss() && isStoryAttempt()) {
+			hits = ((AICommander) this.midBoss).takePlayerHits(this.ship, () -> {
+				if (!INVINCIBLE && !this.levelFinished && this.lives > 0
+						&& !this.ship.isDestroyed()
+						&& !this.capstones.dashInvincible(System.currentTimeMillis()))
+					this.ship.slowFromHalo();
+			});
+		} else {
+			hits = this.midBoss.takePlayerHits(this.ship);
+		}
 		for (int i = 0; i < hits; i++) {
 			if (this.levelFinished || this.ship.isDestroyed()
 					|| this.lives <= 0)
@@ -2093,7 +2195,7 @@ public class GameScreen extends Screen {
 		// loop so the bullet set isn't changed while it is being read.
 		Set<Bullet> reflected = new HashSet<Bullet>();
 		for (Bullet bullet : this.bullets) {
-			if (bullet.getSpeed() > 0) {
+			if (bullet.getSpeed() > 0 && !bullet.isRpg()) {
 				if (!this.levelFinished && !this.ship.isDestroyed()
 						&& !checkCollision(bullet, this.ship)
 						&& this.skillShots.nearMiss(bullet, this.ship)) {
@@ -2126,6 +2228,16 @@ public class GameScreen extends Screen {
 					}
 				}
 			} else {
+				// Explosive RPG is a separate projectile: one impact, one area-damage pass.
+				if (bullet.isRpg()) {
+					if (rpgTouchesEnemy(bullet)) {
+						explodeRpg(bullet);
+						recyclable.add(bullet);
+					} else if (this.meteors.tryHit(bullet)) {
+						recyclable.add(bullet);
+					}
+					continue;
+				}
 				// Stinger bullets can be shot down (GOG-86).
 				Bullet shotDown = findVulnerableBulletHit(bullet, recyclable);
 				if (shotDown != null) {
@@ -2142,11 +2254,20 @@ public class GameScreen extends Screen {
 					} else if (!this.midBoss.isDestroyed()
 							&& checkCollision(bullet, (Entity) this.midBoss)
 							&& this.midBoss.isHitBy(bullet)) { // gaps in the art, GOG-77
+						int hpBefore = this.midBoss.getHp();
 						this.score += this.midBoss.manageCollisionsBoss(bullet);
+						triggerCardChainLightning((Entity) this.midBoss, bullet);
 						// Heavy Impact: every 5th boss hit counts twice (GOG-89).
 						if (!this.midBoss.isDestroyed()
 								&& this.skillShots.heavyImpact())
 							this.score += this.midBoss.manageCollisionsBoss(bullet);
+						// Only genuine, nonlethal hits on the Story Commander can drop life.
+						if (!this.midBoss.isDestroyed() && this.lives > 0
+								&& isStoryFinalBoss() && isStoryAttempt()
+								&& this.midBoss.getHp() < hpBefore)
+							this.items.onFinalBossHit(false,
+									bullet.getPositionX() + bullet.getWidth() / 2.0,
+									bullet.getPositionY());
 						if (this.midBoss.isDestroyed()) {
 							this.shipsDestroyed++;
 							this.screenShake.trigger();
@@ -2173,20 +2294,17 @@ public class GameScreen extends Screen {
 							boolean shielded = enemyShip.getShield() > 0;
 							if (!enemyShip.takeDamage(1)) {
 								SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
-								// Hex Sentinel: its shield sends the bullet
-								// back at the player (GOG-85).
-								if (shielded && enemyShip.getType()
-										== EnemyType.HEX_SENTINEL) {
+								// Hex Sentinel: its shield sends the bullet back at the player.
+								if (shielded && enemyShip.getType() == EnemyType.HEX_SENTINEL) {
 									recyclable.add(bullet);
-									this.enemyShipFormation.reflectShot(bullet,
-											reflected);
-								} else if (this.skillShots.passThrough(bullet)) {
-									// Move beyond this enemy so a piercing projectile
-									// cannot damage the same target on consecutive frames.
-									bullet.setPositionY(enemyShip.getPositionY()
-											- bullet.getHeight());
+									this.enemyShipFormation.reflectShot(bullet, reflected);
 								} else {
-									recyclable.add(bullet);
+									if (!shielded)
+										triggerCardChainLightning(enemyShip, bullet);
+									if (this.skillShots.passThrough(bullet))
+										bullet.setPositionY(enemyShip.getPositionY() - bullet.getHeight());
+									else
+										recyclable.add(bullet);
 								}
 								continue;
 							}
@@ -2197,6 +2315,7 @@ public class GameScreen extends Screen {
 							this.shipsDestroyed++;
 							spawnSparkles(enemyShip);
 							this.enemyShipFormation.destroy(enemyShip);
+							triggerCardChainLightning(enemyShip, bullet);
 							if (this.lightningOn) // Lightning Chain. AUTHORED BY: VFX TEAM (Effection)
 								this.lightningChain.onKill(
 										enemyShip.getPositionX() + enemyShip.getWidth() / 2,
@@ -2226,6 +2345,7 @@ public class GameScreen extends Screen {
 					this.shipsDestroyed++;
 					spawnSparkles(this.enemyShipSpecial); // AUTHORED BY: VFX TEAM (Effection)
 					this.enemyShipSpecial.destroy();
+					triggerCardChainLightning(this.enemyShipSpecial, bullet);
 					this.screenShake.trigger();
 					// Bonus points popup. AUTHORED BY: VFX TEAM (Effection)
 					this.pointsEffect.spawnBonus(
@@ -2250,6 +2370,304 @@ public class GameScreen extends Screen {
 		this.bullets.addAll(reflected);
 	}
 
+	/** Marks only Ship.getLastShot() as normal-bullet card eligible. */
+	private void markNormalCardProjectiles() {
+		for (Bullet bullet : this.ship.getLastShot())
+			bullet.setChainEligible(true);
+		for (Bullet bullet : this.bullets)
+			if (bullet.getSpeed() < 0 && bullet.getPierce() == Integer.MAX_VALUE)
+				bullet.setPiercingCard(true);
+	}
+
+	/** Builds the current set of valid arcade-missile targets. */
+	private List<Entity> getRpgTargets() {
+		List<Entity> targets = new ArrayList<Entity>();
+		if (this.midBoss != null) {
+			for (EnemyShip minion : this.midBoss.getMinions())
+				if (!minion.isDestroyed())
+					targets.add(minion);
+			if (!this.midBoss.isDestroyed())
+				targets.add((Entity) this.midBoss);
+		} else {
+			for (EnemyShip enemy : this.enemyShipFormation)
+				if (!enemy.isDestroyed())
+					targets.add(enemy);
+		}
+		if (this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed())
+			targets.add(this.enemyShipSpecial);
+		return targets;
+	}
+
+	/** Fires independent, slow homing missiles every five seconds. */
+	private void updateExplosiveRpgCard() {
+		if (!EndlessMode.isEnabled() || this.paused || this.levelFinished
+				|| this.ship.isDestroyed())
+			return;
+		int level = EndlessCardSelection.getCardLevel(
+				EndlessCardManager.EXPLOSIVE_RPG);
+		if (level < 1 || System.currentTimeMillis() - this.lastRpgShotAt < 5000L)
+			return;
+		List<Entity> targets = getRpgTargets();
+		if (targets.isEmpty())
+			return;
+
+		int count = OffensiveCardMechanics.rpgProjectileCount(level);
+		int missileWidth = Math.max(14, this.ship.getWidth() / 2);
+		int missileHeight = Math.max(22, this.ship.getHeight() / 2);
+		int launchX = this.ship.getPositionX() + this.ship.getWidth() / 2;
+		int launchY = this.ship.getPositionY();
+		for (int i = 0; i < count; i++) {
+			Entity target = targets.get(java.util.concurrent.ThreadLocalRandom
+					.current().nextInt(targets.size()));
+			Bullet missile = new Bullet(launchX - missileWidth / 2,
+					launchY - missileHeight, -2, missileWidth, missileHeight);
+			missile.setRpg(true);
+			missile.setRpgTarget(target);
+			this.bullets.add(missile);
+		}
+		this.lastRpgShotAt = System.currentTimeMillis();
+	}
+
+	/** Reacquires a live target if a missile's previous target disappeared. */
+	private void refreshRpgMissileTargets() {
+		List<Entity> targets = getRpgTargets();
+		for (Bullet bullet : this.bullets) {
+			if (!bullet.isRpg())
+				continue;
+			Entity target = bullet.getRpgTarget();
+			if (target == null || !bullet.isRpgTargetAlive()) {
+				if (targets.isEmpty())
+					bullet.setRpgTarget(null);
+				else
+					bullet.setRpgTarget(targets.get(
+							java.util.concurrent.ThreadLocalRandom.current()
+							.nextInt(targets.size())));
+			}
+		}
+	}
+
+	/** True when an RPG touches any live enemy, boss or boss minion. */
+	private boolean rpgTouchesEnemy(final Bullet bullet) {
+		if (this.midBoss != null) {
+			if (!this.midBoss.isDestroyed()
+					&& checkCollision(bullet, (Entity) this.midBoss))
+				return true;
+			for (EnemyShip minion : this.midBoss.getMinions())
+				if (!minion.isDestroyed() && checkCollision(bullet, minion))
+					return true;
+		} else {
+			for (EnemyShip enemy : this.enemyShipFormation)
+				if (!enemy.isDestroyed() && checkCollision(bullet, enemy))
+					return true;
+		}
+		return this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed()
+				&& checkCollision(bullet, this.enemyShipSpecial);
+	}
+
+	/**
+	 * Applies one 3-by-3 enemy-area blast. Every enemy is visited once, and
+	 * this direct damage path never re-enters bullet collision or kill hooks.
+	 */
+	private void explodeRpg(final Bullet bullet) {
+		int centerX = bullet.getPositionX() + bullet.getWidth() / 2;
+		int centerY = bullet.getPositionY() + bullet.getHeight() / 2;
+		long now = System.currentTimeMillis();
+		this.rpgExplosionMarks.add(new long[] { centerX, centerY, now });
+		for (int i = 0; i < 32; i++)
+			this.particles.add(new Particle(centerX, centerY,
+					i % 3 == 0 ? new Color(255, 210, 70) : new Color(255, 115, 25)));
+		if (this.midBoss != null) {
+			for (EnemyShip minion : this.midBoss.getMinions()) {
+				if (!minion.isDestroyed() && insideBlast(minion, centerX, centerY)) {
+					if (minion.takeDamage(1)) {
+						minion.destroy();
+						rewardKill(minion);
+					} else {
+						SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
+					}
+				}
+			}
+			Entity boss = (Entity) this.midBoss;
+			if (!this.midBoss.isDestroyed() && insideBlast(boss, centerX, centerY)
+					&& this.midBoss.isHitBy(bullet)) {
+				this.score += this.midBoss.manageCollisionsBoss(bullet);
+				if (this.midBoss.isDestroyed()) {
+					this.shipsDestroyed++;
+					this.screenShake.trigger();
+					showUnlockedAchievement(Core.getAchievementManager().recordBossDefeated());
+					showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
+				}
+			}
+		} else {
+			for (EnemyShip enemy : this.enemyShipFormation) {
+				if (enemy.isDestroyed() || !insideBlast(enemy, centerX, centerY))
+					continue;
+				if (enemy.takeDamage(1)) {
+					this.enemyShipFormation.destroy(enemy);
+					rewardKill(enemy);
+				} else {
+					SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
+				}
+			}
+		}
+		if (this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed()
+				&& insideBlast(this.enemyShipSpecial, centerX, centerY)
+				&& this.enemyShipSpecial.takeDamage(1)) {
+			this.enemyShipSpecial.destroy();
+			this.score += this.items.scoreFor(this.enemyShipSpecial.getPointValue());
+			this.shipsDestroyed++;
+			spawnSparkles(this.enemyShipSpecial);
+			this.screenShake.trigger();
+			this.pointsEffect.spawnBonus(
+					this.enemyShipSpecial.getPositionX() + this.enemyShipSpecial.getWidth() / 2,
+					this.enemyShipSpecial.getPositionY() + this.enemyShipSpecial.getHeight() / 2,
+					this.enemyShipSpecial.getPointValue());
+			queueScoreBoostPopup(this.enemyShipSpecial, true);
+			dropCoin(this.enemyShipSpecial, BONUS_COIN_VALUE);
+			this.items.onEnemyDefeated(this.enemyShipSpecial, true);
+			showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
+			this.enemyShipSpecialExplosionCooldown.reset();
+		}
+	}
+
+	private boolean insideBlast(final Entity enemy, final int x, final int y) {
+		return OffensiveCardMechanics.insideRpgBlast(
+				enemy.getPositionX() + enemy.getWidth() / 2,
+				enemy.getPositionY() + enemy.getHeight() / 2, x, y);
+	}
+
+	/**
+	 * Chains from the original hit through immediately adjacent formation cells.
+	 * The Jira level value is the TOTAL number of enemies hit, including the
+	 * original bullet target.
+	 */
+	private void triggerCardChainLightning(final Entity source,
+			final Bullet bullet) {
+		if (!EndlessMode.isEnabled() || source == null
+				|| !(source instanceof EnemyShip))
+			return;
+		int level = EndlessCardSelection.getCardLevel(EndlessCardManager.CHAIN_LIGHTNING);
+		if (level < 1 || !OffensiveCardMechanics.beginChain(bullet))
+			return;
+
+		int totalTargets = OffensiveCardMechanics.chainTargetCount(level);
+		int additionalTargets = Math.max(0, totalTargets - 1);
+		EnemyShip current = (EnemyShip) source;
+		Set<EnemyShip> chained = new HashSet<EnemyShip>();
+		chained.add(current);
+
+		for (int i = 0; i < additionalTargets; i++) {
+			List<EnemyShip> adjacent = this.midBoss == null
+					? this.enemyShipFormation.getAdjacentEnemies(current)
+					: new ArrayList<EnemyShip>();
+			adjacent.removeIf(candidate -> candidate == null
+					|| candidate.isDestroyed() || chained.contains(candidate));
+			EnemyShip next = OffensiveCardMechanics.chooseRandomAdjacent(
+					adjacent, java.util.concurrent.ThreadLocalRandom.current());
+			if (next == null)
+				break;
+
+			chained.add(next);
+			int fromX = current.getPositionX() + current.getWidth() / 2;
+			int fromY = current.getPositionY() + current.getHeight() / 2;
+			int toX = next.getPositionX() + next.getWidth() / 2;
+			int toY = next.getPositionY() + next.getHeight() / 2;
+			this.cardLightningArcs.add(new long[] {
+					fromX, fromY, toX, toY, System.currentTimeMillis() });
+			if (next.takeDamage(1)) {
+				this.enemyShipFormation.destroy(next);
+				rewardKill(next);
+			} else {
+				SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
+			}
+			current = next;
+		}
+	}
+
+	/** Draws a large arcade missile and its individual target-lock reticle. */
+	private void drawRpgMissile(final java.awt.Graphics2D graphics,
+			final Bullet missile) {
+		java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
+		try {
+			int cx = missile.getPositionX() + missile.getWidth() / 2;
+			int cy = missile.getPositionY() + missile.getHeight() / 2;
+			Entity target = missile.getRpgTarget();
+			double angle = -Math.PI / 2.0;
+			if (target != null && missile.isRpgTargetAlive())
+				angle = Math.atan2(target.getPositionY() + target.getHeight() / 2.0 - cy,
+						target.getPositionX() + target.getWidth() / 2.0 - cx);
+			g.translate(cx, cy);
+			g.rotate(angle + Math.PI / 2.0);
+			int w = Math.max(10, missile.getWidth() * 2 / 3);
+			int h = Math.max(18, missile.getHeight());
+			int[] xs = { 0, w / 2, w / 3, w / 3, -w / 3, -w / 3, -w / 2 };
+			int[] ys = { -h / 2, -h / 5, h / 4, h / 2, h / 2, h / 4, -h / 5 };
+			g.setColor(new Color(255, 145, 35));
+			g.fillPolygon(xs, ys, xs.length);
+			g.setColor(new Color(255, 235, 130));
+			g.fillRect(-2, -h / 4, 4, h / 2);
+			g.setColor(new Color(255, 75, 30));
+			g.fillPolygon(new int[] { -w / 4, w / 4, 0 },
+					new int[] { h / 3, h / 3, h / 2 + 5 }, 3);
+		} finally { g.dispose(); }
+		Entity target = missile.getRpgTarget();
+		if (target != null && missile.isRpgTargetAlive()) {
+			int tx = target.getPositionX() + target.getWidth() / 2;
+			int ty = target.getPositionY() + target.getHeight() / 2;
+			int r = 12;
+			g = (java.awt.Graphics2D) graphics.create();
+			try {
+				g.setColor(new Color(255, 80, 65, 220));
+				g.setStroke(new java.awt.BasicStroke(1.5f));
+				g.drawOval(tx - r, ty - r, r * 2, r * 2);
+				g.drawLine(tx - r - 5, ty, tx - 4, ty);
+				g.drawLine(tx + 4, ty, tx + r + 5, ty);
+				g.drawLine(tx, ty - r - 5, tx, ty - 4);
+				g.drawLine(tx, ty + 4, tx, ty + r + 5);
+			} finally { g.dispose(); }
+		}
+	}
+
+	/** Renders brief, card-specific blast rings and yellow chain segments. */
+	private void drawCardCombatEffects() {
+		java.awt.Graphics2D g = drawManager.getWorldGraphics();
+		java.awt.Color oldColor = g.getColor();
+		java.awt.Stroke oldStroke = g.getStroke();
+		long now = System.currentTimeMillis();
+		java.util.Iterator<long[]> blasts = this.rpgExplosionMarks.iterator();
+		while (blasts.hasNext()) {
+			long[] blast = blasts.next();
+			long age = now - blast[2];
+			if (age > 350L) {
+				blasts.remove();
+				continue;
+			}
+			int radius = 8 + (int) (age / 7L);
+			g.setColor(new Color(255, 135, 30, Math.max(0, 220 - (int) age / 2)));
+			g.setStroke(new java.awt.BasicStroke(3f));
+			g.drawOval((int) blast[0] - radius, (int) blast[1] - radius, radius * 2, radius * 2);
+		}
+		java.util.Iterator<long[]> arcs = this.cardLightningArcs.iterator();
+		while (arcs.hasNext()) {
+			long[] arc = arcs.next();
+			long age = now - arc[4];
+			if (age > 180L) {
+				arcs.remove();
+				continue;
+			}
+			g.setColor(new Color(255, 235, 65, Math.max(0, 255 - (int) age)));
+			g.setStroke(new java.awt.BasicStroke(2.5f));
+			int midX = (int) ((arc[0] + arc[2]) / 2L)
+					+ (int) ((arc[1] + arc[3]) % 11L) - 5;
+			int midY = (int) ((arc[1] + arc[3]) / 2L)
+					+ (int) ((arc[0] + arc[2]) % 9L) - 4;
+			g.drawLine((int) arc[0], (int) arc[1], midX, midY);
+			g.drawLine(midX, midY, (int) arc[2], (int) arc[3]);
+		}
+		g.setColor(oldColor);
+		g.setStroke(oldStroke);
+	}
+
 	/**
 	 * Checks a player bullet against the boss's minions (GOG-75). A kill
 	 * gives the same rewards as a normal enemy; a hit that a shield absorbs
@@ -2263,12 +2681,16 @@ public class GameScreen extends Screen {
 		for (EnemyShip minion : this.midBoss.getMinions()) {
 			if (minion.isDestroyed() || !checkCollision(bullet, minion))
 				continue;
+			boolean shielded = minion.getShield() > 0;
 			if (!minion.takeDamage(1)) {
 				SoundManager.getInstance().playSfx(Sound.ENEMY_HIT);
+				if (!shielded)
+					triggerCardChainLightning(minion, bullet);
 				return true;
 			}
 			minion.destroy();
 			rewardKill(minion);
+			triggerCardChainLightning(minion, bullet);
 			return true;
 		}
 		return false;
