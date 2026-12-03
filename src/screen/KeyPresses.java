@@ -50,7 +50,7 @@ final class KeyPresses {
 			this.wasDown = new boolean[this.keys.length];
 		for (int i = 0; i < this.keys.length; i++)
 			this.wasDown[i] = this.input.isKeyDown(this.keys[i]);
-		this.mouseWasDown = this.input.isMousePressed();
+		this.mouseWasDown = this.input.isLeftMousePressed();
 		this.lastX = this.input.getMouseX();
 		this.lastY = this.input.getMouseY();
 	}
@@ -64,7 +64,8 @@ final class KeyPresses {
 			this.moved = false;
 			return;
 		}
-		boolean down = this.input.isMousePressed();
+		// Left button only: a right or middle click does nothing.
+		boolean down = this.input.isLeftMousePressed();
 		this.clicked = down && !this.mouseWasDown;
 		// Compared here, not with InputManager.isMouseMoved(), which other
 		// screens reset when they read it.
@@ -84,7 +85,7 @@ final class KeyPresses {
 		return false;
 	}
 
-	/** @return True if the mouse button went down this frame. */
+	/** @return True if the left mouse button went down this frame. */
 	boolean clicked() {
 		return this.clicked;
 	}

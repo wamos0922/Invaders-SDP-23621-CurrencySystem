@@ -172,6 +172,27 @@ public class AchievementsScreen extends Screen {
 		return x < width / 2 ? -1 : 1;
 	}
 
+	/** Text of the line that says more cards are below. */
+	static final String MORE_BELOW = "------  MORE ACHIEVEMENT BELOW  ------";
+
+	/**
+	 * @param width
+	 *            Screen width.
+	 * @param textWidth
+	 *            Width of the "more below" text on screen.
+	 * @param x
+	 *            Mouse x.
+	 * @param y
+	 *            Mouse y.
+	 * @return True if the point is on the "more below" text (not just at
+	 *         its height somewhere on the screen).
+	 */
+	static boolean moreBelowAt(final int width, final int textWidth,
+			final int x, final int y) {
+		return new Rectangle(width / 2 - textWidth / 2, MORE_BELOW_Y - 16,
+				textWidth, 20).contains(x, y);
+	}
+
 	/**
 	 * Pointing at a card selects it; clicking the page switcher changes
 	 * page; clicking "more below" scrolls down one card.
@@ -191,7 +212,8 @@ public class AchievementsScreen extends Screen {
 				this.currentPage = page;
 				this.selected = 0;
 				this.scrollOffset = 0;
-			} else if (Math.abs(y - (MORE_BELOW_Y - 6)) <= 10
+			} else if (moreBelowAt(this.width,
+					this.drawManager.getRegularStringWidth(MORE_BELOW), x, y)
 					&& this.scrollOffset + getRowCount()
 							< this.pages.get(this.currentPage).size()) {
 				this.scrollOffset++;
@@ -318,8 +340,7 @@ public class AchievementsScreen extends Screen {
 				< this.pages.get(this.currentPage).size()) {
 			// Centred so it stays on screen at any width (GOG-12).
 			this.drawManager.drawCenteredRegularString(this,
-					"------  MORE ACHIEVEMENT BELOW  ------", MORE_BELOW_Y,
-					MUTED);
+					MORE_BELOW, MORE_BELOW_Y, MUTED);
 		}
 
 

@@ -200,13 +200,16 @@ public class ShardSpaceScreen extends Screen {
 		y += 44;
 		if (!back)
 			y = drawDetails(Mode.values()[this.selected], y);
-		if (this.progress.playsLeft(today) <= 0)
+		if (this.progress.playsLeft(today) <= 0) {
 			this.drawManager.drawCenteredRegularString(this, "New plays in "
 					+ DailyChallenge.formatCountdown(DailyChallenge
 							.timeUntilReset(LocalDateTime.now())), y, MUTED);
+			y += 22;
+		}
+		// Right under the details, so it never reaches the key hints.
 		if (this.warning != null)
-			this.drawManager.drawCenteredRegularString(this, this.warning,
-					y + 26, Color.RED);
+			this.drawManager.drawCenteredRegularString(this, this.warning, y,
+					Color.RED);
 
 		this.drawManager.drawKeyHints(this,
 				"w/s or mouse, space or click, esc back");

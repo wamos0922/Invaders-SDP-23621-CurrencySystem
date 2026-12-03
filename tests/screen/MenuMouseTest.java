@@ -72,6 +72,11 @@ public final class MenuMouseTest {
         check(AchievementsScreen.pageStepAt(WIDTH, WIDTH / 2 - 60, 90) == -1, "left half: previous");
         check(AchievementsScreen.pageStepAt(WIDTH, WIDTH / 2 + 60, 90) == 1, "right half: next");
         check(AchievementsScreen.pageStepAt(WIDTH, WIDTH / 2, 200) == 0, "elsewhere: nothing");
+        int y = AchievementsScreen.MORE_BELOW_Y - 6;
+        check(AchievementsScreen.moreBelowAt(WIDTH, 300, WIDTH / 2, y), "more below: on the text");
+        check(!AchievementsScreen.moreBelowAt(WIDTH, 300, 10, y), "more below: not the left edge");
+        check(!AchievementsScreen.moreBelowAt(WIDTH, 300, WIDTH - 10, y), "more below: not the right edge");
+        check(!AchievementsScreen.moreBelowAt(WIDTH, 300, WIDTH / 2, y - 40), "more below: not above");
 
         // KeyPresses: hover and one click per press, nothing carried over.
         Method get = InputManager.class.getDeclaredMethod("getInstance");
@@ -106,11 +111,24 @@ public final class MenuMouseTest {
         presses.endFrame();
         input.mouseReleased(mouse(source, MouseEvent.MOUSE_RELEASED, 50, 60));
 
+        // Right and middle buttons do nothing.
+        for (int button : new int[] { MouseEvent.BUTTON3, MouseEvent.BUTTON2 }) {
+            input.mousePressed(mouse(source, MouseEvent.MOUSE_PRESSED, 50, 60, button));
+            presses.startFrame();
+            check(!presses.clicked(), "button " + button + " is not a click");
+            presses.endFrame();
+            input.mouseReleased(mouse(source, MouseEvent.MOUSE_RELEASED, 50, 60, button));
+        }
+
         System.out.println("MenuMouseTest: " + checks + " checks passed");
     }
 
     private static MouseEvent mouse(JPanel source, int id, int x, int y) {
+        return mouse(source, id, x, y, MouseEvent.BUTTON1);
+    }
+
+    private static MouseEvent mouse(JPanel source, int id, int x, int y, int button) {
         return new MouseEvent(source, id, System.currentTimeMillis(), 0, x, y, 1,
-                false, MouseEvent.BUTTON1);
+                false, button);
     }
 }
