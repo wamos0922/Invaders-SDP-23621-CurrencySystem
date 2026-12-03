@@ -48,6 +48,8 @@ public final class ProfileMenuPanel extends JPanel {
 
     private boolean showingSaves;
     private boolean finished;
+    private boolean enterPressedHere, spacePressedHere;
+    private int pressedRow = -1;
     private int selected;
     private int scrollOffset;
 
@@ -108,8 +110,20 @@ public final class ProfileMenuPanel extends JPanel {
         bind("W", "upW", () -> move(-1));
         bind("DOWN", "down", () -> move(1));
         bind("S", "downS", () -> move(1));
-        bind("ENTER", "enter", this::confirm);
-        bind("SPACE", "space", this::confirm);
+        bind("pressed ENTER", "enterPress", () -> enterPressedHere = true);
+        bind("released ENTER", "enter", () -> {
+            if (enterPressedHere) { enterPressedHere = false; confirm(); }
+        });
+        bind("pressed SPACE", "spacePress", () -> spacePressedHere = true);
+        bind("released SPACE", "space", () -> {
+            if (spacePressedHere) { spacePressedHere = false; confirm(); }
+        });
+        addFocusListener(new FocusAdapter() {
+            @Override public void focusLost(FocusEvent e) {
+                enterPressedHere = false;
+                spacePressedHere = false;
+            }
+        });
         bind("ESCAPE", "back", this::back);
     }
 
@@ -164,12 +178,25 @@ public final class ProfileMenuPanel extends JPanel {
     private void setupMouse() {
         addMouseMotionListener(new MouseMotionAdapter() {
             @Override public void mouseMoved(MouseEvent e) {
-                selectMouse(e.getY(), false);
+                selectMouse(mouseRow(e));
             }
         });
         addMouseListener(new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) {
-                if (SwingUtilities.isLeftMouseButton(e)) selectMouse(e.getY(), true);
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    pressedRow = mouseRow(e);
+                    selectMouse(pressedRow);
+                }
+            }
+            @Override public void mouseReleased(MouseEvent e) {
+                if (!SwingUtilities.isLeftMouseButton(e)) return;
+                int row = mouseRow(e);
+                int pressed = pressedRow;
+                pressedRow = -1;
+                if (row >= 0 && row == pressed) {
+                    selectMouse(row);
+                    confirm();
+                }
             }
         });
         addMouseWheelListener(e -> {
@@ -180,26 +207,27 @@ public final class ProfileMenuPanel extends JPanel {
         });
     }
 
-    private void selectMouse(int pixelY, boolean click) {
-        if (finished || getHeight() == 0) return;
-        int y = (int) (pixelY * HEIGHT / (double) getHeight());
+    private int mouseRow(MouseEvent e) {
+        if (finished || getWidth() <= 0 || getHeight() <= 0) return -1;
+        int x = (int) (e.getX() * WIDTH / (double) getWidth());
+        int y = (int) (e.getY() * HEIGHT / (double) getHeight());
+        if (x < 45 || x > WIDTH - 45) return -1;
         int firstY = showingSaves ? 188 : 265;
         int visible = showingSaves ? Math.min(VISIBLE_SAVES,
                 options.size() - scrollOffset) : options.size();
         for (int row = 0; row < visible; row++) {
             int baseline = firstY + row * ROW_HEIGHT;
-            if (y >= baseline - 25 && y < baseline + 12) {
-                int index = showingSaves ? scrollOffset + row : row;
-                if (index >= options.size()) return;
-                if (selected != index) {
-                    selected = index;
-                    MenuSounds.playMove();
-                    repaint();
-                }
-                if (click) confirm();
-                return;
-            }
+            if (y >= baseline - 25 && y < baseline + 12)
+                return showingSaves ? scrollOffset + row : row;
         }
+        return -1;
+    }
+
+    private void selectMouse(int index) {
+        if (finished || index < 0 || index >= options.size() || selected == index) return;
+        selected = index;
+        MenuSounds.playMove();
+        repaint();
     }
 
     @Override protected void paintComponent(Graphics original) {
