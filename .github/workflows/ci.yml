@@ -69,9 +69,9 @@ jobs:
           echo "Reached the startup screen with no exceptions."
 
   # Unit tests:
-  # Our tests in tests/ are plain Java programs (own main() and check() helper), not JUnit.
-  # Compile them against the game classes and run each one. Any failing test fails this job.
-  # If a test cannot run on the CI machine (for example it needs a sound device),
+  # tests/ holds two kinds: plain Java programs (own main() and check() helper)
+  # and JUnit tests, used for bug fixes. Any failing test fails this job.
+  # If a plain Java test cannot run on the CI machine (for example it needs a sound device),
   # add its class name (with package, e.g. story.StoryTest) to EXCLUDE below and tell the team why.
   tests:
     runs-on: ubuntu-latest
@@ -88,12 +88,12 @@ jobs:
         run: |
           mkdir -p bin bin-tests
           javac -d bin $(find src -name '*.java')
-          javac -cp bin -d bin-tests $(find tests -name '*.java')
+          javac -cp "bin:lib/*" -d bin-tests $(find tests -name '*.java')
 
       - name: Install virtual display
         run: sudo apt-get update -q && sudo apt-get install -y -q xvfb
 
-      - name: Run every test
+      - name: Run every plain Java test
         run: |
           # Skipped on purpose:
           # - EffectIntegrationTest, TwoHitEnemyTest: stale, they read Core.SETTINGS_LEVEL_<n>,
@@ -103,6 +103,8 @@ jobs:
           EXCLUDE="EffectIntegrationTest TwoHitEnemyTest test.StoryTest"
           failed=0
           for f in $(find tests -name '*Test.java' | sort); do
+            # JUnit files have no main(); the next step runs them.
+            if grep -q "org\.junit" "$f"; then continue; fi
             pkg=$(sed -n 's/^package \([A-Za-z0-9_.]*\);.*/\1/p' "$f" | head -1)
             name=$(basename "$f" .java)
             cls="${pkg:+$pkg.}$name"
@@ -120,3 +122,11 @@ jobs:
             echo "::endgroup::"
           done
           exit $failed
+
+      - name: Run JUnit tests
+        if: ${{ !cancelled() }}
+        run: |
+          xvfb-run -a timeout 300 java -jar lib/junit-platform-console-standalone-6.1.3.jar execute \
+            --class-path bin:bin-tests:res \
+            --scan-class-path bin-tests \
+            --fail-if-no-tests
