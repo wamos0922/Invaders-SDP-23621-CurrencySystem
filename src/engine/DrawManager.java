@@ -8,6 +8,7 @@ import java.awt.Font;
 import java.awt.FontFormatException;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -1264,6 +1265,30 @@ public final class DrawManager {
 			drawCenteredRegularString(screen, line,
 					boxY + spacing * (i + 3));
 		}
+	}
+
+	/**
+	 * Where one option of {@link #drawPauseMenu} is on screen, so the pause
+	 * menu can be used with the mouse. Same layout as the drawing.
+	 *
+	 * @param screen
+	 *            Screen the menu is drawn on.
+	 * @param optionCount
+	 *            Number of options in the menu.
+	 * @param index
+	 *            Option, from 0 at the top.
+	 * @return The option's row across the menu box.
+	 */
+	public Rectangle getPauseOptionArea(final Screen screen,
+			final int optionCount, final int index) {
+		int spacing = menuItemSpacing();
+		int boxWidth = screen.getWidth() * 3 / 4;
+		int boxHeight = spacing * (optionCount + 3);
+		int boxX = (screen.getWidth() - boxWidth) / 2;
+		int boxY = (screen.getHeight() - boxHeight) / 2;
+		int baseline = boxY + spacing * (index + 3);
+		return new Rectangle(boxX, baseline - spacing * 3 / 4, boxWidth,
+				spacing);
 	}
 
 	/**
