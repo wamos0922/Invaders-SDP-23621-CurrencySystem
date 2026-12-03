@@ -16,24 +16,29 @@ import javax.imageio.ImageIO;
 
 /** Shared card-frame loading and vertical-axis 3D flip rendering for GOG-9. */
 public final class EndlessCardVisuals {
-    private static BufferedImage offensiveFrame;
-    private static BufferedImage defensiveFrame;
-    private static BufferedImage revealFrame;
+    private static BufferedImage cardFrame;
     private static final Map<String, BufferedImage> CARD_ART =
             new HashMap<String, BufferedImage>();
 
     private EndlessCardVisuals() {
     }
 
+    /**
+     * Returns the shared fallback frame used by both offensive and defensive
+     * cards when an individual card artwork image cannot be loaded.
+     */
+    public static BufferedImage frame() {
+        if (cardFrame == null)
+            cardFrame = load("res/cards/frames/card-frame.png");
+        return cardFrame;
+    }
+
+    /**
+     * Backward-compatible overload for existing callers. Card category no
+     * longer changes the frame because the project now uses one shared frame.
+     */
     public static BufferedImage frame(final EndlessCard.Category category) {
-        if (category == EndlessCard.Category.DEFENSIVE) {
-            if (defensiveFrame == null)
-                defensiveFrame = load("res/cards/frames/defensive_card_frame.png");
-            return defensiveFrame;
-        }
-        if (offensiveFrame == null)
-            offensiveFrame = load("res/cards/frames/offensive_card_frame.png");
-        return offensiveFrame;
+        return frame();
     }
 
     /**
@@ -41,16 +46,7 @@ public final class EndlessCardVisuals {
      * before the three individual card choices are revealed.
      */
     public static BufferedImage pickupFrame() {
-        if (revealFrame == null) {
-            revealFrame = load("res/cards/frames/card-frame.png");
-            // Keep the animation visible if an older installation has not yet
-            // copied the new asset; the supplied frame is also the defensive frame.
-            if (revealFrame == null)
-                revealFrame = frame(EndlessCard.Category.DEFENSIVE);
-            if (revealFrame == null)
-                revealFrame = frame(EndlessCard.Category.OFFENSIVE);
-        }
-        return revealFrame;
+        return frame();
     }
 
     /**
