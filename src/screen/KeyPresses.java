@@ -1,11 +1,15 @@
 package screen;
 
+import java.awt.Rectangle;
+
 import engine.InputManager;
 
 /**
  * Turns held keys and mouse button into single presses, so holding a key
- * acts once. Used by the skill tree, items and converter screens (GOG-51).
- * Keys and clicks still held from the previous screen are ignored.
+ * acts once. Used by the skill tree, items and converter screens (GOG-51),
+ * and for the mouse in the Play, Challenges, Shard Space, Achievements and
+ * High scores menus. Keys and clicks still held from the previous screen
+ * are ignored.
  *
  * @author GoG - Progression (GOG-70)
  */
@@ -20,6 +24,11 @@ final class KeyPresses {
 	private boolean mouseWasDown;
 	/** True if the mouse button went down this frame. */
 	private boolean clicked;
+	/** Mouse position last frame. */
+	private int lastX;
+	private int lastY;
+	/** True if the mouse moved this frame. */
+	private boolean moved;
 
 	/**
 	 * @param input
@@ -42,6 +51,8 @@ final class KeyPresses {
 		for (int i = 0; i < this.keys.length; i++)
 			this.wasDown[i] = this.input.isKeyDown(this.keys[i]);
 		this.mouseWasDown = this.input.isMousePressed();
+		this.lastX = this.input.getMouseX();
+		this.lastY = this.input.getMouseY();
 	}
 
 	/** Call once per frame, before reading presses. */
@@ -50,10 +61,15 @@ final class KeyPresses {
 			// First frame: what is held now came from the last screen.
 			endFrame();
 			this.clicked = false;
+			this.moved = false;
 			return;
 		}
 		boolean down = this.input.isMousePressed();
 		this.clicked = down && !this.mouseWasDown;
+		// Compared here, not with InputManager.isMouseMoved(), which other
+		// screens reset when they read it.
+		this.moved = this.input.getMouseX() != this.lastX
+				|| this.input.getMouseY() != this.lastY;
 	}
 
 	/**
@@ -71,6 +87,28 @@ final class KeyPresses {
 	/** @return True if the mouse button went down this frame. */
 	boolean clicked() {
 		return this.clicked;
+	}
+
+	/** @return True if the mouse moved this frame (for hover). */
+	boolean moved() {
+		return this.moved;
+	}
+
+	/**
+	 * @param areas
+	 *            Areas on screen, e.g. the rows of a menu (null entries are
+	 *            skipped).
+	 * @param x
+	 *            Mouse x.
+	 * @param y
+	 *            Mouse y.
+	 * @return Index of the first area that contains the point, or -1.
+	 */
+	static int indexAt(final Rectangle[] areas, final int x, final int y) {
+		for (int i = 0; i < areas.length; i++)
+			if (areas[i] != null && areas[i].contains(x, y))
+				return i;
+		return -1;
 	}
 
 	/** @return Mouse x on the screen. */
