@@ -436,8 +436,7 @@ public class AchievementManager {
 			final String id) {
 		for (Achievement achievement : getAchievements())
 			if (achievement.getId().equals(id) && !achievement.isUnlocked()) {
-				achievement.unlock();
-				this.playerProfile.unlockAchievement(id);
+				unlock(achievement);
 				unlocked.add(achievement);
 			}
 	}
@@ -700,9 +699,7 @@ public class AchievementManager {
 					&& achievement.getRequiredEnemyKills() > 0
 					&& this.playerProfile.getTotalEnemiesKilled()
 					>= achievement.getRequiredEnemyKills()) {
-				achievement.unlock();
-				this.playerProfile.unlockAchievement(achievement.getId());
-				// TODO Connect the shared CurrencyManager reward here when its API is available.
+				unlock(achievement);
 				unlockedAchievement = achievement;
 			}
 
@@ -726,8 +723,7 @@ public class AchievementManager {
 				continue;
 			}
 
-			achievement.unlock();
-			this.playerProfile.unlockAchievement(achievement.getId());
+			unlock(achievement);
 			unlockedAchievement = achievement;
 		}
 
@@ -758,8 +754,7 @@ public class AchievementManager {
 					|| achievement.isUnlocked()
 					|| accuracy < achievement.getRequiredEnemyKills())
 				continue;
-			achievement.unlock();
-			this.playerProfile.unlockAchievement(achievement.getId());
+			unlock(achievement);
 			highestUnlocked = achievement;
 		}
 		if (highestUnlocked != null)
@@ -780,8 +775,7 @@ public class AchievementManager {
                     || achievement.isUnlocked()
                     || coinsCollected < achievement.getRequiredEnemyKills())
                 continue;
-            achievement.unlock();
-            this.playerProfile.unlockAchievement(achievement.getId());
+            unlock(achievement);
             highestUnlocked = achievement;
         }
         if (highestUnlocked != null)
@@ -859,8 +853,7 @@ public class AchievementManager {
 		if (!this.level10AllShips.isUnlocked()
 				&& this.playerProfile.getLevel10CompletedShips()
 						.containsAll(this.requiredLevel10Ships)) {
-			this.level10AllShips.unlock();
-			this.playerProfile.unlockAchievement(LEVEL10_ALL_SHIPS_ID);
+			unlock(this.level10AllShips);
 			newlyUnlocked = this.level10AllShips;
 			changed = true;
 		}
@@ -958,8 +951,7 @@ public class AchievementManager {
 			if (!achievement.isUnlocked()
 					&& achievement.getId().equals("starter_ship_win")
 					&& STARTER_SHIP_ID.equals(shipId)) {
-				achievement.unlock();
-				this.playerProfile.unlockAchievement(achievement.getId());
+				unlock(achievement);
 				unlockedAchievement = achievement;
 			}
 		if (unlockedAchievement != null)
@@ -996,12 +988,26 @@ public class AchievementManager {
 	private Achievement unlockById(final String id) {
 		for (Achievement achievement : getAchievements())
 			if (achievement.getId().equals(id) && !achievement.isUnlocked()) {
-				achievement.unlock();
-				this.playerProfile.unlockAchievement(id);
+				unlock(achievement);
 				saveProfile();
 				return achievement;
 			}
 		return null;
+	}
+
+	/**
+	 * Unlocks an achievement, records it in the profile and pays its coin
+	 * and diamond reward (GOG-159). Does nothing if it is already unlocked,
+	 * so a reward is never paid twice. The caller saves the profile.
+	 *
+	 * @param achievement Achievement to unlock.
+	 */
+	private void unlock(final Achievement achievement) {
+		if (achievement.isUnlocked())
+			return;
+		achievement.unlock();
+		this.playerProfile.unlockAchievement(achievement.getId());
+		AchievementRewards.pay(achievement.getId());
 	}
 
 	/** Saves the player profile, retaining progress after restarting. */

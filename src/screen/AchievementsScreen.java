@@ -420,11 +420,18 @@ public class AchievementsScreen extends Screen {
 				achievement.getName(),
 				TEXT_X, positionY + 8, nameColor);
 
+		// GOG-159: the reward sits at the right of the description line,
+		// greyed out once it has been paid.
+		int rewardX = this.getWidth() - CARD_MARGIN - 8
+				- this.drawManager.getAchievementRewardWidth(achievement.getId());
+		this.drawManager.drawAchievementReward(achievement.getId(), rewardX,
+				positionY + 24, achievement.isUnlocked());
+
 		// Long descriptions shrink to fit the screen width (GOG-12).
 		this.drawManager.drawRegularStringFitted(
 				manager.getRequirementText(achievement),
 				TEXT_X, positionY + 24, MUTED,
-				this.getWidth() - TEXT_X - 8);
+				rewardX - TEXT_X - 8);
 
 		this.drawManager.drawRegularString(
 				manager.getProgressText(achievement),

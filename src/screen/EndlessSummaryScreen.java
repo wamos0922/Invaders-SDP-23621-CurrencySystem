@@ -120,10 +120,16 @@ public class EndlessSummaryScreen extends Screen {
 		this.drawManager.drawCenteredRegularString(this, "You have "
 				+ DiamondManager.getInstance().getDiamonds() + " diamonds",
 				y + 2 * LINE, MUTED);
-		for (int i = 0; i < this.unlocked.size(); i++)
+		for (int i = 0; i < this.unlocked.size(); i++) {
 			this.drawManager.drawCenteredRegularString(this,
 					"Achievement unlocked: " + this.unlocked.get(i).getName(),
-					y + (4 + i) * LINE, Color.YELLOW);
+					y + (4 + 2 * i) * LINE, Color.YELLOW);
+			// GOG-159: what it paid.
+			this.drawManager.drawCenteredRegularString(this,
+					engine.AchievementRewards.describe(
+							this.unlocked.get(i).getId()),
+					y + (5 + 2 * i) * LINE, Color.WHITE);
+		}
 
 		this.drawManager.drawKeyHints(this, "space / esc continue");
 		this.drawManager.completeDrawing(this);
