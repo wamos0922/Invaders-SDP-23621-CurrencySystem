@@ -126,6 +126,10 @@ jobs:
       - name: Run JUnit tests
         if: ${{ !cancelled() }}
         run: |
+          if ! grep -rq "org\.junit" tests; then
+            echo "No JUnit tests in tests/ yet, skipping."
+            exit 0
+          fi
           xvfb-run -a timeout 300 java -jar lib/junit-platform-console-standalone-6.1.3.jar execute \
             --class-path bin:bin-tests:res \
             --scan-class-path bin-tests \
