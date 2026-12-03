@@ -1,72 +1,61 @@
-\# Test Plan
+# Test Plan
 
+Written before the playthrough, for the 8 Dec evaluation. Results will be recorded in `test-report.md` (GOG-154).
 
-
-Written before the playthrough, for the 8 Dec evaluation. Results are recorded in \[test-report.md](test-report.md).
-
-
-
-\## 1. What is tested
-
-
+## 1. What is tested
 
 | Feature area | Owner | Unit tests (`tests/`) | Playthrough |
-
 |---|---|---|---|
-
-| Enemies (Act 2-4, two-hit, AI commander/warship) | <<name>> | Act2/3/4EnemyTest, TwoHitEnemyTest, AICommanderTest, AIWarshipTest | Yes |
-
-| Bosses (mid, final, Ring Dreadnought, Tempest Queen, nerfs) | <<name>> | FinalBossAttackTest, RingDreadnoughtTest, TempestQueenTest, BossNerfTest | Yes, see \[boss-testing.md](../boss-testing.md) |
-
-| Endless mode | <<name>> | Endless\*Test (waves, bosses, enemies, achievements, run summary) | Yes |
-
-| Shard Space | <<name>> | ShardSpace\*Test, ShardWalletTest, ShardConverterTest | Yes |
-
-| Skill tree | <<name>> | Skill\*Test | Yes |
-
-| Story mode | <<name>> | Story\*Test | Yes, see \[tutorial-testing.md](../tutorial-testing.md) |
-
-| Superweapon | <<name>> | Superweapon\*Test | Yes |
-
-| Challenges and rewards | <<name>> | Daily/Weekly/ChallengeRewards/LevelRewards tests | Yes, see \[progression-testing.md](../progression-testing.md) |
-
-| Items, loadout, profile | <<name>> | ItemLoadoutTest, ProfileIsolationTest, EffectIntegrationTest | Yes |
-
-
+| Enemies (Act 2-4, two-hit, AI commander/warship) | Asyrafuddin, Nik Ammar | Act2/3/4EnemyTest, TwoHitEnemyTest (skipped in CI), AICommanderTest, AIWarshipTest | Yes |
+| Bosses (mid, final, Ring Dreadnought, Tempest Queen, nerfs) | Asyrafuddin, Nik Ammar | FinalBossAttackTest, RingDreadnoughtTest, TempestQueenTest, BossNerfTest | Yes, see [boss-testing.md](../boss-testing.md) |
+| Endless mode | Zarith Imran, Asyrafuddin | Endless\*Test (waves, bosses, enemies, achievements, run summary) | Yes |
+| Shard Space | Ikhwan | ShardSpace\*Test, ShardWalletTest, ShardConverterTest | Yes |
+| Skill tree | Ikhwan | Skill\*Test | Yes |
+| Story mode | Muizzuddin, Wafi | Story\*Test | Yes, see [tutorial-testing.md](../tutorial-testing.md) |
+| Superweapon | Muizzuddin | Superweapon\*Test | Yes |
+| Challenges and rewards | Zarith Imran, Ikhwan | Daily/Weekly/ChallengeRewards/LevelRewards tests | Yes, see [progression-testing.md](../progression-testing.md) |
+| Items, loadout, profile | <<name>> | ItemLoadoutTest, ProfileIsolationTest, EffectIntegrationTest (skipped in CI) | Yes |
+| Economy and currency (coins, night market, save file, difficulty) | <<name>> | None yet | Yes |
 
 Tests in the subfolders `tests/endless`, `tests/engine`, `tests/item` and `tests/screen` belong to the matching feature area.
 
+## 2. How it is tested
 
+1. **Unit tests**: two kinds live in `tests/` and both run in GitHub Actions (`.github/workflows/ci.yml`) on every PR.
+   - *Existing tests*: plain Java programs with their own `main()` and `check()` helper. CI compiles them with `javac -cp "bin:lib/*" -d bin-tests $(find tests -name '*.java')` and runs each one with `java -cp bin-tests:bin:res <ClassName>`.
+   - *JUnit tests* (JUnit 5, library added to the project): used only for bugs and their fixes, see section 3. CI runs them in a separate step, and plain-Java tests skip JUnit files.
+2. **PR reviews**: every PR needs at least one approving review from a teammate before merging to `main`. Review links are collected in the test report.
+3. **Static analysis (GOG-68)**: SpotBugs is run before and after fixes. The most serious findings are fixed, and the summary goes in the test report.
+4. **Playthrough**: the team plays the game built from a pinned `main` commit (`<<commit>>`) and checks every feature area above. Each bug found becomes a Jira subtask (GOG-\*).
 
-\## 2. How it is tested
+## 3. JUnit tests for bug fixes
 
+JUnit tests are written only for bugs and their fixes. We do not add them for features that are already merged and passing their tests.
 
+- Until the first JUnit test is added to `tests/`, the JUnit step in CI is skipped.
+- Drawing, sound and menu bugs that need a window or audio are checked in the playthrough instead.
 
-1\. \*\*Unit tests\*\*: JUnit tests in `tests/`, run automatically by GitHub Actions (`.github/workflows/ci.yml`) on every PR. Command run by CI: `<<command from ci.yml>>`.
+### Rules for setUp and tearDown
 
-2\. \*\*PR reviews\*\*: every PR needs at least one approving review from a teammate before merging to `main`. Review links are collected in the test report.
+Every JUnit test must start from a known state, so one test can never change the result of another.
 
-3\. \*\*Static analysis (GOG-68)\*\*: SpotBugs is run before and after fixes. The most serious findings are fixed, and the summary goes in the test report.
+| Annotation | Use it when | What goes in it |
+|---|---|---|
+| `@BeforeEach` | Several tests use the same object, or the class has static or singleton state | Create a fresh object. Reset static state. Create a temp folder for any file the test writes. |
+| `@AfterEach` | The test left something behind | Delete temp files. Clear any system property the test set (for example `invaders.economy`). Reset static state. |
+| Neither | The test only calls a pure function | Nothing. Do not add them just to fill the template. |
 
-4\. \*\*Playthrough\*\*: the team plays the game built from a pinned `main` commit (`<<commit>>`) and checks every feature area above. Each bug found becomes a Jira subtask (GOG-\*).
+Tests must never read or write the player's real save, only temp files. This is the same rule the existing `ShardWalletTest` follows.
 
+Every JUnit test follows the same three steps: **arrange** (set up the input), **act** (call the method), **assert** (check the result with `assertEquals`, `assertTrue` or `assertThrows`).
 
-
-\## 3. What counts as a pass
-
-
+## 4. What counts as a pass
 
 | Check | Pass |
-
 |---|---|
-
-| Unit tests | All non-skipped tests pass in CI on `main`. Every skipped test has a written reason. |
-
+| Unit tests | All non-skipped tests pass in CI on `main`, both plain-Java and JUnit. Every skipped test has a written reason. |
+| JUnit tests | Every JUnit test added for a bug fix passes. Tests leave no files behind and do not touch the real save. |
 | PR reviews | Every merged PR has at least one approval. |
-
 | Static analysis | No high-priority SpotBugs findings left unfixed. Before/after results are kept in the repo. |
-
 | Playthrough | Each feature area works as intended, with no crash and no open blocker bug. |
-
 | Bugs | Every bug is fixed, or closed as "won't fix" with a reason. |
-
