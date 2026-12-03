@@ -55,6 +55,25 @@ public final class StoryLevelCompleteScreenTest {
         var replayedEnding = new StoryLevelCompleteScreen.Results(40, 4, 0, 0, 0, 100, 10, 41, true, false);
         check(!replayedEnding.hasBonus() && replayedEnding.totalCoins()==4 && replayedEnding.totalDiamonds()==0,
                 "already claimed final bonus not displayed as earned again");
+        var replay = new StoryLevelCompleteScreen.Results(12, 0, 0, 0, 0, 0, 0,
+                13, false, false, true);
+        check(replay.checkpoint().equals("CHECKPOINT UNCHANGED"), "replay never claims to save");
+        check(replay.destination().endsWith("13"), "replay next mission");
+        check(replay.primary().equals("CONTINUE") && replay.secondary().equals("EXIT REPLAY"), "replay controls");
+        check(replay.totalCoins() == 0 && replay.totalDiamonds() == 0, "no replay rewards");
+        for (int level : new int[]{16, 40}) {
+            var end = new StoryLevelCompleteScreen.Results(level, 0, 0, 0, 0, 0, 0,
+                    0, false, false, true);
+            check(end.title().equals("REPLAY COMPLETE"), "replay ending title");
+            check(end.primary().equals("RETURN TO STORY MENU"), "replay ending action");
+            check(!end.destination().contains("41"), "no locked next mission");
+            BufferedImage img = new BufferedImage(448, 520, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = img.createGraphics();
+            try {
+                StoryLevelCompleteScreen.render(g, 448, 520, new Font(Font.MONOSPACED, Font.PLAIN, 14),
+                        null, end, false, 900);
+            } finally { g.dispose(); }
+        }
         System.out.println("StoryLevelCompleteScreenTest: " + checks + " checks passed");
     }
 }

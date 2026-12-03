@@ -93,6 +93,9 @@ public final class ItemSystem {
     }
 
 
+    /** Discard temporary run inventory without changing owned equipment. */
+    public static void resetRun() { current = null; }
+
     /** Run instance for the level number. Starts a new run at level 1 or when there is no run. */
     public static ItemSystem forLevel(int level) {
         if (level <= 1 || current == null) current = new ItemSystem(new Random());
@@ -483,7 +486,7 @@ public final class ItemSystem {
                 break;
             case ITEM_USED:
                 logger.info("Item used: " + name + " from slot " + (event.slotIndex + 1) + ".");
-                Core.getAchievementManager().recordItemUsed();
+                if (!engine.StoryReplay.isActive()) Core.getAchievementManager().recordItemUsed();
                 notice = null; // a "(press N)" hint is outdated once the item is used
                 if (item != null && (item.effectKind == EffectKind.BOOST || item.effectKind == EffectKind.SCORE_BOOST))
                     showNotice(name + " x" + multiplier(item.magnitude));

@@ -26,18 +26,25 @@ public final class StoryLevelCompleteScreen extends Screen {
     /** Immutable snapshot: the view never awards currency or writes a save. */
     record Results(int level, int coins, int diamonds, int bonusCoins, int bonusDiamonds,
                    int coinBalance, int diamondBalance, int nextLevel,
-                   boolean completed, boolean pendingPanels) {
+                   boolean completed, boolean pendingPanels, boolean replay) {
+        Results(int level, int coins, int diamonds, int bonusCoins, int bonusDiamonds,
+                int coinBalance, int diamondBalance, int nextLevel,
+                boolean completed, boolean pendingPanels) {
+            this(level, coins, diamonds, bonusCoins, bonusDiamonds, coinBalance,
+                    diamondBalance, nextLevel, completed, pendingPanels, false);
+        }
         boolean finalLevel() { return level == StoryMode.TOTAL_LEVELS; }
         boolean boss() { return StoryMode.isBossLevel(level) && !finalLevel(); }
+        boolean replayDone() { return replay && nextLevel == 0; }
         long totalCoins() { return (long) coins + bonusCoins; }
         long totalDiamonds() { return (long) diamonds + bonusDiamonds; }
         boolean hasBonus() { return bonusCoins > 0 || bonusDiamonds > 0; }
-        String title() { return finalLevel() ? "STORY COMPLETE" : boss() ? "BOSS DEFEATED" : "LEVEL CLEARED"; }
-        String checkpoint() { return completed ? "STORY COMPLETION SAVED" : "CHECKPOINT SAVED"; }
-        String destination() { return completed ? "ALL MISSIONS COMPLETE" : "NEXT MISSION: LEVEL " + nextLevel; }
-        String primary() { return finalLevel() ? "VIEW FINAL RESULTS" : pendingPanels ? "CONTINUE STORY" : "CONTINUE"; }
-        String secondary() { return finalLevel() ? "RETURN TO MENU" : "SAVE & EXIT"; }
-        String note() { return pendingPanels ? "STORY PANELS FOLLOW, EVEN ON EXIT" : "PROGRESS IS AUTOMATICALLY SAVED"; }
+        String title() { return replayDone() ? "REPLAY COMPLETE" : finalLevel() ? "STORY COMPLETE" : boss() ? "BOSS DEFEATED" : "LEVEL CLEARED"; }
+        String checkpoint() { return replay ? "CHECKPOINT UNCHANGED" : completed ? "STORY COMPLETION SAVED" : "CHECKPOINT SAVED"; }
+        String destination() { return replayDone() ? "LAST UNLOCKED MISSION CLEARED" : completed ? "ALL MISSIONS COMPLETE" : "NEXT MISSION: LEVEL " + nextLevel; }
+        String primary() { return replayDone() ? "RETURN TO STORY MENU" : finalLevel() ? "VIEW FINAL RESULTS" : pendingPanels ? "CONTINUE STORY" : "CONTINUE"; }
+        String secondary() { return replay ? "EXIT REPLAY" : finalLevel() ? "RETURN TO MENU" : "SAVE & EXIT"; }
+        String note() { return replay ? "NO REWARDS / SAVE UNCHANGED" : pendingPanels ? "STORY PANELS FOLLOW, EVEN ON EXIT" : "PROGRESS IS AUTOMATICALLY SAVED"; }
         Color accent() { return finalLevel() ? CYAN : boss() ? GOLD : GREEN; }
     }
 
@@ -50,12 +57,22 @@ public final class StoryLevelCompleteScreen extends Screen {
     public StoryLevelCompleteScreen(int width, int height, int fps, int clearedLevel,
                                     int diamondsEarned, int coinsEarned, LevelRewards.Reward bonus,
                                     StorySaveManager.Slot checkpoint) {
-        super(width, height, fps);
-        results = new Results(clearedLevel, Math.max(0, coinsEarned), Math.max(0, diamondsEarned),
+        this(width, height, fps, new Results(clearedLevel, Math.max(0, coinsEarned), Math.max(0, diamondsEarned),
                 bonus == null ? 0 : bonus.getCoins(), bonus == null ? 0 : bonus.getDiamonds(),
                 CurrencyManager.getInstance().getCoins(), DiamondManager.getInstance().getDiamonds(),
-                checkpoint.level, checkpoint.completed, checkpoint.pendingCutscene != 0);
-        background = StoryBackgrounds.forLevel(clearedLevel);
+                checkpoint.level, checkpoint.completed, checkpoint.pendingCutscene != 0));
+    }
+
+    public static StoryLevelCompleteScreen forReplay(int width, int height, int fps,
+                                                      int clearedLevel, int nextLevel) {
+        return new StoryLevelCompleteScreen(width, height, fps,
+                new Results(clearedLevel, 0, 0, 0, 0, 0, 0, nextLevel, false, false, true));
+    }
+
+    private StoryLevelCompleteScreen(int width, int height, int fps, Results results) {
+        super(width, height, fps);
+        this.results = results;
+        background = StoryBackgrounds.forLevel(results.level());
         inputDelay = Core.getCooldown(INPUT_DELAY_MS);
     }
 
@@ -140,7 +157,8 @@ public final class StoryLevelCompleteScreen extends Screen {
             // Arcade-style frame: corner brackets, not a full modern dashboard border.
             corners(g, 16, 15, 416, 490, accent);
             int act = StoryMode.getChapter(r.level());
-            String eyebrow = r.finalLevel() ? "FINAL MISSION / EARTH" : "STORY MODE  /  ACT " + act;
+            String eyebrow = r.replay() ? "STORY REPLAY  /  ACT " + act
+                    : r.finalLevel() ? "FINAL MISSION / EARTH" : "STORY MODE  /  ACT " + act;
             text(g, font, eyebrow, 224, 36, 11, MUTED, 370);
             int slide = (int) (12 * (1 - fraction(elapsed, 0, 260)));
             text(g, font, r.title(), 224, 78 - slide, 28, r.finalLevel() ? GOLD : accent, 382);
@@ -156,21 +174,21 @@ public final class StoryLevelCompleteScreen extends Screen {
             // One flat translucent results area, without rounded cards.
             g.setColor(new Color(0, 0, 0, 213)); g.fillRect(34, 128, 380, 239);
             g.setColor(new Color(70, 88, 102)); g.drawRect(34, 128, 379, 238);
-            text(g, font, "LEVEL CLEAR REWARD", 224, 151, 13, accent, 340);
+            text(g, font, r.replay() ? "REPLAY - NO REWARDS" : "LEVEL CLEAR REWARD", 224, 151, 13, accent, 340);
             g.setColor(new Color(65, 77, 85)); g.drawLine(224, 163, 224, 223);
             coin(g, 84, 183); diamond(g, 274, 183);
             text(g, font, "+" + shownAmount(r.totalCoins(), elapsed), 151, 193, 26, GOLD, 103);
             text(g, font, "+" + shownAmount(r.totalDiamonds(), elapsed), 341, 193, 26, CYAN, 103);
             text(g, font, r.hasBonus() ? "TOTAL COINS" : "COINS COLLECTED", 129, 218, 11, WHITE, 177);
             text(g, font, r.hasBonus() ? "TOTAL DIAMONDS" : "DIAMONDS EARNED", 319, 218, 11, WHITE, 177);
-            String bonus = r.hasBonus() ? "FIRST CLEAR: +" + r.bonusCoins() + " COINS / +" + r.bonusDiamonds() + " DIAMONDS"
+            String bonus = r.replay() ? "NO NEW REWARDS" : r.hasBonus() ? "FIRST CLEAR: +" + r.bonusCoins() + " COINS / +" + r.bonusDiamonds() + " DIAMONDS"
                     : r.finalLevel() ? "NO NEW FIRST-CLEAR BONUS" : "REWARDS BANKED";
             text(g, font, bonus, 224, 239, 10, r.hasBonus() ? GOLD : GREEN, 350);
-            text(g, font, "TOTAL: " + r.coinBalance() + " COINS / " + r.diamondBalance() + " DIAMONDS", 224, 258, 11, MUTED, 350);
+            text(g, font, r.replay() ? "WALLET UNCHANGED" : "TOTAL: " + r.coinBalance() + " COINS / " + r.diamondBalance() + " DIAMONDS", 224, 258, 11, MUTED, 350);
             g.setColor(new Color(65, 77, 85)); g.drawLine(48, 272, 399, 272);
             text(g, font, r.checkpoint(), 224, 296, 14, GREEN, 350);
             text(g, font, r.destination(), 224, 318, 12, WHITE, 350);
-            text(g, font, r.level() + " / " + StoryMode.TOTAL_LEVELS + " CLEARED", 224, 340, 10, MUTED, 350);
+            text(g, font, r.level() + " / " + StoryMode.TOTAL_LEVELS + (r.replay() ? " REPLAY LEVEL" : " CLEARED"), 224, 340, 10, MUTED, 350);
             int filled = progressWidth(r.level(), elapsed);
             // Forty segments, with a slightly wider separator at each chapter boundary.
             for (int i = 0; i < StoryMode.TOTAL_LEVELS; i++) {

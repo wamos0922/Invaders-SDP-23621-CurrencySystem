@@ -224,3 +224,5 @@ stamina.properties
 
 # Compiled tests
 /test-bin/
+
+/sources.txt
