@@ -258,6 +258,25 @@ public final class EndlessCardSelectionScreen extends Screen {
     private CardPose cardPose(final int index, final double p,
             final int baseWidth) {
         final double sideScale = 0.55;
+
+        // Before the first slide, previousSelectedIndex is deliberately equal
+        // to selectedIndex. There is no outgoing card yet, so place the two
+        // remaining choices in separate left and right slots explicitly.
+        if (previousSelectedIndex == selectedIndex) {
+            if (index == selectedIndex)
+                return new CardPose(0.0, 1.0, 3, 1.0f);
+
+            // The right-arrow action selects the previous index and moves the
+            // incoming card from the left. Therefore index-1 belongs on the
+            // left initially; index+1 belongs on the right.
+            int leftIndex = (selectedIndex + choices.size() - 1)
+                    % choices.size();
+            if (index == leftIndex)
+                return new CardPose(-1.0, sideScale, 1, 0.78f);
+
+            return new CardPose(1.0, sideScale, 1, 0.78f);
+        }
+
         if (index == selectedIndex) {
             double x = -slideDirection * (1.0 - p);
             double scale = sideScale + (1.0 - sideScale) * p;
