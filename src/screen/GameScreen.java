@@ -1327,7 +1327,9 @@ public class GameScreen extends Screen {
 				this.lifeHud, System.currentTimeMillis());
 		drawManager.drawLevel(this, this.level);
 		drawManager.drawCoinBalance(this, CurrencyManager.getInstance().getCoins(), 36);
-		drawManager.drawDiamonds(this, engine.DiamondManager.getInstance().getDiamonds());
+		drawManager.drawDiamonds(this, engine.DiamondManager.hudTotal(
+				engine.DiamondManager.getInstance().getDiamonds(),
+				this.pendingDiamonds)); // GOG-157: count caught diamonds
 		drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT-1);
 		drawManager.drawItemHud(this, this.items);
 		if (this.superweaponSequence.isFightActive() && !fight.isWon())
@@ -1861,8 +1863,9 @@ public class GameScreen extends Screen {
 		// own row below clears both.
 		drawManager.drawCoinBalance(this, CurrencyManager.getInstance()
 				.getCoins(), 36);
-		drawManager.drawDiamonds(this, engine.DiamondManager.getInstance()
-				.getDiamonds());
+		drawManager.drawDiamonds(this, engine.DiamondManager.hudTotal(
+				engine.DiamondManager.getInstance().getDiamonds(),
+				this.pendingDiamonds)); // GOG-157: count caught diamonds
 		drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT - 1);
 		drawManager.drawItemHud(this, this.items); // Item System (Team CS)
 		// Boss health bar: fixed overlay a row below the item HUD slots
