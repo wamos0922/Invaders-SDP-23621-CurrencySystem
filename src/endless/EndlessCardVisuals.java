@@ -18,6 +18,7 @@ import javax.imageio.ImageIO;
 public final class EndlessCardVisuals {
     private static BufferedImage offensiveFrame;
     private static BufferedImage defensiveFrame;
+    private static BufferedImage revealFrame;
     private static final Map<String, BufferedImage> CARD_ART =
             new HashMap<String, BufferedImage>();
 
@@ -35,14 +36,25 @@ public final class EndlessCardVisuals {
         return offensiveFrame;
     }
 
-    /** The falling pickup is a generic card, so it uses the offensive frame. */
+    /**
+     * Neutral card back/frame shown during the level-clear spin animation,
+     * before the three individual card choices are revealed.
+     */
     public static BufferedImage pickupFrame() {
-        return frame(EndlessCard.Category.OFFENSIVE);
+        if (revealFrame == null) {
+            revealFrame = load("res/cards/frames/card-frame.png");
+            // Keep the animation visible if an older installation has not yet
+            // copied the new asset; the supplied frame is also the defensive frame.
+            if (revealFrame == null)
+                revealFrame = frame(EndlessCard.Category.DEFENSIVE);
+            if (revealFrame == null)
+                revealFrame = frame(EndlessCard.Category.OFFENSIVE);
+        }
+        return revealFrame;
     }
 
     /**
-     * Loads the supplied per-level artwork for the five offensive cards.
-     * Defensive cards continue to use the existing frame-and-text fallback.
+     * Loads the supplied per-level artwork for all offensive and defensive cards.
      */
     public static BufferedImage cardArt(final String cardId, final int level) {
         if (level < 1 || level > 3)
@@ -58,12 +70,29 @@ public final class EndlessCardVisuals {
             prefix = "explosive_rpg";
         else if (EndlessCardManager.CHAIN_LIGHTNING.equals(cardId))
             prefix = "chain_lightning";
+        else if (EndlessCardManager.ENERGY_SHIELD.equals(cardId))
+            prefix = "energy_shield";
+        else if (EndlessCardManager.FREEZE_ENEMY.equals(cardId))
+            prefix = "freeze_enemy";
+        else if (EndlessCardManager.EVASIVE_THRUSTERS.equals(cardId))
+            prefix = "evasive_thrusters";
+        else if (EndlessCardManager.EMERGENCY_BARRIER.equals(cardId))
+            prefix = "emergency_barrier";
+        else if (EndlessCardManager.DEFLECT_BARRIER.equals(cardId))
+            prefix = "deflect_barrier";
         else
             return null;
 
         String key = prefix + "_" + level;
-        if (!CARD_ART.containsKey(key))
-            CARD_ART.put(key, load("res/cards/offensive/" + key + ".png"));
+        if (!CARD_ART.containsKey(key)) {
+            String directory = cardId.equals(EndlessCardManager.ENERGY_SHIELD)
+                    || cardId.equals(EndlessCardManager.FREEZE_ENEMY)
+                    || cardId.equals(EndlessCardManager.EVASIVE_THRUSTERS)
+                    || cardId.equals(EndlessCardManager.EMERGENCY_BARRIER)
+                    || cardId.equals(EndlessCardManager.DEFLECT_BARRIER)
+                    ? "defensive" : "offensive";
+            CARD_ART.put(key, load("res/cards/" + directory + "/" + key + ".png"));
+        }
         return CARD_ART.get(key);
     }
 

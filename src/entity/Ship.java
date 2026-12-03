@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 import endless.EndlessCardManager;
+import endless.DefensiveCardMechanics;
 import endless.EndlessCardSelection;
 import engine.EndlessMode;
 import engine.Cooldown;
@@ -233,8 +234,15 @@ public class Ship extends Entity {
 
 	/** @return Speed in pixels per frame, with item and skill bonuses. */
 	private double exactSpeed() {
+		double endlessThrusterFactor = 1.0;
+		if (EndlessMode.isEnabled()) {
+			int level = EndlessCardSelection.getCardLevel(
+					EndlessCardManager.EVASIVE_THRUSTERS);
+			endlessThrusterFactor += DefensiveCardMechanics.thrusterBonusPercent(level) / 100.0;
+		}
 		return (this.type.speed + this.itemMovementSpeedBonus)
-				* this.skillSpeed * (isHaloSlowedAt(System.currentTimeMillis()) ? .5 : 1.0);
+				* this.skillSpeed * endlessThrusterFactor
+				* (isHaloSlowedAt(System.currentTimeMillis()) ? .5 : 1.0);
 	}
 
 	/**
@@ -604,6 +612,14 @@ public class Ship extends Entity {
 	 */
 	public final int getSpeed() {
 		return (int) Math.round(exactSpeed());
+	}
+
+	/**
+	 * Returns one fractional-carry movement step for free-roam vertical input.
+	 * This keeps small percentage bonuses effective in every direction.
+	 */
+	public final int getMovementStep() {
+		return nextStep();
 	}
 
 	/**
