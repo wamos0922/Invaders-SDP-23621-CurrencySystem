@@ -67,6 +67,22 @@ public final class DiamondManager {
 	}
 
 	/**
+	 * Diamonds shown on the in-game HUD (GOG-157): the saved balance plus
+	 * the diamonds earned this run but not banked yet, such as a caught
+	 * meteor diamond. Pending diamonds lost on death drop back out.
+	 *
+	 * @param wallet
+	 *            Saved diamond balance.
+	 * @param pending
+	 *            Diamonds earned but not banked yet.
+	 * @return The total, capped at Integer.MAX_VALUE.
+	 */
+	public static int hudTotal(final int wallet, final int pending) {
+		return (int) Math.min(Integer.MAX_VALUE,
+				(long) Math.max(0, wallet) + Math.max(0, pending));
+	}
+
+	/**
 	 * Checks whether the balance covers a price, without changing it.
 	 *
 	 * @param amount
