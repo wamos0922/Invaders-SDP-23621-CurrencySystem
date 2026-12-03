@@ -119,9 +119,12 @@ public final class EndlessCardSelection {
      * True when this wave should produce a collectible card drop. Once every
      * available card is at its maximum level (including barrier lockout), no
      * more drops are spawned and the player is not left with an empty pickup.
+     * No card drops after {@link EndlessMode#PROGRESSION_WAVES} (GOG-135).
      */
     public static boolean isSelectionWave(final int clearedWave) {
-        return isMilestoneWave(clearedWave) && hasEligibleCards();
+        return isMilestoneWave(clearedWave)
+                && EndlessMode.isProgressionWave(clearedWave)
+                && hasEligibleCards();
     }
 
     /** Whether at least one card can still be offered in this run. */
