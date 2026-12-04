@@ -120,6 +120,12 @@ public class EndlessSummaryScreen extends Screen {
 		this.drawManager.drawCenteredRegularString(this, "You have "
 				+ DiamondManager.getInstance().getDiamonds() + " diamonds",
 				y + 2 * LINE, MUTED);
+		// GOG-179: the wallet couldn't be saved; say they're kept.
+		if (this.summary.getDiamondsWaiting() > 0)
+			this.drawManager.drawCenteredRegularString(this,
+					this.summary.getDiamondsWaiting()
+							+ " diamonds not saved yet - will retry",
+					y + 3 * LINE, Color.RED);
 		for (int i = 0; i < this.unlocked.size(); i++) {
 			this.drawManager.drawCenteredRegularString(this,
 					"Achievement unlocked: " + this.unlocked.get(i).getName(),
