@@ -1768,6 +1768,9 @@ public class GameScreen extends Screen {
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.damageDim);
 			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.lightningChain);
 		}
+		// GOG-188: restart discards temporary items, not the equipped loadout.
+		this.items.endLevel();
+		ItemSystem.resetRun();
 		initialize();
 		this.paused = false;
 	}
