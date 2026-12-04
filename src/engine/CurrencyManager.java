@@ -139,6 +139,22 @@ public final class CurrencyManager {
 	}
 
 	/**
+	 * Takes back coins when a level is restarted (GOG-176 review). Unlike
+	 * {@link #trySpend(int)}, the coins are taken back even if saving fails
+	 * right now, so a restarted attempt's coins can't be collected twice.
+	 * The balance never goes below zero.
+	 *
+	 * @param amount
+	 *            Coins to take back. Nothing happens if not positive.
+	 */
+	public void reclaim(final int amount) {
+		if (amount <= 0)
+			return;
+		this.coins = Math.max(0, this.coins - amount);
+		save();
+	}
+
+	/**
 	 * Writes the current balance to disk.
 	 */
 	private void save() {

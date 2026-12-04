@@ -135,6 +135,8 @@ public final class SuperweaponFight {
     private static final class PlayerShot {
         double x,y; final double vx,vy; final int w,h;
         final boolean explosive,piercing,ally;
+        int enemyPierce;
+        long volley;
         final engine.DrawManager.SpriteType sprite;
         final Color color;
         PlayerShot(double x,double y,double vx,double vy,int w,int h,boolean explosive,boolean piercing,boolean ally){
@@ -183,6 +185,11 @@ public final class SuperweaponFight {
     private double movementSpeed=2.0;
     private boolean enemiesFrozen;
     private boolean cometTrailEnabled;
+    private skilltree.SkillShots skillShots;
+    private boolean shockwaveSkill,nearMissSkill;
+    private int skillBonusScore;
+    private Runnable pickupCollectedListener=()->{};
+    private java.util.function.IntUnaryOperator droneScore=points->points;
     private java.util.function.Consumer<Drone> droneDestroyedListener = drone -> {};
     private java.util.function.BiConsumer<Double, Double> playerBossHitListener = (x, y) -> {};
     private java.util.function.BooleanSupplier hitBlocker=()->false;
@@ -224,13 +231,25 @@ public final class SuperweaponFight {
     public void addPlayerProjectile(double x,double y,double vx,double vy,int w,int h){
         if(!ended())friendly.add(new PlayerShot(x,y,vx,Math.min(-1,vy),Math.max(1,w),Math.max(1,h),isPowerActive(PowerUp.EXPLOSIVE),isPowerActive(PowerUp.PENETRATION),false));
     }
-    /** Snapshot the native sprite and tint before the caller recycles the bullet. */
+    /** Retain the existing Level 40 skill counters; the standalone preview has no skills. */
+    public void configureCombatSkills(skilltree.SkillShots shots, boolean shockwave, boolean nearMiss,
+            Runnable onPickup, java.util.function.IntUnaryOperator scoreForDrone){
+        skillShots=java.util.Objects.requireNonNull(shots);
+        shockwaveSkill=shockwave;nearMissSkill=nearMiss;
+        pickupCollectedListener=java.util.Objects.requireNonNull(onPickup);
+        droneScore=java.util.Objects.requireNonNull(scoreForDrone);
+    }
+    public int getSkillBonusScore(){return skillBonusScore;}
+    /** Snapshot native appearance AND combat metadata before the bullet is recycled. */
     public void addPlayerProjectile(Bullet bullet){
-        if(!ended())friendly.add(new PlayerShot(
+        if(ended())return;
+        PlayerShot shot=new PlayerShot(
                 bullet.getPositionX()+bullet.getWidth()/2.0,bullet.getPositionY()+bullet.getHeight()/2.0,
                 bullet.getSpeedX(),Math.min(-1,bullet.getSpeed()),Math.max(1,bullet.getWidth()),Math.max(1,bullet.getHeight()),
                 isPowerActive(PowerUp.EXPLOSIVE),isPowerActive(PowerUp.PENETRATION),false,
-                bullet.getSpriteType(),bullet.getColor()));
+                bullet.getSpriteType(),bullet.getColor());
+        shot.enemyPierce=bullet.getPierce();shot.volley=bullet.getVolley();
+        friendly.add(shot);
     }
     /** Debug-only entry point; normal gameplay never calls this. */
     public void defeatForDeveloper(){
@@ -277,6 +296,7 @@ public final class SuperweaponFight {
         }else if(overlapsPlayer(pickup.x,pickup.y,9,9)
                 || (magnetEquipped && pickup.groundedAt>=0 && !isRecovering())){
             activatePower(pickup.type);pickup=null;
+            pickupCollectedListener.run();
         }
         if(pickup==null)nextPickup=frame+540+pickupRandom.nextInt(241);
     }
@@ -382,10 +402,10 @@ public final class SuperweaponFight {
             reflectionCount++;
             return false;
         }
-        acceptedHits++;hitFlashUntil=frame+5;
-        if(shield>0&&!piercing){
-            shield=Math.max(0,shield-damage);if(shield==0)beginPhaseTwo();
-        }else hull=Math.max(0,hull-damage);
+        applyBossDamage(damage,piercing);
+        // Only accepted player hits advance Heavy Impact. Allies and reflected shots do not.
+        if(!ally && hull>0 && skillShots!=null && skillShots.heavyImpact())
+            applyBossDamage(damage,piercing);
         if(hull==0){
             clearPowerups();
             hostile.clear();beams.clear();bombs.clear();drones.clear();friendly.clear();
@@ -395,6 +415,12 @@ public final class SuperweaponFight {
             playerBossHitListener.accept(x,y);
         }
         return true;
+    }
+    private void applyBossDamage(double damage,boolean piercing){
+        acceptedHits++;hitFlashUntil=frame+5;
+        if(shield>0&&!piercing){
+            shield=Math.max(0,shield-damage);if(shield==0)beginPhaseTwo();
+        }else hull=Math.max(0,hull-damage);
     }
     /** True throughout the central laser charge and firing, not earlier in a combo. */
     public boolean isMegaLocked(){
@@ -593,6 +619,7 @@ public final class SuperweaponFight {
                 s.vx+=Math.max(-.16,Math.min(.16,targetV-s.vx));
                 s.vy=Math.min(4.2,s.vy+.014);
             }
+            double previousY=s.y;
             s.x+=s.vx;s.y+=s.vy;
             if(s.x< -20||s.x>width+20||s.y>height+20||s.age>420){it.remove();continue;}
             int radius=s.kind==Kind.HOMING?7:3;
@@ -601,7 +628,15 @@ public final class SuperweaponFight {
             if(isPowerActive(PowerUp.SHIELD)&&overlapsPlayer(s.x,s.y,radius+6,11)){
                 it.remove();continue;
             }
-            if(!overlapsPlayer(s.x,s.y,radius,s.kind==Kind.HOMING?7:5))continue;
+            int halfHeight=s.kind==Kind.HOMING?7:5;
+            if(!overlapsPlayer(s.x,s.y,radius,halfHeight)){
+                if(nearMissSkill && !isRecovering() && !ended() && s.vy>0
+                        && previousY+halfHeight<getPlayerY() && s.y+halfHeight>=getPlayerY()
+                        && skilltree.SkillShots.withinNearMissMargin(
+                                s.x,playerX,playerX+PLAYER_WIDTH))
+                    skillBonusScore+=skilltree.SkillShots.NEAR_MISS_SCORE;
+                continue;
+            }
             it.remove();
             if(isRecovering()||ended())continue;
             if(s.kind==Kind.FREEZE){if(!isFrozen())frozenUntil=frame+180;}
@@ -678,12 +713,26 @@ public final class SuperweaponFight {
                     bi.remove();bombsDisarmed++;blasts.add(new Blast(b.x,b.y,frame+15,true));consumed=true;break;
                 }
             }
+            Drone killed=null;
             if(!consumed)for(Iterator<Drone> di=drones.iterator();di.hasNext();){
                 Drone d=di.next();if(Math.abs(s.x-d.x)<=12+s.w/2.0&&Math.abs(s.y-d.y)<=8+s.h/2.0){
-                    di.remove();defeatedDrones++;
-                    droneDestroyedListener.accept(d);
-                    consumed=true;break;
+                    di.remove();registerDroneKill(d);killed=d;break;
                 }
+            }
+            if(killed!=null){
+                if(!s.ally && skillShots!=null)
+                    skillBonusScore+=skillShots.crossfireBonus(s.volley,droneScore.applyAsInt(100));
+                if(!s.ally && shockwaveSkill){
+                    // Like the normal capstone: adjacent same-row enemies only, no recursion.
+                    for(Iterator<Drone> di=drones.iterator();di.hasNext();){
+                        Drone d=di.next();
+                        if(Math.abs(d.y-killed.y)<8 && Math.abs(d.x-killed.x)<=40){
+                            di.remove();registerDroneKill(d);
+                        }
+                    }
+                }
+                if(s.enemyPierce>0){s.enemyPierce--;continue;}
+                consumed=true;
             }
             if(!consumed)for(Iterator<Shot> si=hostile.iterator();si.hasNext();){
                 Shot h=si.next();if(h.kind==Kind.VULNERABLE&&Math.abs(s.x-h.x)<=6&&Math.abs(s.y-h.y)<=9){si.remove();consumed=true;break;}
@@ -697,6 +746,10 @@ public final class SuperweaponFight {
             }
             if(s.y<Superweapon.TOP_Y)it.remove();
         }
+    }
+    private void registerDroneKill(Drone drone){
+        defeatedDrones++;
+        droneDestroyedListener.accept(drone);
     }
 
     private boolean playerShotHitsHull(PlayerShot s,double previousY){

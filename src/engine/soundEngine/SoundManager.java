@@ -93,14 +93,14 @@ public final class SoundManager {
 	}
 
 	/**
-	 * Plays a short effect. Ignored while muted or when the sound is not an
-	 * effect.
+	 * Plays a short effect. Ignored while muted, at zero SFX volume,
+	 * or when the sound is not an effect.
 	 *
 	 * @param sound
 	 *            Effect to play.
 	 */
 	public synchronized void playSfx(final Sound sound) {
-		if (muted || sound == null)
+		if (muted || sfxVolume == 0f || sound == null)
 			return;
 		if (sound.getCategory() != Sound.Category.SFX)
 			return;
@@ -179,8 +179,10 @@ public final class SoundManager {
 		muted = mute;
 		if (muted) {
 			backend.stopBgm();
-			for (Sound sound : loopingSfx)
-				backend.stopSfx(sound);
+			// Stop one-shots as well as loops; only loops may resume on unmute.
+			for (Sound sound : Sound.values())
+				if (sound.getCategory() == Sound.Category.SFX)
+					backend.stopSfx(sound);
 		} else {
 			if (currentBgm != null)
 				backend.playBgm(currentBgm, bgmVolume);
@@ -216,6 +218,11 @@ public final class SoundManager {
 			backend.setBgmVolume(muted ? 0.0f : clamped);
 		} else {
 			sfxVolume = clamped;
+			// A short effect that is already playing must also become silent at zero.
+			if (clamped == 0f)
+				for (Sound sound : Sound.values())
+					if (sound.getCategory() == Sound.Category.SFX && !loopingSfx.contains(sound))
+						backend.stopSfx(sound);
 		}
 		if (ProfileSession.getActive() != null) {
 			Properties values = new Properties();

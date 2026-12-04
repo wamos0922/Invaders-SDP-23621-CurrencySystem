@@ -315,7 +315,15 @@ public final class ShardSpace {
 	}
 
 	/**
-	 * Counts a clear and pays its reward.
+	 * Pays a clear's reward, then counts the clear (GOG-181).
+	 *
+	 * <p>The shards are paid first, so a clear only counts towards
+	 * unlocking the next rarity once its reward is saved. If the payment
+	 * fails, nothing changes. If the payment works but the clear can't be
+	 * saved, the player keeps the shards and the clear count goes back to
+	 * what is on disk. A crash between the two saves leaves the same safe
+	 * state: shards paid, clear not counted. The play used to start the
+	 * run is never touched here.
 	 *
 	 * @param mode
 	 *            Mode cleared.
@@ -325,18 +333,27 @@ public final class ShardSpace {
 	 *            1.0, or 1.1 with Shard Hunter.
 	 * @param random
 	 *            Random numbers for the reward.
-	 * @return Text for the results screen, e.g. "+11 Common shards".
+	 * @return Text for the results screen, e.g. "+11 Common shards", or
+	 *         "Couldn't save the shards" if nothing was paid.
 	 */
 	public String recordClear(final Mode mode, final ShardWallet wallet,
 			final double factor, final Random random) {
-		this.clears.put(mode, (int) Math.min(Integer.MAX_VALUE,
-				clears(mode) + 1L));
-		if (!save())
-			this.logger.warning("Couldn't save Shard Space clears.");
 		int[] paid = ShardReward.pay(wallet, rollReward(mode, random),
 				factor);
-		return paid == null ? "Couldn't save the shards"
-				: ShardReward.describe(paid);
+		if (paid == null) {
+			this.logger.warning("Couldn't save the shards, "
+					+ "Shard Space clear not counted.");
+			return "Couldn't save the shards";
+		}
+		int before = clears(mode);
+		this.clears.put(mode, (int) Math.min(Integer.MAX_VALUE,
+				before + 1L));
+		if (!save()) {
+			this.clears.put(mode, before);
+			this.logger.warning("Couldn't save Shard Space clears, "
+					+ "clear not counted (shards kept).");
+		}
+		return ShardReward.describe(paid);
 	}
 
 	/**
