@@ -87,6 +87,21 @@ public final class JavaSoundBackend implements AudioBackend {
 		clip.start();
 	}
 
+    @Override
+    public synchronized void loopSfx(final Sound sound, final float volume) {
+        if (sound == null || sound.getCategory() != Sound.Category.SFX)
+            return;
+
+        Clip clip = load(sound);
+        if (clip == null)
+            return;
+
+        clip.stop();
+        clip.setFramePosition(0);
+        applyVolume(clip, volume);
+        clip.loop(Clip.LOOP_CONTINUOUSLY);
+    }
+
 	@Override
 	public synchronized void stopSfx(final Sound sound) {
 		if (sound == null || sound.getCategory() != Sound.Category.SFX)

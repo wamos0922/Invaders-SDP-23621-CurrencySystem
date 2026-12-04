@@ -103,6 +103,17 @@ public final class SoundManager {
 		backend.playSfx(sound, sfxVolume);
 	}
 
+    /**
+     * Loops a sound effect until stopSfx is called. Muting suppresses the
+     * start, while stopSfx remains available to end an active loop.
+     */
+    public synchronized void loopSfx(final Sound sound) {
+        if (muted || sound == null
+                || sound.getCategory() != Sound.Category.SFX)
+            return;
+        backend.loopSfx(sound, sfxVolume);
+    }
+
 	/** Stops one effect, including while muted. Does not affect BGM. */
 	public synchronized void stopSfx(final Sound sound) {
 		if (sound != null && sound.getCategory() == Sound.Category.SFX)
