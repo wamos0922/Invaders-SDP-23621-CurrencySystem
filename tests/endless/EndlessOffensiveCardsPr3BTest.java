@@ -8,8 +8,9 @@ import entity.BulletPool;
 import entity.EnemyShipFormation;
 import entity.EnemyShip;
 import engine.DrawManager.SpriteType;
+import engine.soundEngine.Sound;
 
-/** Regression checks for the RPG and Chain Lightning offensive cards. */
+/** Regression checks for Endless offensive cards and their sound mappings. */
 public final class EndlessOffensiveCardsPr3BTest {
     private static int checks;
 
@@ -22,6 +23,7 @@ public final class EndlessOffensiveCardsPr3BTest {
     public static void main(final String[] args) {
         testCardLevels();
         testProjectileFlagsAndPoolReset();
+        testOffensiveCardSoundMappings();
         testChainTriggerGuard();
         testFormationAdjacency();
         testRpgBlastArea();
@@ -29,6 +31,33 @@ public final class EndlessOffensiveCardsPr3BTest {
         testArtwork();
         System.out.println("EndlessOffensiveCardsPr3BTest: " + checks
                 + " checks passed");
+    }
+
+
+    private static void testOffensiveCardSoundMappings() {
+        checkSound(Sound.CHAIN_LIGHTNING_LINK_1,
+                "sounds/endless_cards/offensive/chain_lightning/link_1.wav");
+        checkSound(Sound.CHAIN_LIGHTNING_LINK_2,
+                "sounds/endless_cards/offensive/chain_lightning/link_2.wav");
+        checkSound(Sound.CHAIN_LIGHTNING_LINK_3,
+                "sounds/endless_cards/offensive/chain_lightning/link_3.wav");
+        checkSound(Sound.CHAIN_LIGHTNING_LINK_4,
+                "sounds/endless_cards/offensive/chain_lightning/link_4.wav");
+        checkSound(Sound.EXPLOSIVE_RPG_LAUNCH,
+                "sounds/endless_cards/offensive/explosive_rpg/launch.wav");
+        checkSound(Sound.EXPLOSIVE_RPG_TARGET_LOCK,
+                "sounds/endless_cards/offensive/explosive_rpg/target_lock.wav");
+        checkSound(Sound.EXPLOSIVE_RPG_EXPLOSION,
+                "sounds/endless_cards/offensive/explosive_rpg/explosion.wav");
+        checkSound(Sound.PIERCING_BULLET_HIT,
+                "sounds/endless_cards/offensive/piercing_bullet/pierce.wav");
+    }
+
+    private static void checkSound(final Sound sound, final String expectedPath) {
+        check(sound.getPath().equals(expectedPath),
+                sound.name() + " maps to its replaceable audio asset");
+        check(sound.getCategory() == Sound.Category.SFX,
+                sound.name() + " is categorized as a sound effect");
     }
 
     private static void testCardLevels() {
@@ -53,6 +82,7 @@ public final class EndlessOffensiveCardsPr3BTest {
                 "RPG projectile is orange");
         bullet.setRpg(false);
         bullet.setPiercingCard(true);
+        check(bullet.isPiercingCard(), "Piercing Bullet card flag is readable");
         check(bullet.getColor().equals(new Color(190, 90, 255)),
                 "Piercing Bullet projectile is luminous purple");
         bullet.setChainEligible(true);
@@ -64,8 +94,9 @@ public final class EndlessOffensiveCardsPr3BTest {
 
         Bullet reused = BulletPool.getBullet(120, 320, -6);
         check(reused == bullet, "pool reuses the retired projectile");
-        check(!reused.isRpg() && !reused.isChainEligible()
-                && !reused.isChainTriggered(), "card flags reset on reuse");
+        check(!reused.isRpg() && !reused.isPiercingCard()
+                && !reused.isChainEligible() && !reused.isChainTriggered(),
+                "card flags reset on reuse");
         check(reused.getPierce() == 0, "pierce count resets on reuse");
         check(reused.getColor().equals(Color.WHITE),
                 "recycled projectile returns to the normal colour");

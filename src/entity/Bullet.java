@@ -284,6 +284,8 @@ public class Bullet extends Entity {
 		this.piercingCard = piercingCard;
 		setColor(piercingCard ? new Color(190, 90, 255) : Color.WHITE);
 	}
+	/** Returns whether this is a projectile fired by the Piercing Bullet card. */
+	public final boolean isPiercingCard() { return this.piercingCard; }
 	/** Only the centre Multiple Shot projectile is eligible for card chains. */
 	public final void setChainEligible(final boolean eligible) {
 		this.chainEligible = eligible;

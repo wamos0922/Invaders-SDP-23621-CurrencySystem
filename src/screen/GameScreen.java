@@ -2451,9 +2451,11 @@ public class GameScreen extends Screen {
 								} else {
 									if (!shielded)
 										triggerCardChainLightning(enemyShip, bullet);
-									if (this.skillShots.passThrough(bullet))
+									if (this.skillShots.passThrough(bullet)) {
+										if (bullet.isPiercingCard())
+											SoundManager.getInstance().playSfx(Sound.PIERCING_BULLET_HIT);
 										bullet.setPositionY(enemyShip.getPositionY() - bullet.getHeight());
-									else
+									} else
 										recyclable.add(bullet);
 								}
 								continue;
@@ -2483,8 +2485,13 @@ public class GameScreen extends Screen {
 								showUnlockedAchievement(Core.getAchievementManager()
 										.recordEnemyDefeated());
 							shockwave(enemyShip); // Shockwave capstone (GOG-91)
-							// Piercing skill nodes let the bullet go on (GOG-89).
-							if (!this.skillShots.passThrough(bullet))
+							// Piercing skill nodes and the Piercing Bullet card let
+							// the projectile continue through the defeated enemy.
+							boolean passedThrough = this.skillShots.passThrough(bullet);
+							if (passedThrough) {
+								if (bullet.isPiercingCard())
+									SoundManager.getInstance().playSfx(Sound.PIERCING_BULLET_HIT);
+							} else
 								recyclable.add(bullet);
 						}
 					}
@@ -2568,6 +2575,8 @@ public class GameScreen extends Screen {
 		int missileHeight = Math.max(22, this.ship.getHeight() / 2);
 		int launchX = this.ship.getPositionX() + this.ship.getWidth() / 2;
 		int launchY = this.ship.getPositionY();
+		SoundManager.getInstance().playSfx(Sound.EXPLOSIVE_RPG_LAUNCH);
+		SoundManager.getInstance().playSfx(Sound.EXPLOSIVE_RPG_TARGET_LOCK);
 		for (int i = 0; i < count; i++) {
 			Entity target = targets.get(java.util.concurrent.ThreadLocalRandom
 					.current().nextInt(targets.size()));
@@ -2588,12 +2597,12 @@ public class GameScreen extends Screen {
 				continue;
 			Entity target = bullet.getRpgTarget();
 			if (target == null || !bullet.isRpgTargetAlive()) {
-				if (targets.isEmpty())
-					bullet.setRpgTarget(null);
-				else
-					bullet.setRpgTarget(targets.get(
-							java.util.concurrent.ThreadLocalRandom.current()
-							.nextInt(targets.size())));
+				Entity newTarget = targets.isEmpty() ? null : targets.get(
+						java.util.concurrent.ThreadLocalRandom.current()
+						.nextInt(targets.size()));
+				bullet.setRpgTarget(newTarget);
+				if (newTarget != null && newTarget != target)
+					SoundManager.getInstance().playSfx(Sound.EXPLOSIVE_RPG_TARGET_LOCK);
 			}
 		}
 	}
@@ -2621,6 +2630,7 @@ public class GameScreen extends Screen {
 	 * this direct damage path never re-enters bullet collision or kill hooks.
 	 */
 	private void explodeRpg(final Bullet bullet) {
+		SoundManager.getInstance().playSfx(Sound.EXPLOSIVE_RPG_EXPLOSION);
 		int centerX = bullet.getPositionX() + bullet.getWidth() / 2;
 		int centerY = bullet.getPositionY() + bullet.getHeight() / 2;
 		long now = System.currentTimeMillis();
@@ -2746,6 +2756,14 @@ public class GameScreen extends Screen {
 		EnemyShip current = (EnemyShip) source;
 		Set<EnemyShip> chained = new HashSet<EnemyShip>();
 		chained.add(current);
+		// Different short variants keep rapid consecutive hops audible instead
+		// of repeatedly restarting one clip before it can be heard.
+		Sound[] chainLinkSounds = {
+				Sound.CHAIN_LIGHTNING_LINK_1,
+				Sound.CHAIN_LIGHTNING_LINK_2,
+				Sound.CHAIN_LIGHTNING_LINK_3,
+				Sound.CHAIN_LIGHTNING_LINK_4
+		};
 
 		for (int i = 0; i < additionalTargets; i++) {
 			List<EnemyShip> adjacent = this.midBoss == null
@@ -2759,6 +2777,7 @@ public class GameScreen extends Screen {
 				break;
 
 			chained.add(next);
+			SoundManager.getInstance().playSfx(chainLinkSounds[i % chainLinkSounds.length]);
 			int fromX = current.getPositionX() + current.getWidth() / 2;
 			int fromY = current.getPositionY() + current.getHeight() / 2;
 			int toX = next.getPositionX() + next.getWidth() / 2;
