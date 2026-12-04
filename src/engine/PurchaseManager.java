@@ -86,7 +86,10 @@ public final class PurchaseManager {
 		UNKNOWN_ITEM,
 		/** Limited edition or discount that is no longer on; nothing changed. */
 		NOT_ON_SALE,
-		/** The purchase could not be saved; the price was refunded. */
+		/**
+		 * The purchase or the payment could not be saved; nothing was
+		 * charged or granted (GOG-176).
+		 */
 		SAVE_FAILED
 	}
 
@@ -200,8 +203,12 @@ public final class PurchaseManager {
 			return PurchaseResult.NOT_ON_SALE;
 
 		int price = getPrice(item, currency, nightMarket);
-		if (!spend(currency, price))
+		if (price <= 0 || !canAfford(currency, price))
 			return PurchaseResult.INSUFFICIENT_FUNDS;
+		// GOG-176: enough money, but the new balance could not be saved.
+		// Stop before granting anything; the balance was not changed.
+		if (!spend(currency, price))
+			return PurchaseResult.SAVE_FAILED;
 
 		int before = getQuantity(item);
 		Set<String> offBefore = new LinkedHashSet<String>(this.upgradesOff);
@@ -737,7 +744,7 @@ public final class PurchaseManager {
 	 *            Currency to pay in.
 	 * @param price
 	 *            Amount to deduct.
-	 * @return true if the balance covered it and it was deducted.
+	 * @return true if the balance covered it and the deduction was saved.
 	 */
 	private boolean spend(final Currency currency, final int price) {
 		if (price <= 0)

@@ -87,22 +87,25 @@ public final class CurrencyManager {
 	/**
 	 * Attempts to spend coins, e.g. for a shop purchase or ship unlock.
 	 * Deliberately checks-then-spends in one call so a caller never needs to
-	 * call getCoins() first and race against another deduction. Persists
-	 * the new balance immediately on success.
+	 * call getCoins() first and race against another deduction. The new
+	 * balance is saved first and only then kept, so a deduction never
+	 * counts unless it is on disk (GOG-176).
 	 *
 	 * @param amount
 	 *            Amount of coins to spend. Must be positive.
-	 * @return true if the balance had enough coins and the amount was
-	 *         deducted; false if funds were insufficient and nothing
-	 *         changed.
+	 * @return true if the balance had enough coins and the deduction was
+	 *         saved; false if funds were insufficient or the new balance
+	 *         could not be saved. On false nothing changed.
 	 */
 	public boolean trySpend(final int amount) {
 		if (amount <= 0)
 			throw new IllegalArgumentException("amount must be positive");
 		if (this.coins < amount)
 			return false;
-		this.coins -= amount;
-		save();
+		int updated = this.coins - amount;
+		if (!save(updated))
+			return false;
+		this.coins = updated;
 		return true;
 	}
 
@@ -119,6 +122,17 @@ public final class CurrencyManager {
 	 * Writes the current balance to disk.
 	 */
 	private void save() {
-		FileManager.getInstance().saveCoins(this.coins);
+		save(this.coins);
+	}
+
+	/**
+	 * Writes a balance to disk.
+	 *
+	 * @param balance
+	 *            Balance to save.
+	 * @return True if it was saved.
+	 */
+	private boolean save(final int balance) {
+		return FileManager.getInstance().saveCoins(balance);
 	}
 }
