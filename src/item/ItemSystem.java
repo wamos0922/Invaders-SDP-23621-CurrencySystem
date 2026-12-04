@@ -128,11 +128,14 @@ public final class ItemSystem {
     private static List<String> runEquipment;
 
     /**
-     * Sets the items equipped for the next run, e.g. the Endless or Story loadout (GOG-50).
+     * Prepares an independent run with its mode-specific loadout (GOG-50, GOG-168).
+     * Call once at run entry, not between levels. The next forLevel call builds
+     * a fresh inventory, effects and equipment, even when starting above level 1.
      * Items that are unknown or not owned are skipped. Null goes back to the single equipped item.
      */
     public static void setRunEquipment(List<String> itemIds) {
         runEquipment = itemIds == null ? null : new ArrayList<String>(itemIds);
+        current = null; // Temporary run state only; purchased ownership is unchanged.
     }
 
     /** The owned equipped items for a new run, without repeats. */
