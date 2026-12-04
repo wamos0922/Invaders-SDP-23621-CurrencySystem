@@ -6,7 +6,8 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.Collections;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.logging.Logger;
 
@@ -21,6 +22,14 @@ import java.util.logging.Logger;
  * profile, so replaying a level cannot farm it. Existing claims are retained.
  * Claimed levels are kept in the "level-rewards" file next to the other
  * save files.
+ *
+ * GOG-177: the claim and the payment are separate saves, so a claim is
+ * written in two steps. First a pending entry (the level and the coin and
+ * diamond balances before paying), then the payment, then the paid entry.
+ * The file holds paid levels as "10" and pending ones as "p10:120:3".
+ * A pending entry left by a failed or interrupted save is finished the
+ * next time the ledger is used: each currency is paid only if its balance
+ * is still the balance from before, so nothing is ever paid twice.
  */
 public final class LevelRewards {
 
@@ -36,9 +45,18 @@ public final class LevelRewards {
 			.getSimpleName());
 	/** Levels already claimed; loaded from disk on first use. */
 	private static TreeSet<Integer> claimed;
+	/**
+	 * Claims being paid (GOG-177): level to {coins before, diamonds
+	 * before}. Loaded with the claimed levels.
+	 */
+	private static TreeMap<Integer, int[]> pending;
+	/** True when the ledger changed but could not be saved yet. */
+	private static boolean unsaved;
 
 	static synchronized void clearProfileCache() {
 		claimed = null;
+		pending = null;
+		unsaved = false;
 	}
 
 	/** A bonus for one cleared level. */
@@ -108,18 +126,93 @@ public final class LevelRewards {
 		if (reward == null || claimedLevels().contains(level))
 			return null;
 
-		claimedLevels().add(level);
-		if (!save())
+		// 1. Record the claim as pending, with the balances before paying.
+		// If even that can't be saved, pay nothing: the level stays
+		// unclaimed and can pay out later (GOG-177).
+		pending.put(level, new int[] { coins(), diamonds() });
+		if (!save()) {
+			pending.remove(level);
 			LOGGER.warning("Could not save level rewards; level " + level
-					+ " may pay out again next time.");
+					+ " reward not paid yet.");
+			return null;
+		}
 
-		if (reward.getCoins() > 0)
-			CurrencyManager.getInstance().addCoins(reward.getCoins());
-		if (reward.getDiamonds() > 0)
-			DiamondManager.getInstance().addDiamonds(reward.getDiamonds());
+		// 2. Pay. If the coins can't be saved, nothing was paid: drop the
+		// pending entry so the level can pay out later.
+		if (!pay(level, reward)) {
+			pending.remove(level);
+			saveOrRetryLater();
+			LOGGER.warning("Could not save the level " + level
+					+ " reward coins; reward not paid yet.");
+			return null;
+		}
 		LOGGER.info("Level " + level + " reward: +" + reward.getCoins()
 				+ " coins, +" + reward.getDiamonds() + " diamonds.");
 		return reward;
+	}
+
+	/**
+	 * Pays a pending claim and marks it paid (GOG-177). Each currency is
+	 * paid only while its balance is still the one from before the claim;
+	 * any other balance means it was already paid, so it is skipped.
+	 *
+	 * @return False if the coins could not be saved; the claim then stays
+	 *         pending and nothing was paid.
+	 */
+	private static boolean pay(final int level, final Reward reward) {
+		int[] before = pending.get(level);
+		if (reward.getCoins() > 0 && coins() == before[0]
+				&& !CurrencyManager.getInstance().tryAddCoins(
+						reward.getCoins()))
+			return false;
+		// bank() never loses diamonds: a failed save keeps them for a
+		// retry (GOG-179), and diamonds() counts those too.
+		if (reward.getDiamonds() > 0 && diamonds() == before[1])
+			DiamondManager.getInstance().bank(reward.getDiamonds());
+
+		// 3. Mark it paid. If that can't be saved, it counts as paid for
+		// the rest of this session, and the save is retried on the next
+		// call; the next launch would not pay it twice either, because
+		// the balances no longer match "before".
+		pending.remove(level);
+		claimed.add(level);
+		saveOrRetryLater();
+		return true;
+	}
+
+	/** Finishes claims a failed or interrupted save left pending. */
+	private static void finishPending() {
+		for (Map.Entry<Integer, int[]> entry
+				: new TreeMap<Integer, int[]>(pending).entrySet()) {
+			Reward reward = rewardFor(entry.getKey());
+			if (reward == null) {
+				pending.remove(entry.getKey());
+				unsaved = true;
+			} else if (pay(entry.getKey(), reward)) {
+				LOGGER.info("Finished the level " + entry.getKey()
+						+ " reward a failed save left pending.");
+			}
+		}
+		if (unsaved)
+			saveOrRetryLater();
+	}
+
+	/** Saves the ledger, or remembers to retry on the next call. */
+	private static void saveOrRetryLater() {
+		unsaved = !save();
+		if (unsaved)
+			LOGGER.warning("Could not save level rewards; will retry.");
+	}
+
+	/** @return Saved coin balance. */
+	private static int coins() {
+		return CurrencyManager.getInstance().getCoins();
+	}
+
+	/** @return Diamonds in the wallet plus those waiting to be banked. */
+	private static int diamonds() {
+		DiamondManager wallet = DiamondManager.getInstance();
+		return wallet.getDiamonds() + wallet.getUnbanked();
 	}
 
 	/**
@@ -133,38 +226,73 @@ public final class LevelRewards {
 
 	/** Forgets the cached claims so the next call reads the file again. */
 	static synchronized void reloadForTests() {
-		claimed = null;
+		clearProfileCache();
 	}
 
-	/** @return Claimed levels, loaded from disk on first use. */
+	/**
+	 * @return Claimed levels, loaded from disk on first use. Loading also
+	 *         finishes any claim a failed save left pending (GOG-177), and
+	 *         every call retries a ledger save that failed before.
+	 */
 	private static synchronized TreeSet<Integer> claimedLevels() {
 		if (claimed == null) {
 			claimed = new TreeSet<Integer>();
+			pending = new TreeMap<Integer, int[]>();
+			unsaved = false;
 			try {
 				File file = saveFile();
 				if (file.isFile()) {
 					String text = new String(Files.readAllBytes(
 							file.toPath()), StandardCharsets.UTF_8).trim();
-					for (String part : text.split(",")) {
-						if (!part.trim().isEmpty())
-							claimed.add(Integer.parseInt(part.trim()));
-					}
+					for (String part : text.split(","))
+						read(part.trim());
 				}
-			} catch (IOException | NumberFormatException e) {
+			} catch (IOException e) {
 				LOGGER.warning("Could not read level rewards: "
 						+ e.getMessage());
 			}
+			finishPending();
+		} else if (unsaved) {
+			saveOrRetryLater();
 		}
 		return claimed;
+	}
+
+	/**
+	 * Reads one ledger entry: "10" for a paid level, "p10:120:3" for a
+	 * pending one. A broken entry is skipped instead of losing the rest.
+	 */
+	private static void read(final String part) {
+		if (part.isEmpty())
+			return;
+		try {
+			if (part.startsWith("p")) {
+				String[] fields = part.substring(1).split(":");
+				pending.put(Integer.parseInt(fields[0]),
+						new int[] { Integer.parseInt(fields[1]),
+								Integer.parseInt(fields[2]) });
+			} else {
+				claimed.add(Integer.parseInt(part));
+			}
+		} catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+			LOGGER.warning("Skipped a broken level rewards entry: " + part);
+		}
 	}
 
 	/** @return True if the claimed levels were written to disk. */
 	private static boolean save() {
 		StringBuilder text = new StringBuilder();
-		for (int level : Collections.unmodifiableSet(claimedLevels())) {
+		for (int level : claimed) {
 			if (text.length() > 0)
 				text.append(',');
 			text.append(level);
+		}
+		for (Map.Entry<Integer, int[]> entry : pending.entrySet()) {
+			if (text.length() > 0)
+				text.append(',');
+			text.append('p').append(entry.getKey()).append(':')
+					.append(entry.getValue()[0]).append(':')
+					.append(entry.getValue()[1]);
 		}
 		try {
 			File file = saveFile();

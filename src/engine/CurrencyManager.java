@@ -110,6 +110,26 @@ public final class CurrencyManager {
 	}
 
 	/**
+	 * Adds coins only if the new balance can be saved (GOG-177). Use it
+	 * when a reward must not count unless it is on disk.
+	 *
+	 * @param amount
+	 *            Amount of coins to add. Nothing happens if not positive.
+	 * @return true if the coins were added and saved (or there was nothing
+	 *         to add); false if the save failed and nothing changed.
+	 */
+	public boolean tryAddCoins(final int amount) {
+		if (amount <= 0)
+			return true;
+		int updated = (int) Math.min(Integer.MAX_VALUE,
+				(long) this.coins + amount);
+		if (!save(updated))
+			return false;
+		this.coins = updated;
+		return true;
+	}
+
+	/**
 	 * Resets the balance to zero and persists it. Useful for tests; not
 	 * meant to be called during normal play.
 	 */
