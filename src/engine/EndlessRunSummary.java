@@ -26,6 +26,8 @@ public final class EndlessRunSummary {
 	private final int score;
 	/** Diamonds the run added to the wallet, checkpoints included. */
 	private final int diamondsBanked;
+	/** Diamonds kept because the wallet could not be saved (GOG-179). */
+	private final int diamondsWaiting;
 
 	/**
 	 * @param lastWaveCleared
@@ -44,6 +46,31 @@ public final class EndlessRunSummary {
 	public EndlessRunSummary(final int lastWaveCleared,
 			final int wavesCleared, final int bossesBeaten, final int kills,
 			final int score, final int diamondsBanked) {
+		this(lastWaveCleared, wavesCleared, bossesBeaten, kills, score,
+				diamondsBanked, 0);
+	}
+
+	/**
+	 * @param lastWaveCleared
+	 *            Highest wave cleared.
+	 * @param wavesCleared
+	 *            Waves cleared.
+	 * @param bossesBeaten
+	 *            Boss waves cleared.
+	 * @param kills
+	 *            Enemies destroyed.
+	 * @param score
+	 *            Final score.
+	 * @param diamondsBanked
+	 *            Diamonds the run added to the wallet.
+	 * @param diamondsWaiting
+	 *            Diamonds kept because the wallet could not be saved.
+	 */
+	public EndlessRunSummary(final int lastWaveCleared,
+			final int wavesCleared, final int bossesBeaten, final int kills,
+			final int score, final int diamondsBanked,
+			final int diamondsWaiting) {
+		this.diamondsWaiting = Math.max(0, diamondsWaiting);
 		this.lastWaveCleared = Math.max(0, lastWaveCleared);
 		this.wavesCleared = Math.max(0, wavesCleared);
 		this.bossesBeaten = Math.max(0, bossesBeaten);
@@ -54,28 +81,24 @@ public final class EndlessRunSummary {
 
 	/**
 	 * Banks every pending diamond of a finished endless run, even if the
-	 * player died. If the wallet could not be saved, the diamonds stay
-	 * pending instead of disappearing.
+	 * player died. If the wallet could not be saved, the diamonds are kept
+	 * by {@link DiamondManager#bank(int)} and banked on a later retry, so
+	 * leaving the run or restarting the game doesn't lose them (GOG-179).
 	 *
 	 * @param state
 	 *            State at the end of the run.
-	 * @return The state with no pending diamonds if they were banked,
-	 *         otherwise {@code state} unchanged.
+	 * @return The state with no pending diamonds.
 	 */
 	public static GameState bankPending(final GameState state) {
 		int pending = state.getPendingDiamonds();
 		if (pending <= 0)
 			return state;
-		DiamondManager wallet = DiamondManager.getInstance();
-		int before = wallet.getDiamonds();
-		wallet.addDiamonds(pending);
-		// addDiamonds only changes the balance when the save worked.
-		if (wallet.getDiamonds() == before) {
+		if (DiamondManager.getInstance().bank(pending)
+				== DiamondManager.BankResult.BANKED)
+			LOGGER.info("Endless run ended, banked " + pending + " diamonds.");
+		else
 			LOGGER.warning("Endless run ended: could not save " + pending
-					+ " diamonds, kept them pending.");
-			return state;
-		}
-		LOGGER.info("Endless run ended, banked " + pending + " diamonds.");
+					+ " diamonds, kept them to bank later.");
 		return new GameState(state.getLevel(), state.getScore(),
 				state.getLivesRemaining(), state.getBulletsShot(),
 				state.getShipsDestroyed(), 0, state.getLevelsCompletedRun(),
@@ -97,12 +120,13 @@ public final class EndlessRunSummary {
 	public static EndlessRunSummary of(final GameState end,
 			final int firstWave, final int walletAtStart) {
 		int lastCleared = Math.max(firstWave - 1, end.getLevel() - 2);
-		int banked = DiamondManager.getInstance().getDiamonds()
-				- walletAtStart;
+		DiamondManager wallet = DiamondManager.getInstance();
+		int banked = wallet.getDiamonds() - walletAtStart;
 		return new EndlessRunSummary(lastCleared,
 				end.getLevelsCompletedRun(),
 				bossWavesBetween(firstWave, lastCleared),
-				end.getShipsDestroyed(), end.getScore(), banked);
+				end.getShipsDestroyed(), end.getScore(), banked,
+				wallet.getUnbanked());
 	}
 
 	/**
@@ -149,5 +173,13 @@ public final class EndlessRunSummary {
 	/** @return Diamonds the run added to the wallet. */
 	public int getDiamondsBanked() {
 		return this.diamondsBanked;
+	}
+
+	/**
+	 * @return Diamonds still waiting for the wallet to be saved (GOG-179),
+	 *         0 when everything was banked.
+	 */
+	public int getDiamondsWaiting() {
+		return this.diamondsWaiting;
 	}
 }

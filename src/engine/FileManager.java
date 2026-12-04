@@ -57,6 +57,13 @@ public final class FileManager {
 	/** Journal that makes stamina refills atomic across both save files. */
 	private static final String RESOURCE_TRANSACTION_FILE =
 			"stamina-diamond-transaction.properties";
+	/**
+	 * Diamonds owed to the wallet because saving it failed (GOG-179).
+	 * Holds "owed" and, while a retry is being written, "applyTo": the
+	 * wallet balance that retry sets, so it is never paid twice.
+	 */
+	private static final String UNBANKED_DIAMONDS_FILE =
+			"unbanked-diamonds.properties";
 	/** Default shared font, relative to res/ or src/. */
 	public static final String DEFAULT_FONT = "silkscreen/Silkscreen-Regular.ttf";
 	/** Folder checked for fonts that are not on the classpath. */
@@ -79,6 +86,13 @@ public final class FileManager {
 	static void resetInstanceForTests() {
 		instance = null;
 	}
+
+	/**
+	 * Tests only (GOG-179): makes writing and removing the unbanked
+	 * diamonds journal fail while every other save still works, which a
+	 * real folder can't do.
+	 */
+	static boolean failUnbankedWritesForTests;
 
 	protected static FileManager getInstance() {
 		if (instance == null)
@@ -508,6 +522,75 @@ public final class FileManager {
 		if (!recoverPendingResourceTransaction())
 			return false;
 		return saveBalance(DIAMONDS_FILE, diamonds, "diamond");
+	}
+
+	/**
+	 * Reads the unbanked diamonds journal (GOG-179).
+	 *
+	 * @return Its properties, null if there is none, or empty properties
+	 *         if it exists but cannot be read (it is then left alone).
+	 */
+	Properties loadUnbankedDiamonds() {
+		InputStream inputStream = null;
+		try {
+			File journal = getSaveFile(UNBANKED_DIAMONDS_FILE);
+			if (!journal.exists())
+				return null;
+			Properties properties = new Properties();
+			inputStream = new FileInputStream(journal);
+			properties.load(inputStream);
+			return properties;
+		} catch (IOException e) {
+			logger.warning("Couldn't read unbanked diamonds: "
+					+ e.getMessage());
+			return new Properties();
+		} finally {
+			if (inputStream != null) {
+				try {
+					inputStream.close();
+				} catch (IOException e) {
+					// Nothing else to do.
+				}
+			}
+		}
+	}
+
+	/**
+	 * Saves the unbanked diamonds journal (GOG-179).
+	 *
+	 * @param owed
+	 *            Diamonds owed to the wallet.
+	 * @param applyTo
+	 *            Wallet balance a retry is about to save, or -1 for none.
+	 * @return True if it was saved.
+	 */
+	boolean saveUnbankedDiamonds(final int owed, final int applyTo) {
+		if (failUnbankedWritesForTests)
+			return false;
+		Properties properties = new Properties();
+		properties.setProperty("owed", Integer.toString(Math.max(0, owed)));
+		if (applyTo >= 0)
+			properties.setProperty("applyTo", Integer.toString(applyTo));
+		return saveProperties(UNBANKED_DIAMONDS_FILE, properties,
+				"unbanked diamonds");
+	}
+
+	/**
+	 * Removes the unbanked diamonds journal once they are in the wallet.
+	 *
+	 * @return True if there is no journal left.
+	 */
+	boolean clearUnbankedDiamonds() {
+		if (failUnbankedWritesForTests)
+			return false;
+		try {
+			Files.deleteIfExists(getSaveFile(UNBANKED_DIAMONDS_FILE).toPath());
+			return true;
+		} catch (IOException e) {
+			logger.warning("Couldn't remove unbanked diamonds: "
+					+ e.getMessage());
+			return false;
+		}
 	}
 
 	/**
