@@ -58,9 +58,9 @@ public final class EndlessRunSummaryTest {
         check(nothing.getLastWaveCleared() == 0 && nothing.getDiamondsBanked() == 0
                 && nothing.getBossesBeaten() == 0, "empty run summary");
 
-        // If the wallet cannot be saved, the diamonds stay pending
-        // instead of vanishing (review by Akif). A file in place of the
-        // save folder makes every save fail.
+        // If the wallet cannot be saved, the diamonds are kept instead of
+        // vanishing (review by Akif, GOG-179) and banked on a retry. A file
+        // in place of the save folder makes every save fail.
         File notAFolder = new File(dir, "not-a-folder");
         Files.write(notAFolder.toPath(), new byte[] {1});
         System.setProperty("game.saveDirectory", notAFolder.getAbsolutePath());
@@ -68,10 +68,12 @@ public final class EndlessRunSummaryTest {
         GameState unsaved = new GameState(5, 300, 0, 40, 12, 9, 3, 0);
         GameState kept = EndlessRunSummary.bankPending(unsaved);
         check(wallet.getDiamonds() == before, "wallet changed although the save failed");
-        check(kept.getPendingDiamonds() == 9, "diamonds lost when the save failed, pending " + kept.getPendingDiamonds());
+        check(wallet.getUnbanked() == 9, "diamonds lost when the save failed, kept " + wallet.getUnbanked());
+        check(EndlessRunSummary.of(kept, 1, before).getDiamondsWaiting() == 9,
+                "summary should say 9 diamonds are waiting");
         System.setProperty("game.saveDirectory", dir.getAbsolutePath());
-        GameState retried = EndlessRunSummary.bankPending(kept);
-        check(wallet.getDiamonds() == before + 9 && retried.getPendingDiamonds() == 0,
+        wallet.retryUnbanked();
+        check(wallet.getDiamonds() == before + 9 && wallet.getUnbanked() == 0,
                 "banking did not work again once saving works");
 
         // Saved to disk, not just in memory.
