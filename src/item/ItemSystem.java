@@ -93,6 +93,9 @@ public final class ItemSystem {
     }
 
 
+    /** Discard temporary run inventory without changing owned equipment. */
+    public static void resetRun() { current = null; }
+
     /** Run instance for the level number. Starts a new run at level 1 or when there is no run. */
     public static ItemSystem forLevel(int level) {
         if (level <= 1 || current == null) current = new ItemSystem(new Random());
@@ -125,11 +128,14 @@ public final class ItemSystem {
     private static List<String> runEquipment;
 
     /**
-     * Sets the items equipped for the next run, e.g. the Endless or Story loadout (GOG-50).
+     * Prepares an independent run with its mode-specific loadout (GOG-50, GOG-168).
+     * Call once at run entry, not between levels. The next forLevel call builds
+     * a fresh inventory, effects and equipment, even when starting above level 1.
      * Items that are unknown or not owned are skipped. Null goes back to the single equipped item.
      */
     public static void setRunEquipment(List<String> itemIds) {
         runEquipment = itemIds == null ? null : new ArrayList<String>(itemIds);
+        current = null; // Temporary run state only; purchased ownership is unchanged.
     }
 
     /** The owned equipped items for a new run, without repeats. */
@@ -313,7 +319,12 @@ public final class ItemSystem {
         logger.info("Item system started level " + level + ".");
     }
 
-    /** Called every frame. Measures elapsed time itself. No pickup/use when shipAvailable=false. */
+    /** Discard inactive wall time without advancing effects, drops or pickups. */
+    public void freezeTimers() {
+        lastUpdateNanos = -1;
+    }
+
+    /** Called every active gameplay frame. No pickup/use when shipAvailable=false. */
     public void update(Entity ship, boolean shipAvailable) {
         if (!isLevelActive()) return;
         long now = System.nanoTime(), delta = 0;
@@ -483,7 +494,7 @@ public final class ItemSystem {
                 break;
             case ITEM_USED:
                 logger.info("Item used: " + name + " from slot " + (event.slotIndex + 1) + ".");
-                Core.getAchievementManager().recordItemUsed();
+                if (!engine.StoryReplay.isActive()) Core.getAchievementManager().recordItemUsed();
                 notice = null; // a "(press N)" hint is outdated once the item is used
                 if (item != null && (item.effectKind == EffectKind.BOOST || item.effectKind == EffectKind.SCORE_BOOST))
                     showNotice(name + " x" + multiplier(item.magnitude));

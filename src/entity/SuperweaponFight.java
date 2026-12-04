@@ -135,9 +135,16 @@ public final class SuperweaponFight {
     private static final class PlayerShot {
         double x,y; final double vx,vy; final int w,h;
         final boolean explosive,piercing,ally;
+        final engine.DrawManager.SpriteType sprite;
+        final Color color;
         PlayerShot(double x,double y,double vx,double vy,int w,int h,boolean explosive,boolean piercing,boolean ally){
+            this(x,y,vx,vy,w,h,explosive,piercing,ally,null,Color.WHITE);
+        }
+        PlayerShot(double x,double y,double vx,double vy,int w,int h,boolean explosive,boolean piercing,boolean ally,
+                engine.DrawManager.SpriteType sprite,Color color){
             this.x=x;this.y=y;this.vx=vx;this.vy=vy;this.w=w;this.h=h;
             this.explosive=explosive;this.piercing=piercing;this.ally=ally;
+            this.sprite=sprite;this.color=color;
         }
     }
     private static final class Blast {
@@ -155,6 +162,8 @@ public final class SuperweaponFight {
     private Pickup pickup;
     private int nextPickup=360;
     private boolean automaticPickups=true;
+    private boolean magnetEquipped;
+    private int extraPowerFrames;
     private final List<Shot> hostile = new ArrayList<>();
     private final List<PlayerShot> friendly = new ArrayList<>();
     private final List<Beam> beams = new ArrayList<>();
@@ -215,6 +224,14 @@ public final class SuperweaponFight {
     public void addPlayerProjectile(double x,double y,double vx,double vy,int w,int h){
         if(!ended())friendly.add(new PlayerShot(x,y,vx,Math.min(-1,vy),Math.max(1,w),Math.max(1,h),isPowerActive(PowerUp.EXPLOSIVE),isPowerActive(PowerUp.PENETRATION),false));
     }
+    /** Snapshot the native sprite and tint before the caller recycles the bullet. */
+    public void addPlayerProjectile(Bullet bullet){
+        if(!ended())friendly.add(new PlayerShot(
+                bullet.getPositionX()+bullet.getWidth()/2.0,bullet.getPositionY()+bullet.getHeight()/2.0,
+                bullet.getSpeedX(),Math.min(-1,bullet.getSpeed()),Math.max(1,bullet.getWidth()),Math.max(1,bullet.getHeight()),
+                isPowerActive(PowerUp.EXPLOSIVE),isPowerActive(PowerUp.PENETRATION),false,
+                bullet.getSpriteType(),bullet.getColor()));
+    }
     /** Debug-only entry point; normal gameplay never calls this. */
     public void defeatForDeveloper(){
         if(ended())return;
@@ -224,6 +241,15 @@ public final class SuperweaponFight {
     public List<Ally> getAllies(){return Collections.unmodifiableList(allies);}
     public int getPowerFramesRemaining(PowerUp type){return Math.max(0,powerUntil[type.ordinal()]-frame);}
     public boolean isPowerActive(PowerUp type){return type==PowerUp.SUPPORT?!allies.isEmpty():getPowerFramesRemaining(type)>0;}
+    /** Story loadout snapshot; preview/default combat has neither modifier. */
+    public void configurePickupEquipment(boolean magnet, long extraMillis){
+        magnetEquipped=magnet;
+        // The exclusive encounter runs at 60 logical frames per second.
+        extraPowerFrames=(int)Math.min(Integer.MAX_VALUE/4, Math.round(Math.max(0L,extraMillis)*60.0/1000.0));
+    }
+    private int powerDuration(PowerUp type){
+        return type==PowerUp.SUPPORT?0:type.duration+extraPowerFrames;
+    }
     /** Separate from attack RNG; tests may disable drops without changing boss attacks. */
     public void setAutomaticPickups(boolean value){automaticPickups=value;}
     /** Test hook: drops an actual collectible, not an instant grant. */
@@ -248,7 +274,8 @@ public final class SuperweaponFight {
         }
         if(pickup.groundedAt>=0 && frame-pickup.groundedAt>=PICKUP_GROUND_FRAMES){
             pickup=null;
-        }else if(overlapsPlayer(pickup.x,pickup.y,9,9)){
+        }else if(overlapsPlayer(pickup.x,pickup.y,9,9)
+                || (magnetEquipped && pickup.groundedAt>=0 && !isRecovering())){
             activatePower(pickup.type);pickup=null;
         }
         if(pickup==null)nextPickup=frame+540+pickupRandom.nextInt(241);
@@ -261,7 +288,7 @@ public final class SuperweaponFight {
             for(int i=0;i<3;i++)allies.add(new Ally(playerCenter(),
                     getPlayerY()+PLAYER_HEIGHT+10,width*(i+1)/4.0,
                     getPlayerY()-58,frame,20+i*22));
-        }else powerUntil[type.ordinal()]=frame+type.duration;
+        }else powerUntil[type.ordinal()]=frame+powerDuration(type);
     }
     private void updateAllies(){
         for(Ally a:allies){
@@ -680,11 +707,13 @@ public final class SuperweaponFight {
         return false;
     }
     private void drawPlayerShot(Graphics2D g,PlayerShot s){
+        int left=(int)Math.round(s.x-s.w/2.0),top=(int)Math.round(s.y-s.h/2.0);
         if(cometTrailEnabled&&!s.ally)
-            engine.BulletTrail.draw(g,(int)Math.round(s.x-s.w/2.0),
-                    (int)Math.round(s.y-s.h/2.0),s.w,s.h);
-        Color color=s.explosive?AMBER:s.piercing?VIOLET:s.ally?PowerUp.SUPPORT.color:Color.WHITE;
+            engine.BulletTrail.draw(g,left,top,s.w,s.h);
+        Color color=s.explosive?AMBER:s.piercing?VIOLET:s.ally?PowerUp.SUPPORT.color:s.color;
         if(s.explosive){g.setColor(alpha(AMBER,95));g.fillRect((int)s.x-5,(int)s.y-6,10,12);}
+        if(s.sprite!=null && engine.DrawManager.drawPlayerProjectile(g,s.sprite,left,top,s.w,s.h,color))return;
+        // Keep the self-contained art for preview shots, allies and missing sprite data.
         if(s.w==6&&s.h==10){drawMask(g,PLAYER_BULLET,(int)Math.round(s.x)-3,(int)Math.round(s.y)-5,color,2);return;}
         g.setColor(color);
         for(int y=0;y<PLAYER_BULLET.length;y++)for(int x=0;x<PLAYER_BULLET[y].length();x++)
@@ -762,7 +791,7 @@ public final class SuperweaponFight {
         for(PowerUp type:PowerUp.values())if(isPowerActive(type)){
             drawPowerIcon(g,type,x,height-12,1);
             g.setColor(type.color);
-            int length=type==PowerUp.SUPPORT?allies.size()*4:12*getPowerFramesRemaining(type)/type.duration;
+            int length=type==PowerUp.SUPPORT?allies.size()*4:(int)(12L*getPowerFramesRemaining(type)/powerDuration(type));
             g.fillRect(x-6,height-3,length,2);x+=19;
         }
     }

@@ -186,24 +186,7 @@ public final class Core {
 								returnCode = frame.setScreen(currentScreen);
 								break;
 							}
-							EndlessMode.setEnabled(false);
-							ItemSystem.setRunEquipment(ItemLoadout.getInstance()
-									.getEquipped(ItemLoadout.Mode.STORY));
-							StoryMode.setPlayerName(slot.storyName);
-							currentScreen = new GameScreen(replay, StoryMode.getSettings(choice.replayLevel),
-									false, width, height, FPS);
-							try {
-								frame.setScreen(currentScreen);
-								// A single-level replay: no checkpoint, ending panels, first-clear
-								// reward or diamond settlement. Normal in-level coins still apply.
-								GameState result = ((GameScreen) currentScreen).getGameState();
-								if (result.getLivesRemaining() > 0 && result.getLevelsCompletedRun() > 0)
-									JOptionPane.showMessageDialog(frame, "Level " + choice.replayLevel
-											+ " cleared! Your story checkpoint is unchanged.");
-							} finally {
-								StoryMusic.stop();
-								SoundManager.getInstance().stopBgm();
-							}
+							playStoryReplay(slot, replay, width, height);
 						}
 						returnCode = StoryOptionsPanel.CODE;
 						break;
@@ -232,6 +215,11 @@ public final class Core {
 
 					boolean endless = returnCode == 8;
 					StorySaveManager.Slot activeSave = ProfileSession.getActive();
+					// A completed Story returns to its in-game menu, not a Swing dialog.
+					if (!endless && startLevel == 1 && activeSave != null && activeSave.completed) {
+						returnCode = StoryOptionsPanel.CODE;
+						break;
+					}
 					// Only loading a pending Story cutscene bypasses the early energy check.
 					// StoryRun.tryStart still charges for gameplay after the panels finish.
 					if (!StoryRun.canEnter(!endless && startLevel == 1, activeSave,
@@ -294,12 +282,7 @@ public final class Core {
 						}
 
 						if (activeSave.completed) {
-							JOptionPane.showMessageDialog(
-									frame,
-									"This story is complete. "
-											+ "You can still play Endless Mode.");
-
-							returnCode = 1;
+							returnCode = StoryOptionsPanel.CODE;
 							break;
 						}
 
@@ -444,13 +427,12 @@ public final class Core {
 						int clearedLevel = result.getLevel();
 						int coinsThisLevel = Math.max(0, result.getCoinsCollected() - gameState.getCoinsCollected());
 
-						boolean clearedAlive =
-								result.getLivesRemaining() > 0;
+						boolean clearedAlive = ((GameScreen) currentScreen).didClearLevel();
 
 						gameState = new GameState(
 								result.getLevel() + 1,
 								result.getScore(),
-								result.getLivesRemaining(),
+								clearedAlive ? result.getLivesRemaining() : 0,
 								result.getBulletsShot(),
 								result.getShipsDestroyed(),
 								result.getPendingDiamonds(),
@@ -874,7 +856,45 @@ public final class Core {
 		}
 	}
 
-	/** Keep the existing recovery popup when an interrupted ending is resumed. */
+	/** Replay is a separate, temporary run: no save, reward ledger or score screen. */
+	private static void playStoryReplay(StorySaveManager.Slot slot, GameState initial,
+			int width, int height) {
+		EndlessMode.setEnabled(false);
+		ItemSystem.setRunEquipment(ItemLoadout.getInstance().getEquipped(ItemLoadout.Mode.STORY));
+		StoryMode.setPlayerName(slot.storyName);
+		int lastUnlocked = StoryReplay.lastUnlocked(slot.level, slot.completed);
+		StoryReplay.run(() -> {
+			ItemSystem.resetRun();
+			try {
+				GameState replay = initial;
+				while (replay != null) {
+					int level = replay.getLevel();
+					GameScreen game = new GameScreen(replay, StoryMode.getSettings(level),
+							false, width, height, FPS);
+					currentScreen = game;
+					frame.setScreen(game);
+					if (!game.didClearLevel()) break;
+					GameState next = StoryReplay.next(game.getGameState(), lastUnlocked);
+					// The true ending still precedes the final in-game results.
+					if (level == NUM_LEVELS) StoryMode.onLevelCompleted(frame, level);
+					StoryLevelCompleteScreen results = StoryLevelCompleteScreen.forReplay(
+							width, height, FPS, level, next == null ? 0 : next.getLevel());
+					currentScreen = results;
+					frame.setScreen(results);
+					if (results.didExit()) break;
+					if (level != NUM_LEVELS) StoryMode.onLevelCompleted(frame, level);
+					replay = next;
+				}
+			} finally {
+				ItemSystem.resetRun();
+				StoryMusic.stop();
+				SoundManager.getInstance().stopBgm();
+				getInputManager().releaseAll();
+			}
+		});
+	}
+
+	/** Recover interrupted endings using the normal in-game completion screen. */
 	private static StorySaveManager.Slot finishPendingStory(StorySaveManager.Slot slot,
 			int width, int height) throws IOException {
 		return finishPendingStory(slot, width, height, true).slot();
@@ -893,7 +913,6 @@ public final class Core {
 			// Preserve ending-before-reward and the existing first-clear ledger.
 			if (level == NUM_LEVELS) {
 				reward = LevelRewards.claim(level);
-				if (showRecoveryReward) showLevelReward(level, width, height, reward);
 			}
 		} catch (RuntimeException ex) {
 			StoryMusic.stop();
@@ -901,6 +920,11 @@ public final class Core {
 		}
 		StorySaveManager.Slot updated = StorySaveManager.completeCutscene(slot);
 		ProfileSession.updateCheckpoint(updated);
+		if (showRecoveryReward && level == NUM_LEVELS) {
+			currentScreen = new StoryLevelCompleteScreen(width, height, FPS,
+					level, 0, 0, reward, updated);
+			frame.setScreen(currentScreen);
+		}
 		return new PendingStoryResult(updated, reward);
 	}
 
@@ -1115,7 +1139,7 @@ public final class Core {
 						width, height, FPS);
 				frame.setScreen(currentScreen);
 				state = ((GameScreen) currentScreen).getGameState();
-				if (state.getLivesRemaining() <= 0)
+				if (!((GameScreen) currentScreen).didClearLevel())
 					break;
 				stagesCleared++;
 			}
@@ -1194,7 +1218,7 @@ public final class Core {
 							width, height, FPS);
 					frame.setScreen(currentScreen);
 					state = ((GameScreen) currentScreen).getGameState();
-					if (state.getLivesRemaining() <= 0)
+					if (!((GameScreen) currentScreen).didClearLevel())
 						break;
 					stagesCleared++;
 				}

@@ -581,25 +581,8 @@ public final class DrawManager {
 
 		// If the entity is a Bullet fired by the PLAYER (speed < 0), stretch its sprite to match its actual dimensions.
 		if (entity instanceof entity.Bullet && ((entity.Bullet) entity).getSpeed() < 0) {
-			boolean[][] image = spriteMap.get(entity.getSpriteType());
-			if (image != null && image.length > 0) {
-				// Calculate how much to stretch each pixel of the sprite
-				double scaleX = (double) entity.getWidth() / image.length;
-				double scaleY = (double) entity.getHeight() / image[0].length;
-
-				backBufferGraphics.setColor(entity.getColor());
-				for (int i = 0; i < image.length; i++) {
-					for (int j = 0; j < image[i].length; j++) {
-						if (image[i][j]) {
-							backBufferGraphics.fillRect(
-									positionX + (int)(i * scaleX),
-									positionY + (int)(j * scaleY),
-									(int)Math.ceil(scaleX),
-									(int)Math.ceil(scaleY));
-						}
-					}
-				}
-			}
+			drawPlayerProjectile(g2d, entity.getSpriteType(), positionX, positionY,
+					entity.getWidth(), entity.getHeight(), entity.getColor());
 		} else {
 			// For all other entities (ships, enemies, and ENEMY bullets), use the standard 2x pixel drawing
 			drawSprite(entity.getSpriteType(), positionX, positionY,
@@ -607,6 +590,27 @@ public final class DrawManager {
 		}
 
 		g2d.setComposite(AlphaComposite.SrcOver); // back to normal
+	}
+
+	/** Draw the native player projectile on the supplied world graphics.
+	 * Returns false if sprites are unavailable (e.g. standalone boss preview). */
+	public static boolean drawPlayerProjectile(final Graphics2D g, final SpriteType spriteType,
+			final int x, final int y, final int width, final int height, final Color color) {
+		boolean[][] image = spriteMap == null ? null : spriteMap.get(spriteType);
+		if (image == null || image.length == 0 || image[0].length == 0)
+			return false;
+		double scaleX = (double) width / image.length;
+		double scaleY = (double) height / image[0].length;
+		g.setColor(color);
+		for (int i = 0; i < image.length; i++) {
+			for (int j = 0; j < image[i].length; j++) {
+				if (image[i][j]) {
+					g.fillRect(x + (int)(i * scaleX), y + (int)(j * scaleY),
+							(int)Math.ceil(scaleX), (int)Math.ceil(scaleY));
+				}
+			}
+		}
+		return true;
 	}
 
 	/**

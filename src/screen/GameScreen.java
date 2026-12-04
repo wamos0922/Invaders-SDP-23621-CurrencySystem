@@ -32,6 +32,7 @@ import engine.DeveloperGame;
 import engine.EndlessMode;
 import engine.StaminaManager;
 import engine.StoryRun;
+import engine.StoryReplay;
 import engine.StoryLevelRewards;
 import engine.GameSettings;
 import engine.GameState;
@@ -499,6 +500,7 @@ public class GameScreen extends Screen {
 
 	public final void initialize() {
 		super.initialize();
+		resetGameOverState();
 		// GOG-98: each initialization starts a fresh HUD encounter.
 		this.lifeHud.reset();
 		this.bossHud.reset();
@@ -779,6 +781,7 @@ public class GameScreen extends Screen {
 		}
 
 		if (this.paused) {
+			this.items.freezeTimers();
 			if (this.superweaponSequence != null) this.superweaponSequence.requireConfirmationRelease();
 			updatePauseMenu();
 			draw();
@@ -788,6 +791,7 @@ public class GameScreen extends Screen {
 		// After a Story boss is cleared, only the cinematic and achievement queue advance.
 		// No residual bullets, item timers, collisions, or attacks can alter the victory.
 		if (hasBossVictoryScene() && this.lives > 0) {
+			this.items.freezeTimers();
 			long now = System.currentTimeMillis();
 			if (this.blackHole != null) this.blackHole.pull(this.ship, now);
 			updateAchievementPopup();
@@ -938,10 +942,12 @@ public class GameScreen extends Screen {
 			this.ship.setBlinking(this.lowHealthActive);
 		}
 
-		// Item System (Team CS): drops fall/expire, pickups, effect timers.
-		this.items.update(this.ship, this.inputDelay.checkFinished()
-				&& !this.levelFinished && this.lives > 0
-				&& !this.ship.isDestroyed());
+		// Item time advances only during gameplay, including post-hit recovery.
+		if (this.inputDelay.checkFinished() && !this.levelFinished && this.lives > 0) {
+			this.items.update(this.ship, !this.ship.isDestroyed());
+		} else {
+			this.items.freezeTimers();
+		}
 		manageCollisions();
 		handleCometBlasts(); // GOG-86
 		handleFighterDrops(); // GOG-85
@@ -953,7 +959,8 @@ public class GameScreen extends Screen {
 		updateParticles(); // AUTHORED BY: VFX TEAM (Effection)
 		this.lightningChain.update();
 		updateCoins();
-		this.pendingDiamonds += this.meteors.update(this.ship, this.lives > 0); // VFX TEAM (Effection): updates the meteor and its diamonds, returns the diamonds to be added to pending
+		int meteorDiamonds = this.meteors.update(this.ship, this.lives > 0);
+		if (!StoryReplay.isActive()) this.pendingDiamonds += meteorDiamonds;
 		handleItemEvents();
 		updateAchievementPopup();
 		boolean isCleared = this.midBoss != null
@@ -1028,10 +1035,11 @@ public class GameScreen extends Screen {
 					StoryMusic.stop();
 				}
 				SoundManager.getInstance().playSfx(Sound.VICTORY);
-				this.pendingDiamonds += StoryLevelRewards.diamondsFor(
-					this.level, isStoryAttempt());
+				if (!StoryReplay.isActive()) this.pendingDiamonds += StoryLevelRewards.diamondsFor(
+						this.level, isStoryAttempt());
 				collectRemainingCoins();
-				this.pendingDiamonds += this.meteors.collectRemaining(); // VFX TEAM (Effection): collects remaining diamonds from the meteor and adds them to pending
+				int meteorDiamonds = this.meteors.collectRemaining();
+				if (!StoryReplay.isActive()) this.pendingDiamonds += meteorDiamonds;
 				// Act 1 ends: the AI Warship's wreck opens a black hole
 				// that swallows the player (GOG-74). Not in endless (GOG-125)
 				// or challenges (GOG-47), where the run goes on.
@@ -1058,44 +1066,46 @@ public class GameScreen extends Screen {
 					this.bullets.clear();
 				}
 				if (hasBossVictoryScene()) this.bossWarningAlarm.setActive(false);
-				showUnlockedAchievements(Core.getAchievementManager()
-						.recordFlawlessLevelCompleted(this.tookDamage));
-				// Story progress achievements do not count in challenges,
-				// which jump straight to later story levels (GOG-102).
-				if (!DailyChallenge.isRunning())
-					showUnlockedAchievement(Core.getAchievementManager()
-							.recordLevelCompleted(this.level));
-				showUnlockedAchievement(Core.getAchievementManager().recordRunCoins(this.coinsCollected));
-				// GOG-143: endless achievements, endless runs only.
-				if (EndlessMode.isEnabled() && !DailyChallenge.isRunning())
+				if (!StoryReplay.isActive()) {
 					showUnlockedAchievements(Core.getAchievementManager()
-							.recordEndlessWaveCleared(this.level, this.tookDamage,
-									this.lives,
-									engine.EndlessBosses.isBossWave(this.level),
-									System.currentTimeMillis() - this.gameStartTime
-											- this.pausedTotalMillis));
-				// GOG-148: story and boss achievements, real story runs only.
-				if (isStoryAttempt())
-					showUnlockedAchievements(Core.getAchievementManager()
-							.recordStoryLevelCleared(this.level, this.tookDamage,
-									this.midBoss != null && this.bossFightStarted
-											? System.currentTimeMillis()
-													- this.bossWarningStartedAt
-											: -1));
+							.recordFlawlessLevelCompleted(this.tookDamage));
+					// Story progress achievements do not count in challenges,
+					// which jump straight to later story levels (GOG-102).
+					if (!DailyChallenge.isRunning())
+						showUnlockedAchievement(Core.getAchievementManager()
+								.recordLevelCompleted(this.level));
+					showUnlockedAchievement(Core.getAchievementManager().recordRunCoins(this.coinsCollected));
+					// GOG-143: endless achievements, endless runs only.
+					if (EndlessMode.isEnabled() && !DailyChallenge.isRunning())
+						showUnlockedAchievements(Core.getAchievementManager()
+								.recordEndlessWaveCleared(this.level, this.tookDamage,
+										this.lives,
+										engine.EndlessBosses.isBossWave(this.level),
+										System.currentTimeMillis() - this.gameStartTime
+												- this.pausedTotalMillis));
+					// GOG-148: story and boss achievements, real story runs only.
+					if (isStoryAttempt())
+						showUnlockedAchievements(Core.getAchievementManager()
+								.recordStoryLevelCleared(this.level, this.tookDamage,
+										this.midBoss != null && this.bossFightStarted
+												? System.currentTimeMillis()
+														- this.bossWarningStartedAt
+												: -1));
 
-				// Level 10 / game won only count in story mode (GOG-7).
-				if (!EndlessMode.isEnabled() && !DailyChallenge.isRunning())
-					showUnlockedAchievement(Core.getAchievementManager()
-							.recordLevelCompleted(
-									this.level,
-									Core.getShipId(this.ship.getType()),
-									true));
+					// Level 10 / game won only count in story mode (GOG-7).
+					if (!EndlessMode.isEnabled() && !DailyChallenge.isRunning())
+						showUnlockedAchievement(Core.getAchievementManager()
+								.recordLevelCompleted(
+										this.level,
+										Core.getShipId(this.ship.getType()),
+										true));
 
-				// Last level cleared alive: the game is beaten.
-				if (!EndlessMode.isEnabled() && !DailyChallenge.isRunning()
-						&& this.level == Core.getNumLevels())
-					showUnlockedAchievement(Core.getAchievementManager()
-							.recordGameWon(Core.getSelectedShipId()));
+					// Last level cleared alive: the game is beaten.
+					if (!EndlessMode.isEnabled() && !DailyChallenge.isRunning()
+							&& this.level == Core.getNumLevels())
+						showUnlockedAchievement(Core.getAchievementManager()
+								.recordGameWon(Core.getSelectedShipId()));
+				}
 			}
 		}
 
@@ -1116,6 +1126,7 @@ public class GameScreen extends Screen {
 	}
 
 	private void beginSuperweapon() {
+		this.items.freezeTimers();
 		// The Level 40 soundtrack belongs to AI Commander, not the next fight.
 		StoryMusic.stop();
 		SoundManager.getInstance().stopBgm();
@@ -1131,6 +1142,13 @@ public class GameScreen extends Screen {
 				commander.getPositionX(), commander.getPositionY());
 		SuperweaponFight fight = this.superweaponSequence.getFight();
 		fight.setCometTrailEnabled(this.cometTrailOn);
+		// Story has one equipped item; use the active run, never the saved menu selection.
+		var equipment = this.items.equippedThisRun();
+		boolean magnet = equipment != null && equipment.effectKind == item.ItemAPI.EffectKind.MAGNET;
+		long extraMillis = equipment != null && equipment.effectKind == item.ItemAPI.EffectKind.LONG_LASTING
+				? equipment.magnitude.longValue() : 0L;
+		fight.configurePickupEquipment(magnet, extraMillis);
+		if (this.warpIn != null) this.warpIn.resetForSuperweapon();
 		fight.setPlayerBossHitListener((x, y) -> {
 			if (isStoryAttempt()) this.items.onFinalBossHit(true, x, y);
 		});
@@ -1159,6 +1177,9 @@ public class GameScreen extends Screen {
 	/** One final-encounter frame. The current ship, inventory and run are retained. */
 	private void updateSuperweapon() {
 		SuperweaponFight fight = this.superweaponSequence.getFight();
+		if (!this.superweaponSequence.isFightActive() || fight.isWon() || fight.isLost()) {
+			this.items.freezeTimers();
+		}
 		// Pause/quit is processed before this method by the normal pause menu.
 		if (this.lives <= 0) {
 			this.superweaponSequence = null;
@@ -1208,9 +1229,7 @@ public class GameScreen extends Screen {
 						this.capstones.onShot(this.ship.getLastShot(), System.currentTimeMillis());
 						addMiddleBullet();
 						for (Bullet b : this.bullets)
-							fight.addPlayerProjectile(b.getPositionX() + b.getWidth() / 2.0,
-									b.getPositionY() + b.getHeight() / 2.0,
-									b.getSpeedX(), b.getSpeed(), b.getWidth(), b.getHeight());
+							fight.addPlayerProjectile(b);
 						BulletPool.recycle(this.bullets);
 						this.bullets.clear();
 					}
@@ -1234,6 +1253,8 @@ public class GameScreen extends Screen {
 		this.ship.update(this.lives > 0);
 		if (this.lives < previousLives) {
 			this.tookDamage = true;
+			if (this.warpIn != null && this.lives > 0)
+				this.warpIn.startSuperweaponRecovery(fight.getFrame(), SuperweaponFight.PLAYER_INVULNERABILITY);
 			this.armor.onLifeLost(this.lives, System.currentTimeMillis());
 			PlayerSounds.playHit(this.lives);
 			GameEvents.emit(GameEvents.Type.PLAYER_HIT, this.lives);
@@ -1261,8 +1282,10 @@ public class GameScreen extends Screen {
 			this.superweaponRewarded = true;
 			this.shipsDestroyed++;
 			this.score += this.items.scoreFor(5000);
-			showUnlockedAchievement(Core.getAchievementManager().recordBossDefeated());
-			showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
+			if (!StoryReplay.isActive())
+				showUnlockedAchievement(Core.getAchievementManager().recordBossDefeated());
+			if (!StoryReplay.isActive())
+				showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
 		}
 		// No victory rewards or ending panels until the final debris animation ends.
 		if (this.superweaponSequence.isFinished()) finishLevelIfReady(true);
@@ -1305,8 +1328,18 @@ public class GameScreen extends Screen {
 							engine.GhostTrail.isBoosting(this.items));
 				else this.ghostTrail.clear();
 			}
-			if (!fight.isLost() && (!fight.isRecovering() || (fight.getFrame()/6)%2 == 0))
+			boolean warping = false;
+			if (active && this.warpIn != null) {
+				boolean hiding = this.warpIn.updateSuperweaponRecovery(fight.getFrame());
+				warping = fight.isRecovering() && hiding;
+			}
+			if (!warping && !fight.isLost() && (!fight.isRecovering() || (fight.getFrame()/6)%2 == 0))
 				drawManager.drawEntity(this.ship, this.ship.getPositionX(), this.ship.getPositionY());
+			if (active && this.warpIn != null) {
+				drawManager.drawWarpIn(this.warpIn, this.ship, this.skin.colorAt(System.currentTimeMillis()),
+						SEPARATION_LINE_HEIGHT);
+				if (this.warpIn.takeImpact()) this.screenShake.trigger();
+			}
 			drawManager.drawItemShield(this.ship, this.items);
 			drawManager.drawEndlessBarrier(this.ship,
 					this.endlessDefensiveState.isDeflectBarrier(), System.currentTimeMillis(),
@@ -1342,7 +1375,8 @@ public class GameScreen extends Screen {
 				this.superweaponSequence.getCinematicLabel(), 74,
 				this.superweaponSequence.isWaitingForConfirmation() ? Color.WHITE : Color.RED);
 		if (this.paused) {
-			String[] options = {PauseOption.RESUME.getLabel(), restartLabel(), PauseOption.QUIT.getLabel()};
+			String[] options = {PauseOption.RESUME.getLabel(), restartLabel(),
+					canSkipBossVictory() ? "Skip animation" : PauseOption.QUIT.getLabel()};
 			drawManager.drawPauseMenu(this, options, this.pauseSelection.ordinal());
 			drawManager.drawKeyHints(this, "w/s or mouse, space or click, P to resume");
 		}
@@ -1574,7 +1608,14 @@ public class GameScreen extends Screen {
 				// where the player can exit without losing the checkpoint.
 				if (canSkipBossVictory()) {
 					this.paused = false;
-					this.isRunning = false;
+					this.pauseStartedAt = 0;
+					if (hasSuperweaponVictory()) {
+						// Only skip the visuals. The next update must still register the clear,
+						// collect rewards once, and let Core save/play the ending as usual.
+						this.superweaponSequence.skipOutro();
+					} else {
+						this.isRunning = false;
+					}
 					break;
 				}
 				// Stop the custom final boss soundtrack immediately on quit.
@@ -1636,10 +1677,12 @@ public class GameScreen extends Screen {
 		if (this.paused)
 			this.capstones.resumeAfterPause(
 					System.currentTimeMillis() - this.pauseStartedAt);
-		// Temporary Endless barriers must not expire while the game is paused.
-		if (this.paused)
+		// Temporary Endless barriers and item timers must not expire while paused.
+		if (this.paused) {
 			this.endlessDefensiveState.resumeAfterPause(
 					this.pauseStartedAt, System.currentTimeMillis());
+			this.items.freezeTimers();
+		}
 		this.paused = false;
 		this.pauseStartedAt = 0;
 	}
@@ -1651,11 +1694,18 @@ public class GameScreen extends Screen {
 	}
 
 	private String restartLabel() {
+		if (hasSuperweaponVictory()) return "Resume victory";
 		return isStoryAttempt() ? "Restart (-1 energy)" : PauseOption.RESTART.getLabel();
 	}
 
 	/** Restore the level snapshot; a paid Story restart also restores full lives. */
 	private void restartLevel() {
+		// Once the final boss is defeated, never charge energy or restart combat.
+		if (hasSuperweaponVictory()) {
+			this.paused = false;
+			this.pauseStartedAt = 0;
+			return;
+		}
 		final boolean story = isStoryAttempt();
 		if (story && (this.levelFinished || this.gameOverActive || this.lives <= 0)) {
 			resumeGameplay();
@@ -1696,9 +1746,16 @@ public class GameScreen extends Screen {
 		return isStoryAttempt() && (this.blackHole != null || this.bossVictory != null);
 	}
 
+	/** GOG-171: final victory exists before its cinematic marks the level finished. */
+	private boolean hasSuperweaponVictory() {
+		return isStoryAttempt() && this.level == 40 && this.lives > 0
+				&& this.superweaponSequence != null && this.superweaponSequence.getFight().isWon();
+	}
+
 	/** Keep the pause label and action in agreement. */
 	private boolean canSkipBossVictory() {
-		return hasBossVictoryScene() && this.levelFinished && this.lives > 0;
+		return hasSuperweaponVictory()
+				|| (hasBossVictoryScene() && this.levelFinished && this.lives > 0);
 	}
 
 	/** GOG-101: cinematic layer only; keep the normal pause menu and achievement queue. */
@@ -2362,10 +2419,12 @@ public class GameScreen extends Screen {
 						if (this.midBoss.isDestroyed()) {
 							this.shipsDestroyed++;
 							this.screenShake.trigger();
-							showUnlockedAchievement(Core.getAchievementManager()
-									.recordBossDefeated());
-							showUnlockedAchievement(Core.getAchievementManager()
-									.recordEnemyDefeated());
+							if (!StoryReplay.isActive())
+								showUnlockedAchievement(Core.getAchievementManager()
+										.recordBossDefeated());
+							if (!StoryReplay.isActive())
+								showUnlockedAchievement(Core.getAchievementManager()
+										.recordEnemyDefeated());
 						}
 						recyclable.add(bullet);
 					}
@@ -2420,8 +2479,9 @@ public class GameScreen extends Screen {
 							queueScoreBoostPopup(enemyShip, false); // Item System (Team CS)
 							maybeDropCoin(enemyShip);
 							this.items.onEnemyDefeated(enemyShip, false);
-							showUnlockedAchievement(Core.getAchievementManager()
-									.recordEnemyDefeated());
+							if (!StoryReplay.isActive())
+								showUnlockedAchievement(Core.getAchievementManager()
+										.recordEnemyDefeated());
 							shockwave(enemyShip); // Shockwave capstone (GOG-91)
 							// Piercing skill nodes let the bullet go on (GOG-89).
 							if (!this.skillShots.passThrough(bullet))
@@ -2446,8 +2506,9 @@ public class GameScreen extends Screen {
 					queueScoreBoostPopup(this.enemyShipSpecial, true); // Item System (Team CS)
 					dropCoin(this.enemyShipSpecial, BONUS_COIN_VALUE);
 					this.items.onEnemyDefeated(this.enemyShipSpecial, true);
-					showUnlockedAchievement(Core.getAchievementManager()
-							.recordEnemyDefeated());
+					if (!StoryReplay.isActive())
+						showUnlockedAchievement(Core.getAchievementManager()
+								.recordEnemyDefeated());
 					this.enemyShipSpecialExplosionCooldown.reset();
 					recyclable.add(bullet);
 				}
@@ -2585,8 +2646,10 @@ public class GameScreen extends Screen {
 				if (this.midBoss.isDestroyed()) {
 					this.shipsDestroyed++;
 					this.screenShake.trigger();
-					showUnlockedAchievement(Core.getAchievementManager().recordBossDefeated());
-					showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
+					if (!StoryReplay.isActive())
+						showUnlockedAchievement(Core.getAchievementManager().recordBossDefeated());
+					if (!StoryReplay.isActive())
+						showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
 				}
 			}
 		} else {
@@ -2616,7 +2679,8 @@ public class GameScreen extends Screen {
 			queueScoreBoostPopup(this.enemyShipSpecial, true);
 			dropCoin(this.enemyShipSpecial, BONUS_COIN_VALUE);
 			this.items.onEnemyDefeated(this.enemyShipSpecial, true);
-			showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
+			if (!StoryReplay.isActive())
+				showUnlockedAchievement(Core.getAchievementManager().recordEnemyDefeated());
 			this.enemyShipSpecialExplosionCooldown.reset();
 		}
 	}
@@ -2843,8 +2907,9 @@ public class GameScreen extends Screen {
 		queueScoreBoostPopup(enemy, false); // Item System (Team CS)
 		maybeDropCoin(enemy);
 		this.items.onEnemyDefeated(enemy, false);
-		showUnlockedAchievement(Core.getAchievementManager()
-				.recordEnemyDefeated());
+		if (!StoryReplay.isActive())
+			showUnlockedAchievement(Core.getAchievementManager()
+					.recordEnemyDefeated());
 	}
 
 	/**
@@ -3071,6 +3136,7 @@ public class GameScreen extends Screen {
 	 *            Coins awarded when the coin is collected.
 	 */
 	private void dropCoin(final EnemyShip destroyedEnemy, final int value) {
+		if (StoryReplay.isActive()) return; // No spendable coin drops in replay.
 		this.coins.add(CoinPool.getCoin(
 				destroyedEnemy.getPositionX() + destroyedEnemy.getWidth() / 2,
 				destroyedEnemy.getPositionY() + destroyedEnemy.getHeight() / 2,
@@ -3277,6 +3343,11 @@ public class GameScreen extends Screen {
 		return distanceX < maxDistanceX && distanceY < maxDistanceY;
 	}
 
+	/** A replay must never advance on death, quit, or an interrupted screen. */
+	public boolean didClearLevel() {
+		return !this.isRunning && this.levelFinished && !this.gameOverActive && this.lives > 0;
+	}
+
 	/**
 	 * Returns a GameState object representing the status of the game.
 	 *
@@ -3286,5 +3357,16 @@ public class GameScreen extends Screen {
 		return new GameState(this.level, this.score, realLives(),
 				this.bulletsShot, this.shipsDestroyed, this.pendingDiamonds,
 				this.levelsCompletedRun, this.coinsCollected);
+	}
+
+	/** A restarted level must not inherit the defeated attempt's animation. */
+	private void resetGameOverState() {
+		this.gameOverActive = false;
+		this.showGameOverText = false;
+		this.shrinkingEnemies = null;
+		this.gameOverRowCooldown = null;
+		this.gameOverRowInterval = 0;
+		this.gameOverLastEnemyGone = 0;
+		this.gameOverBannerStart = 0;
 	}
 }
