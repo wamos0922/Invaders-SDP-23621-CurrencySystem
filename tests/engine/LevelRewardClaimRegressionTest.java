@@ -14,11 +14,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * separately. A failed save could mark a reward claimed without paying
  * it, or pay it without saving the claim, so it paid again.
  *
- * Save failures are simulated by putting a folder where a save writes its
- * temporary file, so only that one save fails.
+ * Now each payment is saved together with its "paid" mark in the coin or
+ * diamond file. Save failures are simulated by putting a folder where a
+ * save writes its temporary file, so only that one save fails.
  */
 final class LevelRewardClaimRegressionTest {
     private static final int START_COINS = 100;
+    private static final int FINAL = StoryMode.TOTAL_LEVELS;
 
     @TempDir Path temp;
     private String oldSave;
@@ -36,7 +38,7 @@ final class LevelRewardClaimRegressionTest {
         restart();
     }
 
-    /** Forgets every cached balance and the reward ledger, like a restart. */
+    /** Forgets every cached balance and the reward list, like a restart. */
     private static void restart() {
         CurrencyManager.clearProfileCache();
         DiamondManager.clearProfileCache();
@@ -63,108 +65,113 @@ final class LevelRewardClaimRegressionTest {
         return LevelRewards.rewardFor(level).getCoins();
     }
 
-    /** Writes the ledger as a claim interrupted after saving "pending". */
-    private void writeLedger(final String text) throws Exception {
-        Files.write(temp.resolve("level-rewards"), text.getBytes(StandardCharsets.UTF_8));
-    }
-
     @Test void bossRewardIsPaidOnceAndSaved() {
         assertNotNull(LevelRewards.claim(10));
         assertEquals(START_COINS + bossCoins(10), coins());
         assertNull(LevelRewards.claim(10), "The same reward isn't paid twice");
-        assertEquals(START_COINS + bossCoins(10), coins());
 
         restart();
         assertTrue(LevelRewards.isClaimed(10), "The claim survives a restart");
-        assertEquals(START_COINS + bossCoins(10), coins(), "The coins survive a restart");
         assertNull(LevelRewards.claim(10), "No second payment after a restart");
         assertEquals(START_COINS + bossCoins(10), coins());
     }
 
-    @Test void failedClaimSavePaysNothingAndCanBeClaimedLater() throws Exception {
-        breakSave("level-rewards");
-        assertNull(LevelRewards.claim(20), "Nothing is paid when the claim can't be saved");
-        assertEquals(START_COINS, coins());
-        assertFalse(LevelRewards.isClaimed(20));
-
-        fixSave("level-rewards");
-        assertNotNull(LevelRewards.claim(20), "The reward can still be claimed later");
-        assertEquals(START_COINS + bossCoins(20), coins());
-        restart();
-        assertTrue(LevelRewards.isClaimed(20));
-        assertEquals(START_COINS + bossCoins(20), coins());
-    }
-
     @Test void failedCoinSaveDoesNotMarkTheRewardClaimed() throws Exception {
         breakSave("coins");
-        assertNull(LevelRewards.claim(30), "The claim fails when its coins can't be saved");
+        assertNull(LevelRewards.claim(30), "Nothing is paid when the coins can't be saved");
         assertFalse(LevelRewards.isClaimed(30), "The reward isn't marked claimed");
 
         fixSave("coins");
         restart();
         assertFalse(LevelRewards.isClaimed(30), "It still isn't claimed after a restart");
         assertEquals(START_COINS, coins(), "No coins were paid");
-        assertNotNull(LevelRewards.claim(30), "It can be claimed once saving works");
+        assertNotNull(LevelRewards.claim(30), "It is paid once saving works");
         assertEquals(START_COINS + bossCoins(30), coins());
     }
 
-    @Test void interruptedClaimBeforePaymentIsPaidOnRestart() throws Exception {
-        // The game stopped after saving "pending" and before paying.
-        writeLedger("p10:" + START_COINS + ":0");
+    /** Review point 1: stopped before paying, then the coins changed. */
+    @Test void rewardStoppedBeforePayingIsNotLostWhenCoinsChange() {
+        // The game stopped before paying, so nothing about level 20 was saved.
+        CurrencyManager.getInstance().addCoins(37); // coins change before recovery
         restart();
 
-        assertTrue(LevelRewards.isClaimed(10), "The pending claim is finished on load");
-        assertEquals(START_COINS + bossCoins(10), coins(), "Its coins are paid once");
-        restart();
-        assertEquals(START_COINS + bossCoins(10), coins(), "And not again after another restart");
+        assertFalse(LevelRewards.isClaimed(20), "An unpaid reward isn't marked claimed");
+        assertNotNull(LevelRewards.claim(20), "It is still paid");
+        assertEquals(START_COINS + 37 + bossCoins(20), coins(), "It is paid exactly once");
     }
 
-    @Test void interruptedClaimAfterPaymentIsNotPaidTwice() throws Exception {
-        // The game stopped after paying the coins and before saving "paid".
-        FileManager.getInstance().saveCoins(START_COINS + bossCoins(10));
-        writeLedger("p10:" + START_COINS + ":0");
-        restart();
+    /** Review point 2: the "paid" list fails, then the balance returns to the old amount. */
+    @Test void rewardIsNotPaidTwiceWhenTheListSaveFailsAndCoinsReturn() throws Exception {
+        breakSave("level-rewards");
+        assertNotNull(LevelRewards.claim(10));
+        assertEquals(START_COINS + bossCoins(10), coins());
+        assertTrue(CurrencyManager.getInstance().trySpend(bossCoins(10)),
+                "Spend the bonus so the balance is back to the old amount");
+        assertEquals(START_COINS, coins());
 
-        assertTrue(LevelRewards.isClaimed(10), "The claim is marked paid");
-        assertEquals(START_COINS + bossCoins(10), coins(), "The coins aren't paid twice");
+        restart();
+        assertTrue(LevelRewards.isClaimed(10), "Still claimed after a restart");
+        assertNull(LevelRewards.claim(10), "Not paid a second time");
+        assertEquals(START_COINS, coins());
     }
 
-    @Test void finalRewardPaysCoinsAndDiamondsOnce() {
-        LevelRewards.Reward reward = LevelRewards.claim(StoryMode.TOTAL_LEVELS);
-        assertNotNull(reward);
+    /** Review point 1 for a half-paid reward: coins paid, diamonds not, coins then changed. */
+    @Test void halfPaidFinalRewardOnlyPaysTheMissingDiamonds() throws Exception {
+        int coinsAfterBonus = START_COINS + bossCoins(FINAL);
+        // The coins were saved with their "paid" mark, then the game stopped.
+        Files.write(temp.resolve("coins"),
+                (coinsAfterBonus + "\nrewards=boss" + FINAL + "\n").getBytes(StandardCharsets.UTF_8));
+        restart();
+        CurrencyManager.getInstance().addCoins(9); // coins change before recovery
+
+        assertTrue(LevelRewards.isClaimed(FINAL), "The half-paid reward is finished");
+        assertEquals(LevelRewards.rewardFor(FINAL).getDiamonds(), diamonds(), "The diamonds are paid");
+        assertEquals(coinsAfterBonus + 9, coins(), "The coins aren't paid twice");
+    }
+
+    @Test void failedDiamondSaveIsFinishedLaterWithoutPayingCoinsTwice() throws Exception {
+        LevelRewards.Reward reward = LevelRewards.rewardFor(FINAL);
+        breakSave("diamonds");
+        assertNull(LevelRewards.claim(FINAL), "Not complete while the diamonds can't be saved");
+        assertFalse(LevelRewards.isClaimed(FINAL));
+        assertEquals(0, diamonds());
+
+        fixSave("diamonds");
+        restart();
+        assertTrue(LevelRewards.isClaimed(FINAL), "Finished after a restart");
+        assertEquals(START_COINS + reward.getCoins(), coins(), "Coins paid exactly once");
+        assertEquals(reward.getDiamonds(), diamonds(), "Diamonds paid exactly once");
+        assertNull(LevelRewards.claim(FINAL));
         assertEquals(START_COINS + reward.getCoins(), coins());
-        assertEquals(reward.getDiamonds(), diamonds());
-
-        restart();
-        assertNull(LevelRewards.claim(StoryMode.TOTAL_LEVELS));
-        assertEquals(START_COINS + reward.getCoins(), coins());
-        assertEquals(reward.getDiamonds(), diamonds());
     }
 
-    @Test void interruptedFinalRewardPaysOnlyTheMissingDiamonds() throws Exception {
-        // Coins were paid, then the game stopped before the diamonds.
-        int level = StoryMode.TOTAL_LEVELS;
-        LevelRewards.Reward reward = LevelRewards.rewardFor(level);
-        FileManager.getInstance().saveCoins(START_COINS + reward.getCoins());
-        writeLedger("p" + level + ":" + START_COINS + ":0");
-        restart();
+    @Test void otherCoinChangesKeepThePaidMark() {
+        assertNotNull(LevelRewards.claim(10));
+        CurrencyManager.getInstance().addCoins(5);
+        CurrencyManager.getInstance().trySpend(3);
+        CurrencyManager.getInstance().reclaim(2);
+        int balance = coins();
 
-        assertTrue(LevelRewards.isClaimed(level));
-        assertEquals(START_COINS + reward.getCoins(), coins(), "Coins aren't paid twice");
-        assertEquals(reward.getDiamonds(), diamonds(), "The missing diamonds are paid");
+        restart();
+        assertEquals(balance, coins(), "The balance still loads correctly");
+        assertEquals(balance, FileManager.getInstance().loadCoins());
+        assertTrue(LevelRewards.isClaimed(10), "Other coin saves keep the paid mark");
+        assertNull(LevelRewards.claim(10));
+        assertEquals(balance, coins());
     }
 
-    @Test void oldLedgersAndNormalLevelsAreUnchanged() throws Exception {
-        writeLedger("5,10,20");
+    @Test void oldListsAndRewardAmountsAreUnchanged() throws Exception {
+        Files.write(temp.resolve("level-rewards"), "10,20".getBytes(StandardCharsets.UTF_8));
         restart();
         assertTrue(LevelRewards.isClaimed(10));
         assertTrue(LevelRewards.isClaimed(20));
-        assertTrue(LevelRewards.isClaimed(5), "An old normal-level entry is kept");
         assertNull(LevelRewards.claim(10), "An old claim isn't paid again");
         assertNull(LevelRewards.claim(7), "A normal level has no reward");
         assertEquals(START_COINS, coins());
         assertEquals(20, LevelRewards.rewardFor(10).getCoins(), "Reward amounts are unchanged");
         assertEquals(30, LevelRewards.rewardFor(20).getCoins());
         assertEquals(40, LevelRewards.rewardFor(30).getCoins());
+        assertEquals(50, LevelRewards.rewardFor(FINAL).getCoins());
+        assertEquals(3, LevelRewards.rewardFor(FINAL).getDiamonds());
     }
 }
