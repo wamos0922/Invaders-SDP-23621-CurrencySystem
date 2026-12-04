@@ -1723,8 +1723,13 @@ public class GameScreen extends Screen {
 				&& !engine.ShardSpace.isRunning();
 	}
 
+	/** GOG-191: a credited victory cannot be restarted in any mode. */
+	private boolean hasCompletedVictory() {
+		return this.levelFinished && !this.gameOverActive && this.lives > 0;
+	}
+
 	private String restartLabel() {
-		if (hasSuperweaponVictory()) return "Resume victory";
+		if (hasSuperweaponVictory() || hasCompletedVictory()) return "Resume victory";
 		return isStoryAttempt() ? "Restart (-1 energy)" : PauseOption.RESTART.getLabel();
 	}
 
@@ -1737,7 +1742,8 @@ public class GameScreen extends Screen {
 			return;
 		}
 		final boolean story = isStoryAttempt();
-		if (story && (this.levelFinished || this.gameOverActive || this.lives <= 0)) {
+		if (hasCompletedVictory()
+				|| (story && (this.levelFinished || this.gameOverActive || this.lives <= 0))) {
 			resumeGameplay();
 			return;
 		}
