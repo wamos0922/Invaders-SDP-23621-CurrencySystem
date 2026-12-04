@@ -1142,6 +1142,9 @@ public class GameScreen extends Screen {
 				commander.getPositionX(), commander.getPositionY());
 		SuperweaponFight fight = this.superweaponSequence.getFight();
 		fight.setCometTrailEnabled(this.cometTrailOn);
+		fight.configureCombatSkills(this.skillShots, this.capstones.hasShockwave(),
+				this.skills.has(skilltree.SkillTreeCatalog.NEAR_MISS),
+				() -> this.skillShots.onItemCollected(System.currentTimeMillis()), this.items::scoreFor);
 		// Story has one equipped item; use the active run, never the saved menu selection.
 		var equipment = this.items.equippedThisRun();
 		boolean magnet = equipment != null && equipment.effectKind == item.ItemAPI.EffectKind.MAGNET;
@@ -1213,6 +1216,7 @@ public class GameScreen extends Screen {
 		int previousLives = fight.getRealLives();
 		int previousHits = fight.getAcceptedHits();
 		int previousDrones = fight.getDefeatedDrones();
+		int previousSkillScore = fight.getSkillBonusScore();
 		if (this.superweaponSequence.isFightActive() && !fight.isWon() && !fight.isLost()) {
 			// Real ship model (including selected skin/shape, movement and firing bonuses).
 			if (!fight.isFrozen() && !fight.isRecovering() && !this.ship.isFrozen()) {
@@ -1267,6 +1271,7 @@ public class GameScreen extends Screen {
 		int drones = fight.getDefeatedDrones() - previousDrones;
 		this.shipsDestroyed += drones;
 		if (drones > 0) this.score += this.items.scoreFor(drones * 100);
+		this.score += fight.getSkillBonusScore() - previousSkillScore;
 		this.lightningChain.update();
 		updateCoins();
 		updateAchievementPopup();

@@ -112,14 +112,24 @@ public final class SkillShots {
 	 * @return Extra score to add now.
 	 */
 	public int crossfireBonus(final Bullet bullet, final int points) {
-		if (!this.effects.has(SkillTreeCatalog.CROSSFIRE)
-				|| bullet.getVolley() == 0)
+		return crossfireBonus(bullet.getVolley(), points);
+	}
+
+
+	/** Shared horizontal Near Miss range for native and imported combat. */
+	public static boolean withinNearMissMargin(final double center, final double left, final double right) {
+		return center >= left - NEAR_MISS_MARGIN
+				&& center <= right + NEAR_MISS_MARGIN;
+	}
+	/** Same volley accounting for projectiles imported by the Superweapon. */
+	public int crossfireBonus(final long shotVolley, final int points) {
+		if (!this.effects.has(SkillTreeCatalog.CROSSFIRE) || shotVolley == 0)
 			return 0;
-		Integer first = this.firstKills.remove(bullet.getVolley());
+		Integer first = this.firstKills.remove(shotVolley);
 		if (first == null) {
 			if (this.firstKills.size() > 200)
 				this.firstKills.clear(); // old volleys that never paired
-			this.firstKills.put(bullet.getVolley(), points);
+			this.firstKills.put(shotVolley, points);
 			return 0;
 		}
 		return (int) Math.round((first + points) * CROSSFIRE_BONUS);
