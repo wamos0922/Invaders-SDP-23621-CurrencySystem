@@ -50,6 +50,14 @@ public final class FileManager {
 	private static final String COINS_FILE = "coins";
 	/** Name of the file the player's diamond balance is persisted to. */
 	private static final String DIAMONDS_FILE = "diamonds";
+	/**
+	 * Start of the optional second line of the coin and diamond files: the
+	 * one-time rewards that balance already includes, e.g.
+	 * "rewards=boss10,boss20" (GOG-177). It is saved in the same write as
+	 * the balance, so a reward and its payment can't be split apart. Only
+	 * the first line is read as the balance, so older code ignores it.
+	 */
+	private static final String REWARDS_PREFIX = "rewards=";
 	/** Highest endless wave reached, per profile (GOG-142). */
 	private static final String ENDLESS_BEST_WAVE_FILE = "endless-best-wave";
 	/** Name of the file containing the player's stamina and regen timestamp. */
@@ -503,6 +511,29 @@ public final class FileManager {
 	}
 
 	/**
+	 * Saves the coin balance together with a one-time reward it includes,
+	 * in one write (GOG-177).
+	 *
+	 * @param coins
+	 *            New coin balance, already including the reward.
+	 * @param reward
+	 *            Reward id, e.g. "boss10".
+	 * @return True if both were saved; false if neither was.
+	 */
+	public boolean saveCoinsWithReward(final int coins, final String reward) {
+		return saveBalance(COINS_FILE, coins, "coin", reward);
+	}
+
+	/**
+	 * @param reward
+	 *            Reward id, e.g. "boss10".
+	 * @return True if the saved coin balance already includes that reward.
+	 */
+	public boolean coinsInclude(final String reward) {
+		return loadRewards(COINS_FILE).contains(reward);
+	}
+
+	/**
 	 * Loads the player's persisted diamond balance (GoG - Currency System).
 	 *
 	 * @return Saved diamond balance, or 0 if there is no save file yet or
@@ -522,6 +553,31 @@ public final class FileManager {
 		if (!recoverPendingResourceTransaction())
 			return false;
 		return saveBalance(DIAMONDS_FILE, diamonds, "diamond");
+	}
+
+	/**
+	 * Saves the diamond balance together with a one-time reward it
+	 * includes, in one write (GOG-177).
+	 *
+	 * @param diamonds
+	 *            New diamond balance, already including the reward.
+	 * @param reward
+	 *            Reward id, e.g. "boss40".
+	 * @return True if both were saved; false if neither was.
+	 */
+	public boolean saveDiamondsWithReward(final int diamonds,
+			final String reward) {
+		return saveBalance(DIAMONDS_FILE, diamonds, "diamond", reward);
+	}
+
+	/**
+	 * @param reward
+	 *            Reward id, e.g. "boss40".
+	 * @return True if the saved diamond balance already includes that
+	 *         reward.
+	 */
+	public boolean diamondsInclude(final String reward) {
+		return loadRewards(DIAMONDS_FILE).contains(reward);
 	}
 
 	/**
@@ -888,14 +944,35 @@ public final class FileManager {
 	 */
 	private boolean saveBalance(final String fileName, final int balance,
 							 final String label) {
+		return saveBalance(fileName, balance, label, null);
+	}
+
+	/**
+	 * Writes a balance file. The rewards the file already lists are kept
+	 * (GOG-177), plus the new one if given, all in the same write. If the
+	 * old list can't be read, nothing is written, so it is never lost.
+	 *
+	 * @param newReward
+	 *            Reward to add to the list, or null.
+	 */
+	private boolean saveBalance(final String fileName, final int balance,
+							 final String label, final String newReward) {
 		BufferedWriter bufferedWriter = null;
 		try {
+			Set<String> rewards = readRewards(fileName);
+			if (newReward != null)
+				rewards.add(newReward);
 			File balanceFile = getSaveFile(fileName);
 			File tempFile = getSaveFile(fileName + ".tmp");
 			bufferedWriter = new BufferedWriter(new OutputStreamWriter(
 					new FileOutputStream(tempFile), Charset.forName("UTF-8")));
 			bufferedWriter.write(Integer.toString(balance));
 			bufferedWriter.newLine();
+			if (!rewards.isEmpty()) {
+				bufferedWriter.write(REWARDS_PREFIX
+						+ String.join(",", rewards));
+				bufferedWriter.newLine();
+			}
 			bufferedWriter.close();
 			bufferedWriter = null;
 
@@ -920,6 +997,43 @@ public final class FileManager {
 				// Nothing else to do if closing fails.
 			}
 		}
+	}
+
+	/**
+	 * @return The rewards a balance file lists, or none if it can't be read.
+	 */
+	private Set<String> loadRewards(final String fileName) {
+		try {
+			return readRewards(fileName);
+		} catch (IOException e) {
+			logger.warning("Couldn't read the rewards in " + fileName + ": "
+					+ e.getMessage());
+			return new java.util.TreeSet<String>();
+		}
+	}
+
+	/**
+	 * Reads the "rewards=" line of a balance file (GOG-177).
+	 *
+	 * @return The rewards it lists; empty if there is no file or line.
+	 * @throws IOException
+	 *             If the file exists but can't be read.
+	 */
+	private Set<String> readRewards(final String fileName) throws IOException {
+		Set<String> rewards = new java.util.TreeSet<String>();
+		File file = getSaveFile(fileName);
+		if (!file.isFile())
+			return rewards;
+		for (String line : Files.readAllLines(file.toPath(),
+				StandardCharsets.UTF_8)) {
+			if (!line.startsWith(REWARDS_PREFIX))
+				continue;
+			for (String reward : line.substring(REWARDS_PREFIX.length())
+					.split(","))
+				if (!reward.trim().isEmpty())
+					rewards.add(reward.trim());
+		}
+		return rewards;
 	}
 
 	/**

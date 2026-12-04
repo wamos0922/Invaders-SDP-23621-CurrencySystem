@@ -21,6 +21,14 @@ import java.util.logging.Logger;
  * profile, so replaying a level cannot farm it. Existing claims are retained.
  * Claimed levels are kept in the "level-rewards" file next to the other
  * save files.
+ *
+ * GOG-177: each currency is paid in the same save as its "paid" mark (the
+ * reward id, e.g. "boss10", stored with the coin or diamond balance). A
+ * failed save changes nothing, so a reward is never marked paid without
+ * being paid, and never paid twice. If only part of a reward got paid
+ * (for example the coins but not the diamonds), the rest is paid the next
+ * time the rewards are loaded or the level is cleared. The "level-rewards"
+ * file is only a quick list; old entries in it still count as paid.
  */
 public final class LevelRewards {
 
@@ -105,18 +113,28 @@ public final class LevelRewards {
 	 */
 	public static synchronized Reward claim(final int level) {
 		Reward reward = rewardFor(level);
-		if (reward == null || claimedLevels().contains(level))
+		if (reward == null || isClaimed(level))
 			return null;
 
+		// GOG-177: each payment is saved together with its "paid" mark, so
+		// a part that was already paid is skipped and a failed save
+		// changes nothing.
+		String id = rewardId(level);
+		boolean coinsPaid = reward.getCoins() <= 0 || CurrencyManager
+				.getInstance().payReward(reward.getCoins(), id);
+		boolean diamondsPaid = reward.getDiamonds() <= 0 || DiamondManager
+				.getInstance().payReward(reward.getDiamonds(), id);
+		if (!coinsPaid || !diamondsPaid) {
+			LOGGER.warning("Could not save the level " + level
+					+ " reward; the unpaid part is paid next time.");
+			return null;
+		}
+
+		// Only a quick list now: if it can't be saved, the "paid" marks
+		// in the balance files still stop a second payment.
 		claimedLevels().add(level);
 		if (!save())
-			LOGGER.warning("Could not save level rewards; level " + level
-					+ " may pay out again next time.");
-
-		if (reward.getCoins() > 0)
-			CurrencyManager.getInstance().addCoins(reward.getCoins());
-		if (reward.getDiamonds() > 0)
-			DiamondManager.getInstance().addDiamonds(reward.getDiamonds());
+			LOGGER.warning("Could not save the level rewards list.");
 		LOGGER.info("Level " + level + " reward: +" + reward.getCoins()
 				+ " coins, +" + reward.getDiamonds() + " diamonds.");
 		return reward;
@@ -128,7 +146,49 @@ public final class LevelRewards {
 	 * @return True if that level's bonus was already paid.
 	 */
 	public static synchronized boolean isClaimed(final int level) {
-		return claimedLevels().contains(level);
+		if (claimedLevels().contains(level))
+			return true;
+		Reward reward = rewardFor(level);
+		return reward != null && fullyPaid(level, reward);
+	}
+
+	/** @return Id stored with the balances once a level's bonus is paid. */
+	static String rewardId(final int level) {
+		return "boss" + level;
+	}
+
+	/** @return True if every currency of the reward is marked paid. */
+	private static boolean fullyPaid(final int level, final Reward reward) {
+		String id = rewardId(level);
+		return (reward.getCoins() <= 0
+				|| CurrencyManager.getInstance().hasReward(id))
+				&& (reward.getDiamonds() <= 0
+				|| DiamondManager.getInstance().hasReward(id));
+	}
+
+	/** @return True if some, but not all, of the reward is marked paid. */
+	private static boolean partlyPaid(final int level, final Reward reward) {
+		String id = rewardId(level);
+		boolean coins = reward.getCoins() > 0
+				&& CurrencyManager.getInstance().hasReward(id);
+		boolean diamonds = reward.getDiamonds() > 0
+				&& DiamondManager.getInstance().hasReward(id);
+		return (coins || diamonds) && !fullyPaid(level, reward);
+	}
+
+	/**
+	 * Pays the rest of any reward that a failed save left half paid
+	 * (GOG-177). Already-paid parts are skipped, so nothing is paid twice.
+	 */
+	private static void finishPartlyPaid() {
+		for (int level = 1; level <= StoryMode.TOTAL_LEVELS; level++) {
+			Reward reward = rewardFor(level);
+			if (reward != null && !claimed.contains(level)
+					&& partlyPaid(level, reward)
+					&& claim(level) != null)
+				LOGGER.info("Finished the half-paid level " + level
+						+ " reward.");
+		}
 	}
 
 	/** Forgets the cached claims so the next call reads the file again. */
@@ -154,6 +214,7 @@ public final class LevelRewards {
 				LOGGER.warning("Could not read level rewards: "
 						+ e.getMessage());
 			}
+			finishPartlyPaid();
 		}
 		return claimed;
 	}
