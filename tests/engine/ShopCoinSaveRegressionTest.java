@@ -20,6 +20,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * A save failure is simulated by putting a folder where the coin save
  * writes its temporary file, so only the coin save fails; the shop's own
  * save still works, exactly as in the bug report.
+ *
+ * Review follow-up: restarting a level takes back that attempt's coins with
+ * CurrencyManager.reclaim(), which works even when the coin save fails.
  */
 final class ShopCoinSaveRegressionTest {
     private static final String SKIN_ID = "skin_crimson_hull";
@@ -122,6 +125,37 @@ final class ShopCoinSaveRegressionTest {
         reload();
         assertTrue(PurchaseManager.getInstance().isOwned(skin));
         assertEquals(START_COINS - price, CurrencyManager.getInstance().getCoins());
+    }
+
+    @Test void reclaimLowersTheBalanceEvenWhenTheSaveFails() throws Exception {
+        breakCoinSave();
+        CurrencyManager.getInstance().reclaim(30);
+        assertEquals(START_COINS - 30, CurrencyManager.getInstance().getCoins(),
+                "A restarted level's coins are taken back even if saving fails");
+    }
+
+    @Test void reclaimIsSavedAndNeverGoesBelowZero() {
+        CurrencyManager.getInstance().reclaim(30);
+        reload();
+        assertEquals(START_COINS - 30, CurrencyManager.getInstance().getCoins(),
+                "The reclaimed coins stay taken back after a restart");
+        CurrencyManager.getInstance().reclaim(START_COINS);
+        assertEquals(0, CurrencyManager.getInstance().getCoins(), "The balance stops at zero");
+    }
+
+    @Test void failedOwnershipSaveRefundsTheCoins() throws Exception {
+        Files.createDirectory(temp.resolve("shop-owned.tmp"));
+
+        assertEquals(PurchaseManager.PurchaseResult.SAVE_FAILED,
+                PurchaseManager.getInstance().purchase(skin, Currency.COINS));
+        assertFalse(PurchaseManager.getInstance().isOwned(skin), "The skin isn't granted");
+        assertEquals(START_COINS, CurrencyManager.getInstance().getCoins(), "The coins are refunded");
+
+        Files.delete(temp.resolve("shop-owned.tmp"));
+        reload();
+        assertFalse(PurchaseManager.getInstance().isOwned(skin), "Still not owned after a restart");
+        assertEquals(START_COINS, CurrencyManager.getInstance().getCoins(),
+                "The refund was saved");
     }
 
     @Test void insufficientFundsChangesNothing() {
