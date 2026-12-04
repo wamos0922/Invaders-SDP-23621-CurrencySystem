@@ -1,5 +1,8 @@
 package engine;
 
+import java.util.Properties;
+import java.util.UUID;
+
 /**
  * Tracks the player's coin balance and keeps it persisted to disk, so it
  * survives between game launches (unlike score, which resets every run)
@@ -34,6 +37,7 @@ public final class CurrencyManager {
 	 */
 	private CurrencyManager() {
 		this.coins = Math.max(0, FileManager.getInstance().loadCoins());
+		payPendingRefunds();
 	}
 
 	/**
@@ -131,6 +135,67 @@ public final class CurrencyManager {
 			return false;
 		this.coins = updated;
 		return true;
+	}
+
+	/**
+	 * Gives back coins for a shop purchase that could not be saved
+	 * (GOG-183). The refund is saved together with its own id, so it is
+	 * never paid twice. If the balance can't be saved now, the refund is
+	 * written to a small file and paid the next time the game starts.
+	 *
+	 * @param amount
+	 *            Coins to give back. Nothing happens if not positive.
+	 * @return true if the refund is in the saved balance now; false if it
+	 *         is kept to be paid later.
+	 */
+	public boolean refund(final int amount) {
+		if (amount <= 0)
+			return true;
+		payPendingRefunds();
+		String id = "refund-" + UUID.randomUUID();
+		if (payReward(amount, id))
+			return true;
+		FileManager files = FileManager.getInstance();
+		Properties owed = files.loadPendingCoinRefunds();
+		if (owed != null) {
+			owed.setProperty(id, Integer.toString(amount));
+			if (files.savePendingCoinRefunds(owed)) {
+				Core.getLogger().warning("Could not save a refund of "
+						+ amount + " coins; it is paid when the game starts.");
+				return false;
+			}
+		}
+		// Even that failed: keep the coins for this session. The next coin
+		// save that works writes them with the rest of the balance.
+		this.coins = (int) Math.min(Integer.MAX_VALUE,
+				(long) this.coins + amount);
+		Core.getLogger().warning("Could not save a refund of " + amount
+				+ " coins; kept for this session.");
+		return false;
+	}
+
+	/**
+	 * Pays the shop refunds a failed save left owed (GOG-183). Each is
+	 * paid with its id, so one the balance already includes is skipped and
+	 * only removed from the file.
+	 */
+	private void payPendingRefunds() {
+		FileManager files = FileManager.getInstance();
+		Properties owed = files.loadPendingCoinRefunds();
+		if (owed == null || owed.isEmpty())
+			return;
+		Properties left = new Properties();
+		for (String id : owed.stringPropertyNames()) {
+			int amount;
+			try {
+				amount = Integer.parseInt(owed.getProperty(id).trim());
+			} catch (NumberFormatException e) {
+				continue;
+			}
+			if (amount > 0 && !payReward(amount, id))
+				left.setProperty(id, Integer.toString(amount));
+		}
+		files.savePendingCoinRefunds(left);
 	}
 
 	/**

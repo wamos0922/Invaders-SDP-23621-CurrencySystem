@@ -231,9 +231,15 @@ public final class PurchaseManager {
 				this.owned.put(item.getId(), before);
 			this.upgradesOff.clear();
 			this.upgradesOff.addAll(offBefore);
-			refund(currency, price);
-			this.logger.warning("Purchase of " + item.getId()
-					+ " could not be saved, refunded.");
+			// GOG-183: the refund is never lost; if it can't be saved now
+			// it is kept and paid when saving works again.
+			if (refund(currency, price))
+				this.logger.warning("Purchase of " + item.getId()
+						+ " could not be saved, refunded.");
+			else
+				this.logger.warning("Purchase of " + item.getId()
+						+ " could not be saved; the refund is kept and"
+						+ " paid when saving works again.");
 			return PurchaseResult.SAVE_FAILED;
 		}
 
@@ -769,12 +775,14 @@ public final class PurchaseManager {
 	 *            Currency that was paid.
 	 * @param price
 	 *            Amount to give back.
+	 * @return true if the refund is saved now; false if it is kept and
+	 *         paid when saving works again (GOG-183).
 	 */
-	private void refund(final Currency currency, final int price) {
+	private boolean refund(final Currency currency, final int price) {
 		if (currency == Currency.DIAMONDS)
-			DiamondManager.getInstance().addDiamonds(price);
-		else
-			CurrencyManager.getInstance().addCoins(price);
+			return DiamondManager.getInstance().bank(price)
+					== DiamondManager.BankResult.BANKED;
+		return CurrencyManager.getInstance().refund(price);
 	}
 
 	/**

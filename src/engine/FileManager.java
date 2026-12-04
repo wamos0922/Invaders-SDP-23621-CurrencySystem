@@ -72,6 +72,12 @@ public final class FileManager {
 	 */
 	private static final String UNBANKED_DIAMONDS_FILE =
 			"unbanked-diamonds.properties";
+	/**
+	 * Shop coin refunds that could not be saved yet (GOG-183), as
+	 * "refund id = coins". Paid when the game starts.
+	 */
+	private static final String PENDING_COIN_REFUNDS_FILE =
+			"pending-coin-refunds.properties";
 	/** Default shared font, relative to res/ or src/. */
 	public static final String DEFAULT_FONT = "silkscreen/Silkscreen-Regular.ttf";
 	/** Folder checked for fonts that are not on the classpath. */
@@ -649,6 +655,52 @@ public final class FileManager {
 		}
 	}
 
+	/**
+	 * Reads the shop coin refunds still owed (GOG-183).
+	 *
+	 * @return Refund id to coins; empty if there are none, or null if the
+	 *         file exists but cannot be read (it is then left alone).
+	 */
+	Properties loadPendingCoinRefunds() {
+		Properties refunds = new Properties();
+		try {
+			File file = getSaveFile(PENDING_COIN_REFUNDS_FILE);
+			if (!file.exists())
+				return refunds;
+			try (InputStream in = new FileInputStream(file)) {
+				refunds.load(in);
+			}
+			return refunds;
+		} catch (IOException e) {
+			logger.warning("Couldn't read pending coin refunds: "
+					+ e.getMessage());
+			return null;
+		}
+	}
+
+	/**
+	 * Saves the shop coin refunds still owed (GOG-183). Removes the file
+	 * when none are left.
+	 *
+	 * @param refunds
+	 *            Refund id to coins.
+	 * @return True if it was saved.
+	 */
+	boolean savePendingCoinRefunds(final Properties refunds) {
+		if (!refunds.isEmpty())
+			return saveProperties(PENDING_COIN_REFUNDS_FILE, refunds,
+					"pending coin refunds");
+		try {
+			Files.deleteIfExists(
+					getSaveFile(PENDING_COIN_REFUNDS_FILE).toPath());
+			return true;
+		} catch (IOException e) {
+			logger.warning("Couldn't remove pending coin refunds: "
+					+ e.getMessage());
+			return false;
+		}
+	}
+	
 	/**
 	 * Loads the highest endless wave the player has reached (GOG-142).
 	 *
