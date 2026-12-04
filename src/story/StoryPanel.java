@@ -1,7 +1,8 @@
 package story;
 
+import engine.soundEngine.Sound;
+import engine.soundEngine.SoundManager;
 import javax.imageio.ImageIO;
-import javax.sound.sampled.*;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -112,9 +113,6 @@ public class StoryPanel extends JPanel {
     private boolean finished;
     private boolean skipHovered;
 
-    private Clip typingSound;
-    private Clip wrenchDropSound;
-
     // =========================================
     // CONSTRUCTORS
     // =========================================
@@ -159,8 +157,7 @@ public class StoryPanel extends JPanel {
                 }
         );
 
-        loadTypingSound();
-        engine.soundEngine.SoundManager.getInstance().stopBgm();
+        SoundManager.getInstance().stopBgm();
         loadPanel(firstPanel);
         setupControls();
 
@@ -301,64 +298,20 @@ public class StoryPanel extends JPanel {
     // TYPING SOUND
     // =========================================
 
-    private void loadTypingSound() {
-
-        try (AudioInputStream stream =
-                     AudioSystem.getAudioInputStream(
-                             new File(
-                                     "res/sounds/Typing_Sound.wav"
-                             )
-                     )) {
-
-            typingSound = AudioSystem.getClip();
-            typingSound.open(stream);
-
-        } catch (Exception e) {
-
-            System.err.println(
-                    "Typing sound unavailable: "
-                            + e.getMessage()
-            );
-        }
-    }
-
     private void playSound() {
-
-        if (typingSound == null || finished) {
-            return;
+        if (!finished) {
+            SoundManager.getInstance().playSfx(Sound.STORY_TYPING);
         }
-
-        typingSound.stop();
-        typingSound.setFramePosition(0);
-        typingSound.start();
     }
 
     private void stopSound() {
-
-        if (typingSound != null) {
-            typingSound.stop();
-        }
+        SoundManager.getInstance().stopSfx(Sound.STORY_TYPING);
     }
 
-    /**
-     * Optional metallic spanner-drop effect on panel 6, dialogue 3.
-     * File to provide: res/sounds/wrench.wav.
-     */
+    /** Optional metallic spanner-drop effect on panel 6, dialogue 3. */
     private void playWrenchDrop() {
-        File file = new File("res/sounds/wrench.wav");
-        if (!file.isFile()) {
-            System.err.println("[STORY AUDIO] Optional wrench.wav not found");
-            return;
-        }
-        try (AudioInputStream stream = AudioSystem.getAudioInputStream(file)) {
-            if (wrenchDropSound != null) {
-                wrenchDropSound.close();
-            }
-            wrenchDropSound = AudioSystem.getClip();
-            wrenchDropSound.open(stream);
-            wrenchDropSound.start();
-        } catch (Exception exception) {
-            System.err.println("[STORY AUDIO] Wrench SFX: " + exception.getMessage());
+        if (!finished) {
+            SoundManager.getInstance().playSfx(Sound.STORY_WRENCH);
         }
     }
 
@@ -1137,18 +1090,8 @@ public class StoryPanel extends JPanel {
                 || (panelNumber == 27 && lastPanel == 27))) {
             StoryMusic.stop();
         }
-        if (wrenchDropSound != null) {
-            wrenchDropSound.stop();
-            wrenchDropSound.close();
-            wrenchDropSound = null;
-        }
-
-        if (typingSound != null) {
-
-            typingSound.stop();
-            typingSound.close();
-            typingSound = null;
-        }
+        stopSound();
+        SoundManager.getInstance().stopSfx(Sound.STORY_WRENCH);
     }
 
     @Override

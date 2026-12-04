@@ -70,6 +70,9 @@ public enum Sound {
 	/** Boss HUD phase change and repair cues (GOG-98). */
 	BOSS_PHASE_CHANGE("sounds/boss_phase_change.wav", Category.SFX),
 	BOSS_HEAL("sounds/boss_heal.wav", Category.SFX),
+	/** Story dialogue typing and panel 6 wrench drop (GOG-175). */
+	STORY_TYPING("sounds/Typing_Sound.wav", Category.SFX),
+	STORY_WRENCH("sounds/wrench.wav", Category.SFX),
 
     /** Endless power-up selection card spinning loop. */
     CARD_SELECTION_SPIN("sounds/card-selection/card_spin.wav", Category.SFX),
