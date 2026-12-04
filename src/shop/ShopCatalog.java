@@ -117,8 +117,8 @@ public final class ShopCatalog {
 				+ " you as soon as they land.", 50, 25));
 		items.add(upgrade("max_life", "Life Capsule", "Lets life pickups take"
 				+ " you past the normal life cap.", 80, 40));
-		items.add(upgrade("long_lasting", "Time Crystal", "Makes shield,"
-				+ " freeze and boosts last longer.", 50, 25));
+		items.add(upgrade("long_lasting", "Time Crystal", "Makes timed items"
+				+ " and timed Superweapon power-ups last longer.", 50, 25));
 
 				
 		// Each effect PR adds its own line here with effect(...).

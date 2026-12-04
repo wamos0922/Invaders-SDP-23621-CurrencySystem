@@ -155,6 +155,8 @@ public final class SuperweaponFight {
     private Pickup pickup;
     private int nextPickup=360;
     private boolean automaticPickups=true;
+    private boolean magnetEquipped;
+    private int extraPowerFrames;
     private final List<Shot> hostile = new ArrayList<>();
     private final List<PlayerShot> friendly = new ArrayList<>();
     private final List<Beam> beams = new ArrayList<>();
@@ -224,6 +226,15 @@ public final class SuperweaponFight {
     public List<Ally> getAllies(){return Collections.unmodifiableList(allies);}
     public int getPowerFramesRemaining(PowerUp type){return Math.max(0,powerUntil[type.ordinal()]-frame);}
     public boolean isPowerActive(PowerUp type){return type==PowerUp.SUPPORT?!allies.isEmpty():getPowerFramesRemaining(type)>0;}
+    /** Story loadout snapshot; preview/default combat has neither modifier. */
+    public void configurePickupEquipment(boolean magnet, long extraMillis){
+        magnetEquipped=magnet;
+        // The exclusive encounter runs at 60 logical frames per second.
+        extraPowerFrames=(int)Math.min(Integer.MAX_VALUE/4, Math.round(Math.max(0L,extraMillis)*60.0/1000.0));
+    }
+    private int powerDuration(PowerUp type){
+        return type==PowerUp.SUPPORT?0:type.duration+extraPowerFrames;
+    }
     /** Separate from attack RNG; tests may disable drops without changing boss attacks. */
     public void setAutomaticPickups(boolean value){automaticPickups=value;}
     /** Test hook: drops an actual collectible, not an instant grant. */
@@ -248,7 +259,8 @@ public final class SuperweaponFight {
         }
         if(pickup.groundedAt>=0 && frame-pickup.groundedAt>=PICKUP_GROUND_FRAMES){
             pickup=null;
-        }else if(overlapsPlayer(pickup.x,pickup.y,9,9)){
+        }else if(overlapsPlayer(pickup.x,pickup.y,9,9)
+                || (magnetEquipped && pickup.groundedAt>=0 && !isRecovering())){
             activatePower(pickup.type);pickup=null;
         }
         if(pickup==null)nextPickup=frame+540+pickupRandom.nextInt(241);
@@ -261,7 +273,7 @@ public final class SuperweaponFight {
             for(int i=0;i<3;i++)allies.add(new Ally(playerCenter(),
                     getPlayerY()+PLAYER_HEIGHT+10,width*(i+1)/4.0,
                     getPlayerY()-58,frame,20+i*22));
-        }else powerUntil[type.ordinal()]=frame+type.duration;
+        }else powerUntil[type.ordinal()]=frame+powerDuration(type);
     }
     private void updateAllies(){
         for(Ally a:allies){
@@ -762,7 +774,7 @@ public final class SuperweaponFight {
         for(PowerUp type:PowerUp.values())if(isPowerActive(type)){
             drawPowerIcon(g,type,x,height-12,1);
             g.setColor(type.color);
-            int length=type==PowerUp.SUPPORT?allies.size()*4:12*getPowerFramesRemaining(type)/type.duration;
+            int length=type==PowerUp.SUPPORT?allies.size()*4:(int)(12L*getPowerFramesRemaining(type)/powerDuration(type));
             g.fillRect(x-6,height-3,length,2);x+=19;
         }
     }

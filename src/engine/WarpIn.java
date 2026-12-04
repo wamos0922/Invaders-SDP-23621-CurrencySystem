@@ -58,6 +58,9 @@ public final class WarpIn {
 	private boolean wasDestroyed;
 	/** Whether this warp's impact was reported (screen shake). */
 	private boolean impactTaken;
+	/** Superweapon recovery uses combat frames, not the normal wall clock. */
+	private int recoveryStartFrame = -1, recoveryFrame;
+	private static final int RECOVERY_WARP_FRAMES = 45;
 
 	/**
 	 * Plans the level start warp so the ship turns solid on "GO!".
@@ -76,14 +79,47 @@ public final class WarpIn {
 
 	/** Plans a warp starting in {@code delay} ms, lasting {@code length}. */
 	private void plan(final long delay, final int length) {
+		this.recoveryStartFrame = -1;
 		this.startTime = System.currentTimeMillis() + Math.max(0, delay);
 		this.duration = length;
 		this.seed = this.random.nextLong();
 		this.impactTaken = false;
 	}
 
+	/** Discard the Commander/level-start effect before the new encounter. */
+	public void resetForSuperweapon() {
+		this.startTime = -1;
+		this.recoveryStartFrame = -1;
+		this.impactTaken = true;
+	}
+
+	/** A real nonfatal life loss starts a warp aligned to the recovery window. */
+	public void startSuperweaponRecovery(final int frame, final int recoveryFrames) {
+		resetForSuperweapon();
+		if (recoveryFrames <= 0) return;
+		this.recoveryFrame = frame;
+		this.recoveryStartFrame = frame + Math.max(0, recoveryFrames
+				- (int) Math.ceil(IMPACT * RECOVERY_WARP_FRAMES));
+		this.seed = this.random.nextLong();
+		this.impactTaken = false;
+	}
+
+	/** Update from the fight clock; repeated frames (pause) do not consume the effect. */
+	public boolean updateSuperweaponRecovery(final int frame) {
+		this.recoveryFrame = frame;
+		if (this.recoveryStartFrame < 0) return false;
+		double p = progress();
+		return p >= 0 && p < IMPACT;
+	}
+
+	private boolean hasWarp() {
+		return this.startTime >= 0 || this.recoveryStartFrame >= 0;
+	}
+
 	/** @return Progress of the current warp (below 0 before it starts). */
 	private double progress() {
+		if (this.recoveryStartFrame >= 0)
+			return (this.recoveryFrame - this.recoveryStartFrame) / (double) RECOVERY_WARP_FRAMES;
 		return (System.currentTimeMillis() - this.startTime)/ (double) this.duration;
 	}
 
@@ -115,7 +151,7 @@ public final class WarpIn {
 
 	/** @return True once per warp, at the impact (to shake the screen). */
 	public boolean takeImpact() {
-		if (this.startTime < 0 || this.impactTaken || progress() < IMPACT)
+		if (!hasWarp() || this.impactTaken || progress() < IMPACT)
 			return false;
 		this.impactTaken = true;
 		return true;
@@ -136,12 +172,13 @@ public final class WarpIn {
 	 *            Top of the play area; the rift opens here.
 	 */
 	public void draw(final Graphics2D g, final boolean[][] image,final Ship ship, final Color color, final int topY) {
-		if (this.startTime < 0 || image == null)
+		if (!hasWarp() || image == null)
 			return;
 		double p = progress();
-		if (p >= 1)
+		if (p >= 1) {
 			this.startTime = -1;
-		else if (p >= 0)
+			this.recoveryStartFrame = -1;
+		} else if (p >= 0)
 			drawWarp(g, image, ship.getPositionX(), ship.getPositionY(),color, topY, p, this.seed);
 	}
 
