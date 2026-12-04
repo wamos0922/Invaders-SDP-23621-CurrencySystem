@@ -1222,9 +1222,7 @@ public class GameScreen extends Screen {
 						this.capstones.onShot(this.ship.getLastShot(), System.currentTimeMillis());
 						addMiddleBullet();
 						for (Bullet b : this.bullets)
-							fight.addPlayerProjectile(b.getPositionX() + b.getWidth() / 2.0,
-									b.getPositionY() + b.getHeight() / 2.0,
-									b.getSpeedX(), b.getSpeed(), b.getWidth(), b.getHeight());
+							fight.addPlayerProjectile(b);
 						BulletPool.recycle(this.bullets);
 						this.bullets.clear();
 					}
