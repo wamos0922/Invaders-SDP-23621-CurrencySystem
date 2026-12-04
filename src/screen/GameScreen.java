@@ -1142,6 +1142,13 @@ public class GameScreen extends Screen {
 				commander.getPositionX(), commander.getPositionY());
 		SuperweaponFight fight = this.superweaponSequence.getFight();
 		fight.setCometTrailEnabled(this.cometTrailOn);
+		// Story has one equipped item; use the active run, never the saved menu selection.
+		var equipment = this.items.equippedThisRun();
+		boolean magnet = equipment != null && equipment.effectKind == item.ItemAPI.EffectKind.MAGNET;
+		long extraMillis = equipment != null && equipment.effectKind == item.ItemAPI.EffectKind.LONG_LASTING
+				? equipment.magnitude.longValue() : 0L;
+		fight.configurePickupEquipment(magnet, extraMillis);
+		if (this.warpIn != null) this.warpIn.resetForSuperweapon();
 		fight.setPlayerBossHitListener((x, y) -> {
 			if (isStoryAttempt()) this.items.onFinalBossHit(true, x, y);
 		});
@@ -1246,6 +1253,8 @@ public class GameScreen extends Screen {
 		this.ship.update(this.lives > 0);
 		if (this.lives < previousLives) {
 			this.tookDamage = true;
+			if (this.warpIn != null && this.lives > 0)
+				this.warpIn.startSuperweaponRecovery(fight.getFrame(), SuperweaponFight.PLAYER_INVULNERABILITY);
 			this.armor.onLifeLost(this.lives, System.currentTimeMillis());
 			PlayerSounds.playHit(this.lives);
 			GameEvents.emit(GameEvents.Type.PLAYER_HIT, this.lives);
@@ -1319,8 +1328,18 @@ public class GameScreen extends Screen {
 							engine.GhostTrail.isBoosting(this.items));
 				else this.ghostTrail.clear();
 			}
-			if (!fight.isLost() && (!fight.isRecovering() || (fight.getFrame()/6)%2 == 0))
+			boolean warping = false;
+			if (active && this.warpIn != null) {
+				boolean hiding = this.warpIn.updateSuperweaponRecovery(fight.getFrame());
+				warping = fight.isRecovering() && hiding;
+			}
+			if (!warping && !fight.isLost() && (!fight.isRecovering() || (fight.getFrame()/6)%2 == 0))
 				drawManager.drawEntity(this.ship, this.ship.getPositionX(), this.ship.getPositionY());
+			if (active && this.warpIn != null) {
+				drawManager.drawWarpIn(this.warpIn, this.ship, this.skin.colorAt(System.currentTimeMillis()),
+						SEPARATION_LINE_HEIGHT);
+				if (this.warpIn.takeImpact()) this.screenShake.trigger();
+			}
 			drawManager.drawItemShield(this.ship, this.items);
 			drawManager.drawEndlessBarrier(this.ship,
 					this.endlessDefensiveState.isDeflectBarrier(), System.currentTimeMillis(),

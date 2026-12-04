@@ -180,7 +180,7 @@ class ItemDefinitions {
         ItemInfo longLasting = new ItemInfo(
             "long_lasting",
             "Long Lasting",
-            "Equip: active items (shield, freeze, boost, score boost) last "
+            "Equip: timed items and timed Superweapon power-ups last "
                 + seconds(balance.longLastingExtraMillis) + " seconds longer.",
             "long_lasting",
             ActivationMode.EQUIPPED,
