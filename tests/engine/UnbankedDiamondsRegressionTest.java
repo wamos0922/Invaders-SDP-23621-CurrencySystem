@@ -32,6 +32,7 @@ final class UnbankedDiamondsRegressionTest {
     }
 
     @AfterEach void tearDown() {
+        FileManager.failUnbankedWritesForTests = false;
         if (oldSave == null) System.clearProperty("game.saveDirectory");
         else System.setProperty("game.saveDirectory", oldSave);
         DiamondManager.resetInstanceForTests();
@@ -131,6 +132,27 @@ final class UnbankedDiamondsRegressionTest {
 
         assertEquals(19, wallet.getDiamonds());
         assertEquals(19, freshWallet().getDiamonds());
+    }
+
+    @Test void paidJournalThatCannotBeRemovedLocksTheWallet() throws Exception {
+        // Review (Akif): a retry saved the wallet (10 -> 19) but removing
+        // the journal failed. Changing the wallet now would stop it matching
+        // applyTo, and the 9 would be paid a second time.
+        writeWallet(19);
+        FileManager.getInstance().saveUnbankedDiamonds(9, 19);
+        FileManager.failUnbankedWritesForTests = true;
+        DiamondManager wallet = freshWallet();
+
+        assertFalse(wallet.trySpend(5), "No spending while the paid journal is stuck");
+        wallet.addDiamonds(1);
+        assertEquals(19, wallet.getDiamonds(), "Wallet unchanged");
+        assertEquals(1, wallet.getUnbanked(), "The new diamond is kept, not lost");
+
+        FileManager.failUnbankedWritesForTests = false;
+        wallet.retryUnbanked();
+        assertEquals(20, wallet.getDiamonds(), "Only the new diamond is added");
+        assertFalse(journalFile.exists());
+        assertEquals(20, freshWallet().getDiamonds(), "The 9 are not paid again after a restart");
     }
 
     @Test void nothingCanBeSavedKeepsThemForTheSession() throws Exception {
