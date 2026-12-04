@@ -1763,11 +1763,9 @@ public class GameScreen extends Screen {
 		this.tookDamage = false; // a restarted level can still be flawless
 		this.levelFinished = false;
 		this.blackHole = null;
-		if (story) {
-			// Reinitialization replaces these listeners; remove the old ones first.
-			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.damageDim);
-			GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.lightningChain);
-		}
+		// GOG-190: all modes replace these listeners during initialization.
+		GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.damageDim);
+		GameEvents.unsubscribe(GameEvents.Type.PLAYER_HIT, this.lightningChain);
 		// GOG-188: restart discards temporary items, not the equipped loadout.
 		this.items.endLevel();
 		ItemSystem.resetRun();
