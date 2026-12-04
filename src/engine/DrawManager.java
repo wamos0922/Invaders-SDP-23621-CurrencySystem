@@ -8,6 +8,7 @@ import java.awt.Font;
 import java.awt.FontFormatException;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -1267,6 +1268,30 @@ public final class DrawManager {
 	}
 
 	/**
+	 * Where one option of {@link #drawPauseMenu} is on screen, so the pause
+	 * menu can be used with the mouse. Same layout as the drawing.
+	 *
+	 * @param screen
+	 *            Screen the menu is drawn on.
+	 * @param optionCount
+	 *            Number of options in the menu.
+	 * @param index
+	 *            Option, from 0 at the top.
+	 * @return The option's row across the menu box.
+	 */
+	public Rectangle getPauseOptionArea(final Screen screen,
+			final int optionCount, final int index) {
+		int spacing = menuItemSpacing();
+		int boxWidth = screen.getWidth() * 3 / 4;
+		int boxHeight = spacing * (optionCount + 3);
+		int boxX = (screen.getWidth() - boxWidth) / 2;
+		int boxY = (screen.getHeight() - boxHeight) / 2;
+		int baseline = boxY + spacing * (index + 3);
+		return new Rectangle(boxX, baseline - spacing * 3 / 4, boxWidth,
+				spacing);
+	}
+
+	/**
 	 * Draws a thick line from side to side of the screen.
 	 *
 	 * @param screen
@@ -1903,7 +1928,7 @@ public final class DrawManager {
 										final int durationMilliseconds, final int slideInMilliseconds,
 										final int slideOutMilliseconds) {
 		int boxWidth = 218;
-		int boxHeight = 44;
+		int boxHeight = 56; // GOG-159: room for the reward line
 		int visibleX = screen.getWidth() - boxWidth - 6;
 		int hiddenX = screen.getWidth() + 2;
 		int boxY = 46;
@@ -1941,6 +1966,68 @@ public final class DrawManager {
 		backBufferGraphics.setColor(Color.WHITE);
 		backBufferGraphics.drawString(achievement.getName(), boxX + 34,
 				boxY + 35);
+		drawAchievementReward(achievement.getId(), boxX + 34, boxY + 50,
+				false);
+	}
+
+	/**
+	 * Draws an achievement's reward as a coin icon and amount, then a
+	 * diamond icon and amount when it pays diamonds (GOG-159).
+	 *
+	 * @param id        Achievement id.
+	 * @param positionX Left edge of the reward.
+	 * @param baselineY Baseline of the numbers.
+	 * @param dim       true to draw it greyed out (already paid).
+	 * @return Width of what was drawn, in pixels.
+	 */
+	public int drawAchievementReward(final String id, final int positionX,
+			final int baselineY, final boolean dim) {
+		AchievementRewards.Tier tier = AchievementRewards.tierFor(id);
+		final int icon = 8;
+		final int gap = 3;
+		int iconTop = baselineY - icon;
+		int x = positionX;
+		Font previousFont = backBufferGraphics.getFont();
+		backBufferGraphics.setFont(smallFont());
+		FontMetrics metrics = backBufferGraphics.getFontMetrics();
+
+		backBufferGraphics.setColor(dim ? Color.GRAY : Color.YELLOW);
+		backBufferGraphics.fillOval(x, iconTop, icon, icon);
+		x += icon + gap;
+		String coins = "+" + tier.getCoins();
+		backBufferGraphics.setColor(dim ? Color.GRAY : Color.WHITE);
+		backBufferGraphics.drawString(coins, x, baselineY);
+		x += metrics.stringWidth(coins);
+
+		if (tier.getDiamonds() > 0) {
+			x += gap * 2;
+			int[] xs = { x + icon / 2, x + icon, x + icon / 2, x };
+			int[] ys = { iconTop, iconTop + icon / 2, iconTop + icon,
+					iconTop + icon / 2 };
+			backBufferGraphics.setColor(dim ? Color.GRAY : Color.CYAN);
+			backBufferGraphics.fillPolygon(xs, ys, 4);
+			x += icon + gap;
+			String diamonds = "+" + tier.getDiamonds();
+			backBufferGraphics.setColor(dim ? Color.GRAY : Color.WHITE);
+			backBufferGraphics.drawString(diamonds, x, baselineY);
+			x += metrics.stringWidth(diamonds);
+		}
+		backBufferGraphics.setFont(previousFont);
+		return x - positionX;
+	}
+
+	/**
+	 * Measures {@link #drawAchievementReward} without drawing (GOG-159).
+	 *
+	 * @param id Achievement id.
+	 * @return Width in pixels.
+	 */
+	public int getAchievementRewardWidth(final String id) {
+		AchievementRewards.Tier tier = AchievementRewards.tierFor(id);
+		int width = 8 + 3 + getSmallStringWidth("+" + tier.getCoins());
+		if (tier.getDiamonds() > 0)
+			width += 6 + 8 + 3 + getSmallStringWidth("+" + tier.getDiamonds());
+		return width;
 	}
 
 	/**

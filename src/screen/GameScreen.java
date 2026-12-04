@@ -390,6 +390,8 @@ public class GameScreen extends Screen {
 	private long pausedTotalMillis;
 	/** Debounces the pause key so holding it doesn't toggle every frame. */
 	private Cooldown pauseKeyCooldown;
+	/** Mouse clicks and movement in the pause menu; new for each pause. */
+	private KeyPresses pauseMouse;
 	/** Debounces cursor moves in the pause menu. */
 	private Cooldown pauseSelectionCooldown;
 	/** Option the cursor is on in the pause menu. */
@@ -765,6 +767,8 @@ public class GameScreen extends Screen {
 			else {
 				this.paused = true;
 				this.pauseStartedAt = System.currentTimeMillis();
+				// A click held when pausing doesn't choose an option.
+				this.pauseMouse = null;
 			}
 			this.pauseKeyCooldown.reset();
 			// Ghost Trail starts fresh after a pause. AUTHORED BY: VFX TEAM (Effection)
@@ -1340,7 +1344,7 @@ public class GameScreen extends Screen {
 		if (this.paused) {
 			String[] options = {PauseOption.RESUME.getLabel(), restartLabel(), PauseOption.QUIT.getLabel()};
 			drawManager.drawPauseMenu(this, options, this.pauseSelection.ordinal());
-			drawManager.drawKeyHints(this, "w+s / arrows to move, space to select, P to resume");
+			drawManager.drawKeyHints(this, "w/s or mouse, space or click, P to resume");
 		}
 		if (this.unlockedAchievement != null)
 			drawManager.drawAchievementUnlocked(this, this.unlockedAchievement,
@@ -1506,6 +1510,22 @@ public class GameScreen extends Screen {
 	 * Handles cursor movement and selection while the pause menu is open.
 	 */
 	private void updatePauseMenu() {
+		// Mouse: pointing at an option selects it, clicking chooses it.
+		if (this.pauseMouse == null)
+			this.pauseMouse = new KeyPresses(inputManager);
+		this.pauseMouse.startFrame();
+		int hit = pauseOptionAt(this.pauseMouse.mouseX(),
+				this.pauseMouse.mouseY());
+		boolean clicked = this.pauseMouse.clicked() && hit >= 0;
+		if (hit >= 0 && (this.pauseMouse.moved() || clicked))
+			this.pauseSelection = PauseOption.values()[hit];
+		this.pauseMouse.endFrame();
+		if (clicked) {
+			this.pauseSelectionCooldown.reset();
+			confirmPauseSelection();
+			return;
+		}
+
 		if (!this.pauseSelectionCooldown.checkFinished())
 			return;
 
@@ -1521,6 +1541,21 @@ public class GameScreen extends Screen {
 			this.pauseSelectionCooldown.reset();
 			confirmPauseSelection();
 		}
+	}
+
+	/**
+	 * @param x
+	 *            Mouse x.
+	 * @param y
+	 *            Mouse y.
+	 * @return Pause option under the mouse (its ordinal), or -1.
+	 */
+	private int pauseOptionAt(final int x, final int y) {
+		int count = PauseOption.values().length;
+		for (int i = 0; i < count; i++)
+			if (drawManager.getPauseOptionArea(this, count, i).contains(x, y))
+				return i;
+		return -1;
 	}
 
 	/**
@@ -1910,7 +1945,7 @@ public class GameScreen extends Screen {
 			drawManager.drawPauseMenu(this, options,
 					this.pauseSelection.ordinal());
 			drawManager.drawKeyHints(this,
-					"w+s / arrows to move, space to select, P to resume");
+					"w/s or mouse, space or click, P to resume");
 		}
 
 		// Countdown to game start (skipped while paused, so the pause menu
