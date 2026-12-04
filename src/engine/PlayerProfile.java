@@ -162,4 +162,26 @@ public class PlayerProfile {
 	public final Set<String> getUnlockedAchievements() {
 		return new HashSet<String>(this.unlockedAchievements);
 	}
+
+	/**
+	 * Achievements unlocked whose coin or diamond reward isn't saved yet
+	 * (GOG-178). Saved with the profile so a reward that couldn't be paid
+	 * is paid later instead of lost.
+	 */
+	private final Set<String> rewardsOwed = new HashSet<String>();
+
+	/** @param achievementId Achievement whose reward is still owed. */
+	public final void addRewardOwed(final String achievementId) {
+		this.rewardsOwed.add(achievementId);
+	}
+
+	/** @param achievementId Achievement whose reward is now paid. */
+	public final void removeRewardOwed(final String achievementId) {
+		this.rewardsOwed.remove(achievementId);
+	}
+
+	/** @return A copy of the achievements whose reward is still owed. */
+	public final Set<String> getRewardsOwed() {
+		return new HashSet<String>(this.rewardsOwed);
+	}
 }

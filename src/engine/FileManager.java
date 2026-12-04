@@ -412,6 +412,11 @@ public final class FileManager {
 					"endlessRunsPlayed", "0").trim());
 			for (int i = 0; i < runs; i++)
 				profile.recordEndlessRunPlayed();
+			// GOG-178: achievement rewards not paid yet.
+			for (String id : properties.getProperty(
+					"achievementRewardsOwed", "").split(","))
+				if (!id.trim().isEmpty())
+					profile.addRewardOwed(id.trim());
 			return profile;
 		} finally {
 			if (inputStream != null)
@@ -454,6 +459,8 @@ public final class FileManager {
 					joinAchievementIds(playerProfile.getStoryBossesDefeated()));
 			properties.setProperty("endlessRunsPlayed",
 					Integer.toString(playerProfile.getEndlessRunsPlayed()));
+			properties.setProperty("achievementRewardsOwed",
+					joinAchievementIds(playerProfile.getRewardsOwed()));
 			properties.store(outputStream, "Space Invaders player profile");
 			logger.info("Saving player profile.");
 		} finally {
