@@ -111,6 +111,12 @@ public final class PurchaseManager {
 	/** Singleton instance. */
 	private static PurchaseManager instance;
 
+		/**
+	 * Tests only (GOG-183): runs right after a purchase is paid and before
+	 * it is saved, so a test can make the following saves fail.
+	 */
+	static Runnable afterPaymentForTests;
+
 	static synchronized void clearProfileCache() {
 		instance = null;
 	}
@@ -209,6 +215,8 @@ public final class PurchaseManager {
 		// Stop before granting anything; the balance was not changed.
 		if (!spend(currency, price))
 			return PurchaseResult.SAVE_FAILED;
+		if (afterPaymentForTests != null)
+			afterPaymentForTests.run();
 
 		int before = getQuantity(item);
 		Set<String> offBefore = new LinkedHashSet<String>(this.upgradesOff);
