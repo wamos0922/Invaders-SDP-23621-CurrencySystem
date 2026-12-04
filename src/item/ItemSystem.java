@@ -316,7 +316,12 @@ public final class ItemSystem {
         logger.info("Item system started level " + level + ".");
     }
 
-    /** Called every frame. Measures elapsed time itself. No pickup/use when shipAvailable=false. */
+    /** Discard inactive wall time without advancing effects, drops or pickups. */
+    public void freezeTimers() {
+        lastUpdateNanos = -1;
+    }
+
+    /** Called every active gameplay frame. No pickup/use when shipAvailable=false. */
     public void update(Entity ship, boolean shipAvailable) {
         if (!isLevelActive()) return;
         long now = System.nanoTime(), delta = 0;
