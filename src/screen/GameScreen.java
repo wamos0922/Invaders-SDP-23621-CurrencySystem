@@ -1340,7 +1340,8 @@ public class GameScreen extends Screen {
 				this.superweaponSequence.getCinematicLabel(), 74,
 				this.superweaponSequence.isWaitingForConfirmation() ? Color.WHITE : Color.RED);
 		if (this.paused) {
-			String[] options = {PauseOption.RESUME.getLabel(), restartLabel(), PauseOption.QUIT.getLabel()};
+			String[] options = {PauseOption.RESUME.getLabel(), restartLabel(),
+					canSkipBossVictory() ? "Skip animation" : PauseOption.QUIT.getLabel()};
 			drawManager.drawPauseMenu(this, options, this.pauseSelection.ordinal());
 			drawManager.drawKeyHints(this, "w/s or mouse, space or click, P to resume");
 		}
@@ -1572,7 +1573,14 @@ public class GameScreen extends Screen {
 				// where the player can exit without losing the checkpoint.
 				if (canSkipBossVictory()) {
 					this.paused = false;
-					this.isRunning = false;
+					this.pauseStartedAt = 0;
+					if (hasSuperweaponVictory()) {
+						// Only skip the visuals. The next update must still register the clear,
+						// collect rewards once, and let Core save/play the ending as usual.
+						this.superweaponSequence.skipOutro();
+					} else {
+						this.isRunning = false;
+					}
 					break;
 				}
 				// Stop the custom final boss soundtrack immediately on quit.
@@ -1649,11 +1657,18 @@ public class GameScreen extends Screen {
 	}
 
 	private String restartLabel() {
+		if (hasSuperweaponVictory()) return "Resume victory";
 		return isStoryAttempt() ? "Restart (-1 energy)" : PauseOption.RESTART.getLabel();
 	}
 
 	/** Restore the level snapshot; a paid Story restart also restores full lives. */
 	private void restartLevel() {
+		// Once the final boss is defeated, never charge energy or restart combat.
+		if (hasSuperweaponVictory()) {
+			this.paused = false;
+			this.pauseStartedAt = 0;
+			return;
+		}
 		final boolean story = isStoryAttempt();
 		if (story && (this.levelFinished || this.gameOverActive || this.lives <= 0)) {
 			resumeGameplay();
@@ -1694,9 +1709,16 @@ public class GameScreen extends Screen {
 		return isStoryAttempt() && (this.blackHole != null || this.bossVictory != null);
 	}
 
+	/** GOG-171: final victory exists before its cinematic marks the level finished. */
+	private boolean hasSuperweaponVictory() {
+		return isStoryAttempt() && this.level == 40 && this.lives > 0
+				&& this.superweaponSequence != null && this.superweaponSequence.getFight().isWon();
+	}
+
 	/** Keep the pause label and action in agreement. */
 	private boolean canSkipBossVictory() {
-		return hasBossVictoryScene() && this.levelFinished && this.lives > 0;
+		return hasSuperweaponVictory()
+				|| (hasBossVictoryScene() && this.levelFinished && this.lives > 0);
 	}
 
 	/** GOG-101: cinematic layer only; keep the normal pause menu and achievement queue. */
