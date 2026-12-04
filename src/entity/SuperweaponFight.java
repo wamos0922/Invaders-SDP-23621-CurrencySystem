@@ -135,9 +135,16 @@ public final class SuperweaponFight {
     private static final class PlayerShot {
         double x,y; final double vx,vy; final int w,h;
         final boolean explosive,piercing,ally;
+        final engine.DrawManager.SpriteType sprite;
+        final Color color;
         PlayerShot(double x,double y,double vx,double vy,int w,int h,boolean explosive,boolean piercing,boolean ally){
+            this(x,y,vx,vy,w,h,explosive,piercing,ally,null,Color.WHITE);
+        }
+        PlayerShot(double x,double y,double vx,double vy,int w,int h,boolean explosive,boolean piercing,boolean ally,
+                engine.DrawManager.SpriteType sprite,Color color){
             this.x=x;this.y=y;this.vx=vx;this.vy=vy;this.w=w;this.h=h;
             this.explosive=explosive;this.piercing=piercing;this.ally=ally;
+            this.sprite=sprite;this.color=color;
         }
     }
     private static final class Blast {
@@ -214,6 +221,14 @@ public final class SuperweaponFight {
     /** Import a real Ship.shoot projectile, preserving velocity and dimensions. */
     public void addPlayerProjectile(double x,double y,double vx,double vy,int w,int h){
         if(!ended())friendly.add(new PlayerShot(x,y,vx,Math.min(-1,vy),Math.max(1,w),Math.max(1,h),isPowerActive(PowerUp.EXPLOSIVE),isPowerActive(PowerUp.PENETRATION),false));
+    }
+    /** Snapshot the native sprite and tint before the caller recycles the bullet. */
+    public void addPlayerProjectile(Bullet bullet){
+        if(!ended())friendly.add(new PlayerShot(
+                bullet.getPositionX()+bullet.getWidth()/2.0,bullet.getPositionY()+bullet.getHeight()/2.0,
+                bullet.getSpeedX(),Math.min(-1,bullet.getSpeed()),Math.max(1,bullet.getWidth()),Math.max(1,bullet.getHeight()),
+                isPowerActive(PowerUp.EXPLOSIVE),isPowerActive(PowerUp.PENETRATION),false,
+                bullet.getSpriteType(),bullet.getColor()));
     }
     /** Debug-only entry point; normal gameplay never calls this. */
     public void defeatForDeveloper(){
@@ -680,11 +695,13 @@ public final class SuperweaponFight {
         return false;
     }
     private void drawPlayerShot(Graphics2D g,PlayerShot s){
+        int left=(int)Math.round(s.x-s.w/2.0),top=(int)Math.round(s.y-s.h/2.0);
         if(cometTrailEnabled&&!s.ally)
-            engine.BulletTrail.draw(g,(int)Math.round(s.x-s.w/2.0),
-                    (int)Math.round(s.y-s.h/2.0),s.w,s.h);
-        Color color=s.explosive?AMBER:s.piercing?VIOLET:s.ally?PowerUp.SUPPORT.color:Color.WHITE;
+            engine.BulletTrail.draw(g,left,top,s.w,s.h);
+        Color color=s.explosive?AMBER:s.piercing?VIOLET:s.ally?PowerUp.SUPPORT.color:s.color;
         if(s.explosive){g.setColor(alpha(AMBER,95));g.fillRect((int)s.x-5,(int)s.y-6,10,12);}
+        if(s.sprite!=null && engine.DrawManager.drawPlayerProjectile(g,s.sprite,left,top,s.w,s.h,color))return;
+        // Keep the self-contained art for preview shots, allies and missing sprite data.
         if(s.w==6&&s.h==10){drawMask(g,PLAYER_BULLET,(int)Math.round(s.x)-3,(int)Math.round(s.y)-5,color,2);return;}
         g.setColor(color);
         for(int y=0;y<PLAYER_BULLET.length;y++)for(int x=0;x<PLAYER_BULLET[y].length();x++)
