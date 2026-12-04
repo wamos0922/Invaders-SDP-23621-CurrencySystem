@@ -439,6 +439,11 @@ public final class Core {
 								result.getLevelsCompletedRun(),
 								result.getCoinsCollected());
 
+						// GOG-187: Quit to menu ends the run, after counting a
+						// level that was already cleared.
+						boolean quitToMenu = ((GameScreen) currentScreen)
+								.didQuitToMenu();
+
 						if (endless) {
 							// Preserve the existing Endless Mode logic.
 							if (clearedAlive) {
@@ -447,6 +452,8 @@ public final class Core {
 												gameState,
 												clearedLevel);
 							}
+							if (quitToMenu)
+								break;
 						} else {
 							if (clearedAlive) {
 								// Permanently bank Story Mode diamonds.
@@ -528,7 +535,7 @@ public final class Core {
 									}
 								}
 
-								if (choseExit) {
+								if (choseExit || quitToMenu) {
 									exitStoryAfterClear = true;
 									break;
 								}
@@ -881,7 +888,7 @@ public final class Core {
 							width, height, FPS, level, next == null ? 0 : next.getLevel());
 					currentScreen = results;
 					frame.setScreen(results);
-					if (results.didExit()) break;
+					if (results.didExit() || game.didQuitToMenu()) break;
 					if (level != NUM_LEVELS) StoryMode.onLevelCompleted(frame, level);
 					replay = next;
 				}
@@ -1127,6 +1134,9 @@ public final class Core {
 				if (!((GameScreen) currentScreen).didClearLevel())
 					break;
 				stagesCleared++;
+				// GOG-187: Quit to menu after a clear ends the challenge.
+				if (((GameScreen) currentScreen).didQuitToMenu())
+					break;
 			}
 		} finally {
 			DailyChallenge.setRunning(false);
@@ -1206,6 +1216,9 @@ public final class Core {
 					if (!((GameScreen) currentScreen).didClearLevel())
 						break;
 					stagesCleared++;
+					// GOG-187: Quit to menu after a clear ends the run.
+					if (((GameScreen) currentScreen).didQuitToMenu())
+						break;
 				}
 			} finally {
 				ShardSpace.setActiveMode(null);

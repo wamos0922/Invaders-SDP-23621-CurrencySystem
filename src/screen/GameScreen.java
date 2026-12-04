@@ -231,6 +231,8 @@ public class GameScreen extends Screen {
 	private boolean gameOverActive;
 	/** Checks if the game over banner is shown. */
 	private boolean showGameOverText;
+	/** True once the player chose Quit to menu (GOG-187). */
+	private boolean quitToMenu;
 
 	/** Time until the achievement unlock popup closes. */
 	private Cooldown achievementPopupCooldown;
@@ -1625,16 +1627,39 @@ public class GameScreen extends Screen {
 				}
 				// Stop the custom final boss soundtrack immediately on quit.
 				StoryMusic.stop();
-				// No dedicated "abandon" path exists in the screen flow,
-				// but ending the run the same way running out of lives
-				// does takes us straight to the existing score screen,
-				// which already offers "back to menu" / "play again".
-				this.lives = 0;
-				this.paused = false;
+				quitToMenu();
 				break;
 			default:
 				break;
 		}
+	}
+
+	/**
+	 * Quit to menu (GOG-187). Ends the screen right away instead of setting
+	 * lives to 0 and letting the next frame play the Game Over sequence,
+	 * which overlapped a level's start. A level that was already cleared
+	 * keeps its clear; Core then ends the run after counting it. Otherwise
+	 * the run ends as before (checkpoint intact, then the score screen),
+	 * just without the Game Over sequence.
+	 */
+	private void quitToMenu() {
+		this.quitToMenu = true;
+		this.paused = false;
+		this.pauseStartedAt = 0;
+		boolean alreadyCleared = this.levelFinished && !this.gameOverActive
+				&& this.lives > 0;
+		if (!alreadyCleared) {
+			this.lives = 0;
+			this.levelFinished = true;
+		}
+		this.isRunning = false;
+		this.logger.info(alreadyCleared ? "Quit to menu after clearing the level."
+				: "Quit to menu.");
+	}
+
+	/** @return True if the player left this screen with Quit to menu. */
+	public boolean didQuitToMenu() {
+		return this.quitToMenu;
 	}
 
 	/** Resumes the level without consuming the boss's warning time. */
