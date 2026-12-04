@@ -9,6 +9,12 @@ import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import javax.imageio.ImageIO;
+
+import engine.soundEngine.Sound;
+import engine.soundEngine.SoundManager;
 import java.util.List;
 
 import endless.EndlessCard;
@@ -22,6 +28,10 @@ public final class EndlessCardSelectionScreen extends Screen {
     private static final long CENTRAL_SPIN_MILLIS = 3000L;
     private static final long CAROUSEL_REVEAL_MILLIS = 700L;
     private static final long CAROUSEL_SLIDE_MILLIS = 1000L;
+    private static final long SELECTION_CONFIRM_MILLIS = 480L;
+    private static final double CARD_SIZE_FACTOR = 0.80;
+    private static final String BACKGROUND_RESOURCE =
+            "backgrounds/endless-card-selection.png";
     private static final double CARD_ASPECT = 880.0 / 1200.0;
 
     private static final Color TEXT = new Color(255, 244, 220);
@@ -30,6 +40,10 @@ public final class EndlessCardSelectionScreen extends Screen {
     private final EndlessCardManager cardManager;
     private final List<EndlessCard> choices;
     private final long animationStartedAt;
+    private final BufferedImage selectionBackground;
+    private boolean spinSoundStopped;
+    private long selectionConfirmStartedAt;
+    private int confirmingIndex = -1;
 
     private int selectedIndex;
     private long selectionChangedAt;
@@ -57,6 +71,10 @@ public final class EndlessCardSelectionScreen extends Screen {
         this.previousSelectedIndex = this.selectedIndex;
         this.slideDirection = 1;
         this.animationStartedAt = System.currentTimeMillis();
+        this.selectionBackground = loadSelectionBackground();
+        // Replace gameplay music with the dedicated card-selection tension track.
+        SoundManager.getInstance().playBgm(Sound.BGM_CARD_SELECTION);
+        SoundManager.getInstance().loopSfx(Sound.CARD_SELECTION_SPIN);
         this.waitingForInputRelease = true;
         this.previousMouseDown = inputManager.isLeftMousePressed();
         this.previousConfirmDown = isConfirmDown();
@@ -77,6 +95,23 @@ public final class EndlessCardSelectionScreen extends Screen {
     protected final void update() {
         super.update();
         draw();
+
+        long now = System.currentTimeMillis();
+        if (!spinSoundStopped && now - animationStartedAt >= CENTRAL_SPIN_MILLIS) {
+            SoundManager.getInstance().stopSfx(Sound.CARD_SELECTION_SPIN);
+            SoundManager.getInstance().playSfx(Sound.CARD_SELECTION_REVEAL);
+            spinSoundStopped = true;
+        }
+
+        if (confirmingIndex >= 0) {
+            if (now - selectionConfirmStartedAt >= SELECTION_CONFIRM_MILLIS) {
+                int chosen = confirmingIndex;
+                confirmingIndex = -1;
+                if (cardManager.selectCard(choices.get(chosen).getId()))
+                    this.isRunning = false;
+            }
+            return;
+        }
 
         boolean mouseDown = inputManager.isLeftMousePressed();
         boolean confirmDown = isConfirmDown();
@@ -174,6 +209,7 @@ public final class EndlessCardSelectionScreen extends Screen {
         previousSelectedIndex = oldIndex;
         selectedIndex = index;
         selectionChangedAt = System.currentTimeMillis();
+        SoundManager.getInstance().playSfx(Sound.CARD_SELECTION_SLIDE);
     }
 
     private double slideProgress(final long now) {
@@ -193,10 +229,33 @@ public final class EndlessCardSelectionScreen extends Screen {
     }
 
     private void chooseIndex(final int index) {
-        if (index < 0 || index >= choices.size() || !isSelectionReady())
+        if (index < 0 || index >= choices.size() || !isSelectionReady()
+                || confirmingIndex >= 0)
             return;
-        if (cardManager.selectCard(choices.get(index).getId()))
-            this.isRunning = false;
+        confirmingIndex = index;
+        selectionConfirmStartedAt = System.currentTimeMillis();
+        SoundManager.getInstance().playSfx(Sound.CARD_SELECTION_CONFIRM);
+    }
+
+    private static BufferedImage loadSelectionBackground() {
+        InputStream stream = null;
+        try {
+            stream = EndlessCardSelectionScreen.class.getClassLoader()
+                    .getResourceAsStream(BACKGROUND_RESOURCE);
+            if (stream == null)
+                return null;
+            return ImageIO.read(stream);
+        } catch (IOException ex) {
+            return null;
+        } finally {
+            if (stream != null) {
+                try {
+                    stream.close();
+                } catch (IOException ignored) {
+                    // A missing optional background must not prevent play.
+                }
+            }
+        }
     }
 
     private int cardAt(final int mouseX, final int mouseY) {
@@ -297,8 +356,9 @@ public final class EndlessCardSelectionScreen extends Screen {
 
     private int carouselCardWidth() {
         int availableHeight = Math.max(180, (int) (height * 0.80));
-        return Math.max(110, Math.min((int) (width * 0.62),
+        int original = Math.max(110, Math.min((int) (width * 0.62),
                 (int) (availableHeight * CARD_ASPECT)));
+        return Math.max(88, (int) Math.round(original * CARD_SIZE_FACTOR));
     }
 
     private int carouselCenterY() {
@@ -312,6 +372,7 @@ public final class EndlessCardSelectionScreen extends Screen {
                 RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                 RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        drawSelectionBackground(g);
 
         long time = elapsed();
         if (time < CENTRAL_SPIN_MILLIS) {
@@ -327,6 +388,24 @@ public final class EndlessCardSelectionScreen extends Screen {
             drawManager.drawKeyHints(this,
                     "Click side card or arrows to move | Enter to select");
         drawManager.completeDrawing(this);
+    }
+
+    /** Draws the replaceable pixel-art backdrop behind the complete selection UI. */
+    private void drawSelectionBackground(final Graphics2D g) {
+        g.setColor(new Color(18, 8, 35));
+        g.fillRect(0, 0, width, height);
+        if (selectionBackground != null) {
+            // Keep the complete 448x520 artwork visible instead of cropping
+            // its pixel-art frame on widescreen game windows.
+            double scale = Math.min(width / (double) selectionBackground.getWidth(),
+                    height / (double) selectionBackground.getHeight());
+            int drawWidth = (int) Math.round(selectionBackground.getWidth() * scale);
+            int drawHeight = (int) Math.round(selectionBackground.getHeight() * scale);
+            int drawX = (width - drawWidth) / 2;
+            int drawY = (height - drawHeight) / 2;
+            g.drawImage(selectionBackground, drawX, drawY,
+                    drawWidth, drawHeight, null);
+        }
     }
 
     /** One small card spins on its vertical axis and grows for three seconds. */
@@ -406,6 +485,21 @@ public final class EndlessCardSelectionScreen extends Screen {
             try {
                 layer.setComposite(java.awt.AlphaComposite.getInstance(
                         java.awt.AlphaComposite.SRC_OVER, alpha));
+                if (index == confirmingIndex) {
+                    double confirmProgress = Math.min(1.0,
+                            (now - selectionConfirmStartedAt)
+                                    / (double) SELECTION_CONFIRM_MILLIS);
+                    double pulse = Math.sin(confirmProgress * Math.PI);
+                    double confirmScale = 1.0 + 0.13 * pulse;
+                    layer.translate(x, centerY);
+                    layer.scale(confirmScale, confirmScale);
+                    layer.translate(-x, -centerY);
+                    layer.setColor(new Color(255, 224, 92,
+                            (int) (90 + 130 * pulse)));
+                    layer.setStroke(new BasicStroke((float) (3.0 + 5.0 * pulse)));
+                    layer.drawRoundRect(x - w / 2 - 5, centerY - h / 2 - 5,
+                            w + 10, h + 10, 12, 12);
+                }
                 BufferedImage art = EndlessCardVisuals.cardArt(card.getId(),
                         cardManager.getLevel(card.getId()) + 1);
                 if (art != null) {
