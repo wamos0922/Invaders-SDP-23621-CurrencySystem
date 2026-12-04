@@ -1,5 +1,7 @@
 package engine;
 
+import java.util.Properties;
+
 /**
  * Tracks the player's diamond balance and keeps it persisted to disk, the
  * same way {@link CurrencyManager} does for coins.
@@ -21,14 +23,30 @@ public final class DiamondManager {
 		instance = null;
 	}
 
+	/** How {@link #bank(int)} handled a reward (GOG-179). */
+	public enum BankResult {
+		/** In the saved wallet. */
+		BANKED,
+		/** The wallet could not be saved; kept and retried later. */
+		KEPT_FOR_RETRY
+	}
+
 	/** Current diamond balance, persisted to disk. Never negative. */
 	private int diamonds;
 
 	/**
-	 * Private constructor, loads whatever balance was last saved.
+	 * Diamonds owed to the wallet that could not even be written to the
+	 * unbanked journal (GOG-179). Moved there on the next retry.
+	 */
+	private int unsavedInMemory;
+
+	/**
+	 * Private constructor, loads whatever balance was last saved and pays
+	 * any diamonds a failed save left owed (GOG-179).
 	 */
 	private DiamondManager() {
 		this.diamonds = Math.max(0, FileManager.getInstance().loadDiamonds());
+		retryUnbanked();
 	}
 
 	/**
@@ -53,6 +71,12 @@ public final class DiamondManager {
 	public synchronized void addDiamonds(final int amount) {
 		if (amount <= 0)
 			return;
+		if (!retryUnbanked()) {
+			// A paid journal is still on disk: changing the wallet now could
+			// pay it twice, so keep these for a retry instead (GOG-179).
+			keepForRetry(amount);
+			return;
+		}
 		int updated = (int) Math.min(Integer.MAX_VALUE,
 				(long) this.diamonds + amount);
 		if (save(updated))
@@ -107,6 +131,8 @@ public final class DiamondManager {
 	public synchronized boolean trySpend(final int amount) {
 		if (amount <= 0)
 			throw new IllegalArgumentException("amount must be positive");
+		if (!retryUnbanked())
+			return false; // Wallet locked until a paid journal is removed.
 		if (this.diamonds < amount)
 			return false;
 		int updated = this.diamonds - amount;
@@ -162,6 +188,8 @@ public final class DiamondManager {
 	 */
 	synchronized boolean trySpendForStaminaRefill(final int stamina,
 			final long timestamp) {
+		if (!retryUnbanked())
+			return false; // Wallet locked until a paid journal is removed.
 		if (this.diamonds < 1)
 			return false;
 		int updated = this.diamonds - 1;
@@ -170,6 +198,137 @@ public final class DiamondManager {
 			return false;
 		this.diamonds = updated;
 		return true;
+	}
+
+	/**
+	 * Banks a mode's earned diamonds (GOG-179). If the wallet cannot be
+	 * saved they are not lost: they go to the unbanked journal (or stay in
+	 * memory if even that fails) and are paid by {@link #retryUnbanked()}.
+	 *
+	 * @param amount
+	 *            Diamonds to bank. Nothing happens if not positive.
+	 * @return Whether they are in the wallet or kept for a retry.
+	 */
+	public synchronized BankResult bank(final int amount) {
+		if (amount <= 0)
+			return BankResult.BANKED;
+		if (!retryUnbanked()) {
+			keepForRetry(amount);
+			return BankResult.KEPT_FOR_RETRY;
+		}
+		int updated = add(this.diamonds, amount);
+		if (save(updated)) {
+			this.diamonds = updated;
+			return BankResult.BANKED;
+		}
+		keepForRetry(amount);
+		return BankResult.KEPT_FOR_RETRY;
+	}
+
+	/**
+	 * Pays diamonds a failed save left owed (GOG-179). Runs when the wallet
+	 * loads and before every wallet change. Never pays twice: the journal
+	 * first records the balance the retry sets, and a later retry that
+	 * finds the wallet already there only removes the journal.
+	 *
+	 * @return True if the wallet may change now. False while a journal that
+	 *         was already paid is still on disk: changing the wallet would
+	 *         stop it matching "applyTo", and the journal would be paid
+	 *         again on the next retry.
+	 */
+	public synchronized boolean retryUnbanked() {
+		FileManager files = FileManager.getInstance();
+		Properties journal = files.loadUnbankedDiamonds();
+		if (journal != null && journal.isEmpty())
+			return true; // Unreadable: nothing paid from it; retry later.
+		int owed = number(journal, "owed", 0);
+		if (journal != null && this.diamonds == number(journal, "applyTo", -1)) {
+			// A retry already paid these but couldn't remove the journal.
+			if (!discardPaidJournal(files))
+				return false;
+			owed = 0;
+		}
+		owed = add(owed, this.unsavedInMemory);
+		if (owed <= 0)
+			return true;
+		int updated = add(this.diamonds, owed);
+		if (!files.saveUnbankedDiamonds(owed, updated))
+			return true; // Not paid; the old journal (if any) still owes.
+		this.unsavedInMemory = 0;
+		if (!save(updated))
+			return true; // Wallet unchanged, so "applyTo" can't match yet.
+		this.diamonds = updated;
+		Core.getLogger().info("Banked " + owed
+				+ " diamonds a failed save had kept.");
+		return discardPaidJournal(files);
+	}
+
+	/**
+	 * Removes a journal whose diamonds are in the wallet, or at least
+	 * empties it so it owes nothing.
+	 *
+	 * @return False if it is still on disk owing diamonds.
+	 */
+	private boolean discardPaidJournal(final FileManager files) {
+		if (files.clearUnbankedDiamonds() || files.saveUnbankedDiamonds(0, -1))
+			return true;
+		Core.getLogger().warning("Couldn't remove paid unbanked diamonds;"
+				+ " the wallet stays as it is until it can.");
+		return false;
+	}
+
+	/**
+	 * @return Diamonds owed to the wallet that are still waiting for a
+	 *         save to work (GOG-179).
+	 */
+	public synchronized int getUnbanked() {
+		return add(stillOwed(FileManager.getInstance().loadUnbankedDiamonds()),
+				this.unsavedInMemory);
+	}
+
+	/**
+	 * @return Diamonds the journal still owes: none if a retry already set
+	 *         the wallet to its "applyTo" balance.
+	 */
+	private int stillOwed(final Properties journal) {
+		if (journal == null
+				|| this.diamonds == number(journal, "applyTo", -1))
+			return 0;
+		return number(journal, "owed", 0);
+	}
+
+	/** Adds diamonds that could not be banked to the unbanked journal. */
+	private void keepForRetry(final int amount) {
+		FileManager files = FileManager.getInstance();
+		int owed = add(stillOwed(files.loadUnbankedDiamonds()),
+				add(amount, this.unsavedInMemory));
+		if (files.saveUnbankedDiamonds(owed, -1)) {
+			this.unsavedInMemory = 0;
+			Core.getLogger().warning("Could not save the wallet; kept "
+					+ amount + " diamonds to bank later.");
+		} else {
+			this.unsavedInMemory = add(this.unsavedInMemory, amount);
+			Core.getLogger().warning("Could not save " + amount
+					+ " diamonds; kept them for this session and will retry.");
+		}
+	}
+
+	/** @return a + b, capped at Integer.MAX_VALUE. */
+	private static int add(final int a, final int b) {
+		return (int) Math.min(Integer.MAX_VALUE,
+				(long) Math.max(0, a) + Math.max(0, b));
+	}
+
+	/** @return A whole number from the journal, or the default. */
+	private static int number(final Properties journal, final String key,
+			final int fallback) {
+		if (journal == null)
+			return fallback;
+		try {
+			return Integer.parseInt(journal.getProperty(key, "").trim());
+		} catch (NumberFormatException e) {
+			return fallback;
+		}
 	}
 
 	private boolean save(final int balance) {

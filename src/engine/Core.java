@@ -1029,30 +1029,15 @@ public final class Core {
 			return state;
 		}
 
-		DiamondManager manager =
-				DiamondManager.getInstance();
-
-		int before = manager.getDiamonds();
-
-		int expected = (int) Math.min(
-				Integer.MAX_VALUE,
-				(long) before + pending);
-
-		manager.addDiamonds(pending);
-
-		if (manager.getDiamonds() != expected) {
-			LOGGER.warning(
-					"Could not bank "
-							+ pending
-							+ " Story diamonds; preserving pending amount.");
-
-			return state;
-		}
-
-		LOGGER.info(
-				"Story level complete: banked "
-						+ pending
-						+ " diamonds.");
+		// GOG-179: if the wallet can't be saved, the diamonds are kept
+		// and banked on a later retry instead of being lost.
+		if (DiamondManager.getInstance().bank(pending)
+				== DiamondManager.BankResult.BANKED)
+			LOGGER.info("Story level complete: banked " + pending
+					+ " diamonds.");
+		else
+			LOGGER.warning("Story level complete: could not save " + pending
+					+ " diamonds, kept them to bank later.");
 
 		return withPendingDiamonds(state, 0);
 	}
