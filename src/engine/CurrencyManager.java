@@ -110,6 +110,39 @@ public final class CurrencyManager {
 	}
 
 	/**
+	 * Pays a one-time reward (GOG-177). The new balance and the reward's id
+	 * are saved in one write, so the reward can never be half paid, and it
+	 * is never paid twice: a reward the saved balance already includes is
+	 * skipped.
+	 *
+	 * @param amount
+	 *            Coins to add.
+	 * @param reward
+	 *            Reward id, e.g. "boss10".
+	 * @return true if it is paid (now or before); false if the save failed
+	 *         and nothing changed.
+	 */
+	public boolean payReward(final int amount, final String reward) {
+		if (hasReward(reward))
+			return true;
+		int updated = (int) Math.min(Integer.MAX_VALUE,
+				(long) this.coins + Math.max(0, amount));
+		if (!FileManager.getInstance().saveCoinsWithReward(updated, reward))
+			return false;
+		this.coins = updated;
+		return true;
+	}
+
+	/**
+	 * @param reward
+	 *            Reward id, e.g. "boss10".
+	 * @return true if the saved balance already includes that reward.
+	 */
+	public boolean hasReward(final String reward) {
+		return FileManager.getInstance().coinsInclude(reward);
+	}
+
+	/**
 	 * Resets the balance to zero and persists it. Useful for tests; not
 	 * meant to be called during normal play.
 	 */

@@ -335,6 +335,40 @@ public final class DiamondManager {
 		return FileManager.getInstance().saveDiamonds(balance);
 	}
 
+	/**
+	 * Pays a one-time reward (GOG-177). The new balance and the reward's id
+	 * are saved in one write, so the reward is never half paid or paid
+	 * twice. A reward the saved balance already includes is skipped.
+	 *
+	 * @param amount
+	 *            Diamonds to add.
+	 * @param reward
+	 *            Reward id, e.g. "boss40".
+	 * @return true if it is paid (now or before); false if it couldn't be
+	 *         saved right now and nothing changed.
+	 */
+	public synchronized boolean payReward(final int amount,
+			final String reward) {
+		if (hasReward(reward))
+			return true;
+		if (!retryUnbanked())
+			return false; // Wallet locked until a paid journal is removed.
+		int updated = add(this.diamonds, amount);
+		if (!FileManager.getInstance().saveDiamondsWithReward(updated, reward))
+			return false;
+		this.diamonds = updated;
+		return true;
+	}
+
+	/**
+	 * @param reward
+	 *            Reward id, e.g. "boss40".
+	 * @return true if the saved balance already includes that reward.
+	 */
+	public synchronized boolean hasReward(final String reward) {
+		return FileManager.getInstance().diamondsInclude(reward);
+	}
+
 	static void resetInstanceForTests() {
 		instance = null;
 	}
