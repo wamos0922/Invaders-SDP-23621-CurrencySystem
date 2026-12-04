@@ -499,6 +499,7 @@ public class GameScreen extends Screen {
 
 	public final void initialize() {
 		super.initialize();
+		resetGameOverState();
 		// GOG-98: each initialization starts a fresh HUD encounter.
 		this.lifeHud.reset();
 		this.bossHud.reset();
@@ -3274,6 +3275,11 @@ public class GameScreen extends Screen {
 		return distanceX < maxDistanceX && distanceY < maxDistanceY;
 	}
 
+	/** A replay must never advance on death, quit, or an interrupted screen. */
+	public boolean didClearLevel() {
+		return !this.isRunning && this.levelFinished && !this.gameOverActive && this.lives > 0;
+	}
+
 	/**
 	 * Returns a GameState object representing the status of the game.
 	 *
@@ -3283,5 +3289,16 @@ public class GameScreen extends Screen {
 		return new GameState(this.level, this.score, realLives(),
 				this.bulletsShot, this.shipsDestroyed, this.pendingDiamonds,
 				this.levelsCompletedRun, this.coinsCollected);
+	}
+
+	/** A restarted level must not inherit the defeated attempt's animation. */
+	private void resetGameOverState() {
+		this.gameOverActive = false;
+		this.showGameOverText = false;
+		this.shrinkingEnemies = null;
+		this.gameOverRowCooldown = null;
+		this.gameOverRowInterval = 0;
+		this.gameOverLastEnemyGone = 0;
+		this.gameOverBannerStart = 0;
 	}
 }

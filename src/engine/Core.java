@@ -444,13 +444,12 @@ public final class Core {
 						int clearedLevel = result.getLevel();
 						int coinsThisLevel = Math.max(0, result.getCoinsCollected() - gameState.getCoinsCollected());
 
-						boolean clearedAlive =
-								result.getLivesRemaining() > 0;
+						boolean clearedAlive = ((GameScreen) currentScreen).didClearLevel();
 
 						gameState = new GameState(
 								result.getLevel() + 1,
 								result.getScore(),
-								result.getLivesRemaining(),
+								clearedAlive ? result.getLivesRemaining() : 0,
 								result.getBulletsShot(),
 								result.getShipsDestroyed(),
 								result.getPendingDiamonds(),
@@ -1115,7 +1114,7 @@ public final class Core {
 						width, height, FPS);
 				frame.setScreen(currentScreen);
 				state = ((GameScreen) currentScreen).getGameState();
-				if (state.getLivesRemaining() <= 0)
+				if (!((GameScreen) currentScreen).didClearLevel())
 					break;
 				stagesCleared++;
 			}
@@ -1194,7 +1193,7 @@ public final class Core {
 							width, height, FPS);
 					frame.setScreen(currentScreen);
 					state = ((GameScreen) currentScreen).getGameState();
-					if (state.getLivesRemaining() <= 0)
+					if (!((GameScreen) currentScreen).didClearLevel())
 						break;
 					stagesCleared++;
 				}
