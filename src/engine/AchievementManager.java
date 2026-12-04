@@ -165,6 +165,10 @@ public class AchievementManager {
 		// Page 4: endless achievements (GOG-143).
 		addEndlessAchievements();
 		EndlessMode.addRunEndedListener(RUN_ENDED);
+
+		// GOG-178: pay rewards a failed save left owed last time.
+		if (payRewardsOwed())
+			saveProfile();
 	}
 
 	/** Adds the 10 endless achievements. */
@@ -1007,11 +1011,31 @@ public class AchievementManager {
 			return;
 		achievement.unlock();
 		this.playerProfile.unlockAchievement(achievement.getId());
-		AchievementRewards.pay(achievement.getId());
+		// GOG-178: owed until its coins and diamonds are saved; if paying
+		// fails now, the next profile save or game start pays it.
+		this.playerProfile.addRewardOwed(achievement.getId());
+		payRewardsOwed();
+	}
+
+	/**
+	 * Pays every achievement reward still owed (GOG-178). Safe to repeat:
+	 * a reward already in the coin and diamond files is not paid again.
+	 *
+	 * @return True if a reward was paid and the profile should be saved.
+	 */
+	private boolean payRewardsOwed() {
+		boolean paid = false;
+		for (String id : this.playerProfile.getRewardsOwed())
+			if (AchievementRewards.pay(id)) {
+				this.playerProfile.removeRewardOwed(id);
+				paid = true;
+			}
+		return paid;
 	}
 
 	/** Saves the player profile, retaining progress after restarting. */
 	private void saveProfile() {
+		payRewardsOwed(); // GOG-178: retry any reward a failed save kept.
 		try {
 			Core.getFileManager().savePlayerProfile(this.playerProfile);
 		} catch (IOException e) {
