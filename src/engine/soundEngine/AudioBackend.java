@@ -31,6 +31,11 @@ public interface AudioBackend {
 	 */
 	void playSfx(Sound sound, float volume);
 
+    /** Plays a short effect continuously until {@link #stopSfx(Sound)} is called. */
+    default void loopSfx(Sound sound, float volume) {
+        playSfx(sound, volume);
+    }
+
 	/** Stops a specific effect without changing the background music. */
 	default void stopSfx(Sound sound) { }
 

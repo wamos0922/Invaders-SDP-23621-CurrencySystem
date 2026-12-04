@@ -71,10 +71,21 @@ public enum Sound {
 	BOSS_PHASE_CHANGE("sounds/boss_phase_change.wav", Category.SFX),
 	BOSS_HEAL("sounds/boss_heal.wav", Category.SFX),
 
+    /** Endless power-up selection card spinning loop. */
+    CARD_SELECTION_SPIN("sounds/card-selection/card_spin.wav", Category.SFX),
+    /** Sound played when the spinning card separates into three choices. */
+    CARD_SELECTION_REVEAL("sounds/card-selection/card_reveal.wav", Category.SFX),
+    /** Endless power-up selection carousel movement. */
+    CARD_SELECTION_SLIDE("sounds/card-selection/card_slide.wav", Category.SFX),
+    /** Endless power-up selection confirmation. */
+    CARD_SELECTION_CONFIRM("sounds/card-selection/card_confirm.wav", Category.SFX),
+
 	/** Background music of the title screen. */
 	BGM_TITLE("sounds/bgm_title.wav", Category.BGM),
 	/** Background music played during a run. */
 	BGM_GAME("sounds/bgm_game.wav", Category.BGM),
+    /** Tense looping music while choosing an Endless power-up card. */
+    BGM_CARD_SELECTION("sounds/card-selection/card_selection_bgm.wav", Category.BGM),
 	/** Background music of the shop and other menus. */
 	BGM_MENU("sounds/bgm_menu.wav", Category.BGM);
 
