@@ -496,9 +496,10 @@ public final class FileManager {
 	 *
 	 * @param coins
 	 *            Current coin balance to persist.
+	 * @return True if it was saved (GOG-176).
 	 */
-	public void saveCoins(final int coins) {
-		saveBalance(COINS_FILE, coins, "coin");
+	public boolean saveCoins(final int coins) {
+		return saveBalance(COINS_FILE, coins, "coin");
 	}
 
 	/**

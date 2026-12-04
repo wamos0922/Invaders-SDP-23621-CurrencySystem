@@ -87,22 +87,25 @@ public final class CurrencyManager {
 	/**
 	 * Attempts to spend coins, e.g. for a shop purchase or ship unlock.
 	 * Deliberately checks-then-spends in one call so a caller never needs to
-	 * call getCoins() first and race against another deduction. Persists
-	 * the new balance immediately on success.
+	 * call getCoins() first and race against another deduction. The new
+	 * balance is saved first and only then kept, so a deduction never
+	 * counts unless it is on disk (GOG-176).
 	 *
 	 * @param amount
 	 *            Amount of coins to spend. Must be positive.
-	 * @return true if the balance had enough coins and the amount was
-	 *         deducted; false if funds were insufficient and nothing
-	 *         changed.
+	 * @return true if the balance had enough coins and the deduction was
+	 *         saved; false if funds were insufficient or the new balance
+	 *         could not be saved. On false nothing changed.
 	 */
 	public boolean trySpend(final int amount) {
 		if (amount <= 0)
 			throw new IllegalArgumentException("amount must be positive");
 		if (this.coins < amount)
 			return false;
-		this.coins -= amount;
-		save();
+		int updated = this.coins - amount;
+		if (!save(updated))
+			return false;
+		this.coins = updated;
 		return true;
 	}
 
@@ -116,9 +119,36 @@ public final class CurrencyManager {
 	}
 
 	/**
+	 * Takes back coins when a level is restarted (GOG-176 review). Unlike
+	 * {@link #trySpend(int)}, the coins are taken back even if saving fails
+	 * right now, so a restarted attempt's coins can't be collected twice.
+	 * The balance never goes below zero.
+	 *
+	 * @param amount
+	 *            Coins to take back. Nothing happens if not positive.
+	 */
+	public void reclaim(final int amount) {
+		if (amount <= 0)
+			return;
+		this.coins = Math.max(0, this.coins - amount);
+		save();
+	}
+
+	/**
 	 * Writes the current balance to disk.
 	 */
 	private void save() {
-		FileManager.getInstance().saveCoins(this.coins);
+		save(this.coins);
+	}
+
+	/**
+	 * Writes a balance to disk.
+	 *
+	 * @param balance
+	 *            Balance to save.
+	 * @return True if it was saved.
+	 */
+	private boolean save(final int balance) {
+		return FileManager.getInstance().saveCoins(balance);
 	}
 }

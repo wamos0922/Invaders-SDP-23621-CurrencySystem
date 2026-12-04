@@ -3177,7 +3177,9 @@ public class GameScreen extends Screen {
 		CurrencyManager wallet = CurrencyManager.getInstance();
 		int refund = Math.min(this.coinsCollectedThisLevel, wallet.getCoins());
 		if (refund > 0) {
-			wallet.trySpend(refund);
+			// GOG-176: reclaim, not trySpend, so the coins are taken back
+			// even if the coin save fails right now.
+			wallet.reclaim(refund);
 			this.logger.info("Level restarted, took back " + refund
 					+ " coins, balance: " + wallet.getCoins());
 		}
