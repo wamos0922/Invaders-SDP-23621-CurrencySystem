@@ -87,6 +87,13 @@ public final class FileManager {
 		instance = null;
 	}
 
+	/**
+	 * Tests only (GOG-179): makes writing and removing the unbanked
+	 * diamonds journal fail while every other save still works, which a
+	 * real folder can't do.
+	 */
+	static boolean failUnbankedWritesForTests;
+
 	protected static FileManager getInstance() {
 		if (instance == null)
 			instance = new FileManager();
@@ -557,6 +564,8 @@ public final class FileManager {
 	 * @return True if it was saved.
 	 */
 	boolean saveUnbankedDiamonds(final int owed, final int applyTo) {
+		if (failUnbankedWritesForTests)
+			return false;
 		Properties properties = new Properties();
 		properties.setProperty("owed", Integer.toString(Math.max(0, owed)));
 		if (applyTo >= 0)
@@ -571,6 +580,8 @@ public final class FileManager {
 	 * @return True if there is no journal left.
 	 */
 	boolean clearUnbankedDiamonds() {
+		if (failUnbankedWritesForTests)
+			return false;
 		try {
 			Files.deleteIfExists(getSaveFile(UNBANKED_DIAMONDS_FILE).toPath());
 			return true;

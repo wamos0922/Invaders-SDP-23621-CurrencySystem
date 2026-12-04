@@ -71,7 +71,12 @@ public final class DiamondManager {
 	public synchronized void addDiamonds(final int amount) {
 		if (amount <= 0)
 			return;
-		retryUnbanked();
+		if (!retryUnbanked()) {
+			// A paid journal is still on disk: changing the wallet now could
+			// pay it twice, so keep these for a retry instead (GOG-179).
+			keepForRetry(amount);
+			return;
+		}
 		int updated = (int) Math.min(Integer.MAX_VALUE,
 				(long) this.diamonds + amount);
 		if (save(updated))
@@ -126,7 +131,8 @@ public final class DiamondManager {
 	public synchronized boolean trySpend(final int amount) {
 		if (amount <= 0)
 			throw new IllegalArgumentException("amount must be positive");
-		retryUnbanked();
+		if (!retryUnbanked())
+			return false; // Wallet locked until a paid journal is removed.
 		if (this.diamonds < amount)
 			return false;
 		int updated = this.diamonds - amount;
@@ -182,7 +188,8 @@ public final class DiamondManager {
 	 */
 	synchronized boolean trySpendForStaminaRefill(final int stamina,
 			final long timestamp) {
-		retryUnbanked();
+		if (!retryUnbanked())
+			return false; // Wallet locked until a paid journal is removed.
 		if (this.diamonds < 1)
 			return false;
 		int updated = this.diamonds - 1;
@@ -205,7 +212,10 @@ public final class DiamondManager {
 	public synchronized BankResult bank(final int amount) {
 		if (amount <= 0)
 			return BankResult.BANKED;
-		retryUnbanked();
+		if (!retryUnbanked()) {
+			keepForRetry(amount);
+			return BankResult.KEPT_FOR_RETRY;
+		}
 		int updated = add(this.diamonds, amount);
 		if (save(updated)) {
 			this.diamonds = updated;
@@ -220,32 +230,51 @@ public final class DiamondManager {
 	 * loads and before every wallet change. Never pays twice: the journal
 	 * first records the balance the retry sets, and a later retry that
 	 * finds the wallet already there only removes the journal.
+	 *
+	 * @return True if the wallet may change now. False while a journal that
+	 *         was already paid is still on disk: changing the wallet would
+	 *         stop it matching "applyTo", and the journal would be paid
+	 *         again on the next retry.
 	 */
-	public synchronized void retryUnbanked() {
+	public synchronized boolean retryUnbanked() {
 		FileManager files = FileManager.getInstance();
 		Properties journal = files.loadUnbankedDiamonds();
 		if (journal != null && journal.isEmpty())
-			return; // Unreadable: leave it for a later retry.
+			return true; // Unreadable: nothing paid from it; retry later.
 		int owed = number(journal, "owed", 0);
 		if (journal != null && this.diamonds == number(journal, "applyTo", -1)) {
 			// A retry already paid these but couldn't remove the journal.
-			if (!files.clearUnbankedDiamonds())
-				return;
+			if (!discardPaidJournal(files))
+				return false;
 			owed = 0;
 		}
 		owed = add(owed, this.unsavedInMemory);
 		if (owed <= 0)
-			return;
+			return true;
 		int updated = add(this.diamonds, owed);
 		if (!files.saveUnbankedDiamonds(owed, updated))
-			return;
+			return true; // Not paid; the old journal (if any) still owes.
 		this.unsavedInMemory = 0;
 		if (!save(updated))
-			return;
+			return true; // Wallet unchanged, so "applyTo" can't match yet.
 		this.diamonds = updated;
-		files.clearUnbankedDiamonds();
 		Core.getLogger().info("Banked " + owed
 				+ " diamonds a failed save had kept.");
+		return discardPaidJournal(files);
+	}
+
+	/**
+	 * Removes a journal whose diamonds are in the wallet, or at least
+	 * empties it so it owes nothing.
+	 *
+	 * @return False if it is still on disk owing diamonds.
+	 */
+	private boolean discardPaidJournal(final FileManager files) {
+		if (files.clearUnbankedDiamonds() || files.saveUnbankedDiamonds(0, -1))
+			return true;
+		Core.getLogger().warning("Couldn't remove paid unbanked diamonds;"
+				+ " the wallet stays as it is until it can.");
+		return false;
 	}
 
 	/**
