@@ -371,7 +371,7 @@ public final class StoryMode {
         showPanels(frame, panels[0], panels[1]);
 
         // GOG-24: Award the True Ending only after the ending cutscene.
-        if (level == TOTAL_LEVELS) {
+        if (level == TOTAL_LEVELS && !StoryReplay.isActive()) {
             Core.getAchievementManager().recordTrueEndingCompleted();
             System.out.println("[STORY] Story Mode completed!");
         }

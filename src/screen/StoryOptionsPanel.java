@@ -269,7 +269,7 @@ public final class StoryOptionsPanel extends JPanel {
                 centered(g, "SELECT A CLEARED LEVEL", 147, 13, MUTED);
                 drawLevels(g);
                 centered(g, clearedLevels() == 0 ? "Clear a level to unlock replay."
-                        : "Replay does not change your checkpoint.", 430, 10, MUTED);
+                        : "Replay cleared levels / no rewards or save changes.", 430, 10, MUTED);
             }
             centered(g, "< Back", 477, 14, GREEN);
             centered(g, page == Page.LEVELS ? "ARROWS MOVE   ENTER / SPACE PLAY   ESC BACK"
