@@ -780,6 +780,7 @@ public class GameScreen extends Screen {
 		}
 
 		if (this.paused) {
+			this.items.freezeTimers();
 			if (this.superweaponSequence != null) this.superweaponSequence.requireConfirmationRelease();
 			updatePauseMenu();
 			draw();
@@ -789,6 +790,7 @@ public class GameScreen extends Screen {
 		// After a Story boss is cleared, only the cinematic and achievement queue advance.
 		// No residual bullets, item timers, collisions, or attacks can alter the victory.
 		if (hasBossVictoryScene() && this.lives > 0) {
+			this.items.freezeTimers();
 			long now = System.currentTimeMillis();
 			if (this.blackHole != null) this.blackHole.pull(this.ship, now);
 			updateAchievementPopup();
@@ -939,10 +941,12 @@ public class GameScreen extends Screen {
 			this.ship.setBlinking(this.lowHealthActive);
 		}
 
-		// Item System (Team CS): drops fall/expire, pickups, effect timers.
-		this.items.update(this.ship, this.inputDelay.checkFinished()
-				&& !this.levelFinished && this.lives > 0
-				&& !this.ship.isDestroyed());
+		// Item time advances only during gameplay, including post-hit recovery.
+		if (this.inputDelay.checkFinished() && !this.levelFinished && this.lives > 0) {
+			this.items.update(this.ship, !this.ship.isDestroyed());
+		} else {
+			this.items.freezeTimers();
+		}
 		manageCollisions();
 		handleCometBlasts(); // GOG-86
 		handleFighterDrops(); // GOG-85
@@ -1121,6 +1125,7 @@ public class GameScreen extends Screen {
 	}
 
 	private void beginSuperweapon() {
+		this.items.freezeTimers();
 		// The Level 40 soundtrack belongs to AI Commander, not the next fight.
 		StoryMusic.stop();
 		SoundManager.getInstance().stopBgm();
@@ -1164,6 +1169,9 @@ public class GameScreen extends Screen {
 	/** One final-encounter frame. The current ship, inventory and run are retained. */
 	private void updateSuperweapon() {
 		SuperweaponFight fight = this.superweaponSequence.getFight();
+		if (!this.superweaponSequence.isFightActive() || fight.isWon() || fight.isLost()) {
+			this.items.freezeTimers();
+		}
 		// Pause/quit is processed before this method by the normal pause menu.
 		if (this.lives <= 0) {
 			this.superweaponSequence = null;
@@ -1641,10 +1649,12 @@ public class GameScreen extends Screen {
 		if (this.paused)
 			this.capstones.resumeAfterPause(
 					System.currentTimeMillis() - this.pauseStartedAt);
-		// Temporary Endless barriers must not expire while the game is paused.
-		if (this.paused)
+		// Temporary Endless barriers and item timers must not expire while paused.
+		if (this.paused) {
 			this.endlessDefensiveState.resumeAfterPause(
 					this.pauseStartedAt, System.currentTimeMillis());
+			this.items.freezeTimers();
+		}
 		this.paused = false;
 		this.pauseStartedAt = 0;
 	}
