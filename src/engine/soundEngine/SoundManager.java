@@ -1,6 +1,8 @@
 package engine.soundEngine;
 
+import java.util.EnumSet;
 import java.util.Properties;
+import java.util.Set;
 import java.util.logging.Logger;
 
 import engine.Core;
@@ -46,6 +48,8 @@ public final class SoundManager {
 	private boolean muted;
 	/** Music that should be playing, even while muted. */
 	private Sound currentBgm;
+	/** Looping SFX that should resume when audio is unmuted. */
+	private final Set<Sound> loopingSfx = EnumSet.noneOf(Sound.class);
 
 	/**
 	 * Private constructor.
@@ -103,21 +107,26 @@ public final class SoundManager {
 		backend.playSfx(sound, sfxVolume);
 	}
 
-    /**
-     * Loops a sound effect until stopSfx is called. Muting suppresses the
-     * start, while stopSfx remains available to end an active loop.
-     */
-    public synchronized void loopSfx(final Sound sound) {
-        if (muted || sound == null
-                || sound.getCategory() != Sound.Category.SFX)
-            return;
-        backend.loopSfx(sound, sfxVolume);
-    }
+	/**
+	 * Loops an effect until stopSfx is called. Active loops are remembered so
+	 * they can be stopped while muted and resumed when audio is unmuted.
+	 */
+	public synchronized void loopSfx(final Sound sound) {
+		if (sound == null || sound.getCategory() != Sound.Category.SFX)
+			return;
+		if (loopingSfx.contains(sound))
+			return;
+		loopingSfx.add(sound);
+		if (!muted)
+			backend.loopSfx(sound, sfxVolume);
+	}
 
 	/** Stops one effect, including while muted. Does not affect BGM. */
 	public synchronized void stopSfx(final Sound sound) {
-		if (sound != null && sound.getCategory() == Sound.Category.SFX)
+		if (sound != null && sound.getCategory() == Sound.Category.SFX) {
+			loopingSfx.remove(sound);
 			backend.stopSfx(sound);
+		}
 	}
 
 	/**
@@ -170,8 +179,13 @@ public final class SoundManager {
 		muted = mute;
 		if (muted) {
 			backend.stopBgm();
-		} else if (currentBgm != null) {
-			backend.playBgm(currentBgm, bgmVolume);
+			for (Sound sound : loopingSfx)
+				backend.stopSfx(sound);
+		} else {
+			if (currentBgm != null)
+				backend.playBgm(currentBgm, bgmVolume);
+			for (Sound sound : loopingSfx)
+				backend.loopSfx(sound, sfxVolume);
 		}
 	}
 
@@ -246,6 +260,7 @@ public final class SoundManager {
 	 */
 	public synchronized void dispose() {
 		currentBgm = null;
+		loopingSfx.clear();
 		backend.dispose();
 	}
 }
