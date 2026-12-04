@@ -118,17 +118,32 @@ public final class AchievementRewards {
 	}
 
 	/**
-	 * Pays an achievement's reward. Call once, when it unlocks.
+	 * Pays an achievement's reward exactly once per profile (GOG-178). The
+	 * coin and diamond files each save the new balance together with the
+	 * reward's id (payReward, GOG-177), so a reward they already include
+	 * is skipped: calling this again, or after the achievement re-locks,
+	 * never pays twice.
 	 *
 	 * @param id Achievement id.
-	 * @return The tier that was paid.
+	 * @return True if the whole reward is saved (now or before); false if
+	 *         a part couldn't be saved yet and should be retried.
 	 */
-	static Tier pay(final String id) {
+	static boolean pay(final String id) {
 		Tier tier = tierFor(id);
-		CurrencyManager.getInstance().addCoins(tier.getCoins());
-		if (tier.getDiamonds() > 0)
-			DiamondManager.getInstance().addDiamonds(tier.getDiamonds());
-		return tier;
+		String reward = rewardId(id);
+		boolean coins = CurrencyManager.getInstance()
+				.payReward(tier.getCoins(), reward);
+		boolean diamonds = tier.getDiamonds() <= 0 || DiamondManager
+				.getInstance().payReward(tier.getDiamonds(), reward);
+		return coins && diamonds;
+	}
+
+	/**
+	 * @param id Achievement id.
+	 * @return Its id in the coin and diamond files' reward list.
+	 */
+	static String rewardId(final String id) {
+		return "achievement_" + id;
 	}
 
 	/**
