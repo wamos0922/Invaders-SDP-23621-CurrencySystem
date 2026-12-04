@@ -8,10 +8,9 @@ package engine.soundEngine;
  * files: as long as a constant and its file name match, both teams can work
  * in parallel without touching each other's lines.</p>
  *
- * <p>Files are resolved from the classpath, so they live in
- * {@code res/sounds/} next to the existing {@code res/graphics} resources.
- * All files must be uncompressed {@code .wav} (PCM), because the Java Sound
- * API cannot play {@code .mp3} or {@code .ogg} out of the box.</p>
+ * <p>Files are resolved from the classpath under the project's {@code res/}
+ * resource root. Audio files are uncompressed {@code .wav} (PCM), because
+ * the Java Sound API cannot play {@code .mp3} or {@code .ogg} out of the box.</p>
  *
  * @author Invaders Sound Team
  */
@@ -82,6 +81,21 @@ public enum Sound {
     CARD_SELECTION_SLIDE("sounds/card-selection/card_slide.wav", Category.SFX),
     /** Endless power-up selection confirmation. */
     CARD_SELECTION_CONFIRM("sounds/card-selection/card_confirm.wav", Category.SFX),
+
+
+	/** Chain Lightning hop sound variants, allowing rapid hops to overlap. */
+	CHAIN_LIGHTNING_LINK_1("sounds/endless_cards/offensive/chain_lightning/link_1.wav", Category.SFX),
+	CHAIN_LIGHTNING_LINK_2("sounds/endless_cards/offensive/chain_lightning/link_2.wav", Category.SFX),
+	CHAIN_LIGHTNING_LINK_3("sounds/endless_cards/offensive/chain_lightning/link_3.wav", Category.SFX),
+	CHAIN_LIGHTNING_LINK_4("sounds/endless_cards/offensive/chain_lightning/link_4.wav", Category.SFX),
+	/** Explosive RPG volley launch. */
+	EXPLOSIVE_RPG_LAUNCH("sounds/endless_cards/offensive/explosive_rpg/launch.wav", Category.SFX),
+	/** Explosive RPG target acquisition and reacquisition. */
+	EXPLOSIVE_RPG_TARGET_LOCK("sounds/endless_cards/offensive/explosive_rpg/target_lock.wav", Category.SFX),
+	/** Explosive RPG impact blast. */
+	EXPLOSIVE_RPG_EXPLOSION("sounds/endless_cards/offensive/explosive_rpg/explosion.wav", Category.SFX),
+	/** Piercing Bullet card projectile passing through an enemy. */
+	PIERCING_BULLET_HIT("sounds/endless_cards/offensive/piercing_bullet/pierce.wav", Category.SFX),
 
 	/** Background music of the title screen. */
 	BGM_TITLE("sounds/bgm_title.wav", Category.BGM),
