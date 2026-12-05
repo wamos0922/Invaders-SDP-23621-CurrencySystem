@@ -140,6 +140,8 @@ public final class PurchaseManager {
 	private String lastSwitchedOn;
 	/** Application logger. */
 	private final Logger logger;
+	/** True while a pending shop purchase journal cannot be recovered. */
+	private boolean shopPurchaseRecoveryFailed;
 
 	/**
 	 * Private constructor, loads whatever was last saved.
@@ -197,7 +199,8 @@ public final class PurchaseManager {
 	public PurchaseResult purchase(final ShopItem item,
 								   final Currency currency, final boolean nightMarket) {
 		// Never start a new purchase while an earlier rollback is pending.
-		if (!FileManager.getInstance().recoverPendingShopPurchase())
+		if (this.shopPurchaseRecoveryFailed
+				|| !FileManager.getInstance().recoverPendingShopPurchase())
 			return PurchaseResult.SAVE_FAILED;
 		if (item == null || ShopCatalog.findById(item.getId()) == null
 				|| currency == null)
@@ -795,36 +798,20 @@ public final class PurchaseManager {
 	}
 
 	/**
-	 * Gives a price back after a purchase that could not be saved.
-	 *
-	 * @param currency
-	 *            Currency that was paid.
-	 * @param price
-	 *            Amount to give back.
-	 * @return true if the refund is saved now; false if it is kept and
-	 *         paid when saving works again (GOG-183).
-	 */
-	private boolean refund(final Currency currency, final int price) {
-		if (currency == Currency.DIAMONDS)
-			return DiamondManager.getInstance().bank(price)
-					== DiamondManager.BankResult.BANKED;
-		return CurrencyManager.getInstance().refund(price);
-	}
-
-	/**
 	 * Loads purchases and the loadout. Never throws: a missing or broken
 	 * file just means owning nothing and using the Standard ship.
 	 */
 	private void load() {
 		boolean recovered = FileManager.getInstance()
 				.recoverPendingShopPurchase();
-		Properties saved = recovered ? null
-				: FileManager.getInstance().loadPendingShopPurchaseOwned();
-		if (saved == null)
-			saved = new Properties();
+		this.shopPurchaseRecoveryFailed = !recovered;
+		// If recovery is blocked by a corrupt/unreadable journal, load the
+		// existing ownership file for read-only use. Never substitute an empty
+		// journal snapshot: doing so would make the next save erase purchases.
+		Properties saved = new Properties();
 		try {
 			File file = getOwnedFile();
-			if (recovered && file.exists()) {
+			if (file.exists()) {
 				try (Reader reader = Files.newBufferedReader(file.toPath(),
 						StandardCharsets.UTF_8)) {
 					saved.load(reader);
@@ -878,6 +865,11 @@ public final class PurchaseManager {
 				this.logger.warning("Skipping unknown ship look " + name);
 			}
 		}
+		if (this.shopPurchaseRecoveryFailed) {
+			this.logger.warning("Shop purchase recovery is pending; "
+					+ "shop ownership will not be modified until recovery succeeds.");
+			return;
+		}
 		if (!Boolean.parseBoolean(saved.getProperty(MIGRATED_KEY, "false"))) {
 			if (migrateOldGear())
 				this.logger.info("Copied gear from the old save as upgrades.");
@@ -904,6 +896,11 @@ public final class PurchaseManager {
 	 * @return false (and logs) when the file could not be written.
 	 */
 	private boolean save() {
+		// A failed recovery makes this instance read-only. Do not retry and
+		// then save stale in-memory state over the restored ownership file;
+		// a fresh manager load is required after recovery succeeds.
+		if (this.shopPurchaseRecoveryFailed)
+			return false;
 		Properties saved = new Properties();
 		for (Map.Entry<String, Integer> entry : this.owned.entrySet())
 			saved.setProperty(OWNED_PREFIX + entry.getKey(),

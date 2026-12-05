@@ -73,6 +73,62 @@ final class ShopPurchaseCrashRegressionTest {
         return null;
     }
 
+    /** Writes a valid existing ownership save before leaving a bad journal. */
+    private ShopItem writeExistingOwnership() throws Exception {
+        ShopItem item = ShopCatalog.getAll().get(0);
+        String contents = "owned." + item.getId() + "=1\n"
+                + "selected.ship=STANDARD\n"
+                + "selected.skin=CLASSIC\n"
+                + "upgrades.migrated=true\n";
+        Files.write(temp.resolve("shop-owned"),
+                contents.getBytes(StandardCharsets.UTF_8));
+        return item;
+    }
+
+    @Test
+    void emptyPendingJournalDoesNotEraseExistingShopOwnership() throws Exception {
+        ShopItem item = writeExistingOwnership();
+        byte[] originalOwnership = Files.readAllBytes(temp.resolve("shop-owned"));
+        Files.write(temp.resolve("pending-shop-purchase.properties"),
+                new byte[0]);
+
+        restartGame();
+        PurchaseManager manager = PurchaseManager.getInstance();
+
+        assertTrue(manager.isOwned(item),
+                "Existing shop ownership must still load while recovery is blocked");
+        assertArrayEquals(originalOwnership,
+                Files.readAllBytes(temp.resolve("shop-owned")),
+                "A corrupt journal must not overwrite the existing ownership file");
+        assertEquals(PurchaseManager.PurchaseResult.SAVE_FAILED,
+                manager.purchase(item, Currency.COINS),
+                "Purchases must remain blocked until the invalid journal is resolved");
+    }
+
+    @Test
+    void invalidBalanceInPendingJournalDoesNotEraseExistingShopOwnership()
+            throws Exception {
+        ShopItem item = writeExistingOwnership();
+        byte[] originalOwnership = Files.readAllBytes(temp.resolve("shop-owned"));
+        String corruptJournal = "currencyFile=coins\noriginalBalance=abc\n"
+                + "shopFileExists=true\nshopOwned.owned." + item.getId()
+                + "=1\n";
+        Files.write(temp.resolve("pending-shop-purchase.properties"),
+                corruptJournal.getBytes(StandardCharsets.UTF_8));
+
+        restartGame();
+        PurchaseManager manager = PurchaseManager.getInstance();
+
+        assertTrue(manager.isOwned(item),
+                "Existing shop ownership must survive an invalid journal balance");
+        assertArrayEquals(originalOwnership,
+                Files.readAllBytes(temp.resolve("shop-owned")),
+                "A journal with an invalid balance must not overwrite shop ownership");
+        assertEquals(PurchaseManager.PurchaseResult.SAVE_FAILED,
+                manager.purchase(item, Currency.COINS),
+                "Purchases must remain blocked until recovery can complete");
+    }
+
     @Test
     void interruptedCoinPurchaseDoesNotLeavePlayerCharged() {
         ShopItem item = affordableItem(Currency.COINS);

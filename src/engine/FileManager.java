@@ -719,7 +719,10 @@ public final class FileManager {
 				transaction.load(in);
 			}
 			return transaction;
-		} catch (IOException e) {
+		} catch (IOException | IllegalArgumentException e) {
+			// A malformed properties escape is just as unsafe as an unreadable
+			// journal. Return an invalid/empty transaction so recovery fails
+			// closed and PurchaseManager keeps the existing ownership read-only.
 			logger.warning("Couldn't read pending shop purchase: "
 					+ e.getMessage());
 			return new Properties();
