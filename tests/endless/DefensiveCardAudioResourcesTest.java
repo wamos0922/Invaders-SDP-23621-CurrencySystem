@@ -8,7 +8,7 @@ import javax.sound.sampled.AudioSystem;
 
 import engine.soundEngine.Sound;
 
-/** Checks that the GOG-120 defensive-card WAV assets exist and are readable. */
+/** Checks that the GOG-122 defensive-card WAV assets exist and are readable. */
 public final class DefensiveCardAudioResourcesTest {
     private static int checks;
 
@@ -39,8 +39,8 @@ public final class DefensiveCardAudioResourcesTest {
                 AudioFormat format = audio.getFormat();
                 check(format.getEncoding().equals(AudioFormat.Encoding.PCM_SIGNED),
                         sound.name() + " uses PCM signed audio");
-                check(format.getChannels() == 1 || format.getChannels() == 2,
-                        sound.name() + " uses mono or stereo audio");
+                check(format.getSampleSizeInBits() == 16 && format.getChannels() == 1,
+                        sound.name() + " uses 16-bit mono audio");
                 check(format.getSampleRate() == 44100.0f,
                         sound.name() + " uses the expected 44.1 kHz sample rate");
                 check(audio.getFrameLength() > 0,

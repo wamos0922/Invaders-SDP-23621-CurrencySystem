@@ -1679,8 +1679,6 @@ public class GameScreen extends Screen {
 			this.lives = 0;
 			this.levelFinished = true;
 		}
-		SoundManager.getInstance().stopSfx(Sound.FREEZE_ENEMY_AMBIENCE);
-		this.freezeAmbiencePlaying = false;
 		this.isRunning = false;
 		this.logger.info(alreadyCleared ? "Quit to menu after clearing the level."
 				: "Quit to menu.");
@@ -2783,13 +2781,25 @@ public class GameScreen extends Screen {
 				|| EndlessCardSelection.getCardLevel(EndlessCardManager.FREEZE_ENEMY) <= 0)
 			return;
 		long now = System.currentTimeMillis();
-		for (EnemyShip enemy : this.enemyShipFormation)
-			if (enemy != null && !enemy.isDestroyed())
-				drawManager.drawFreezeEffect(enemy, now);
+		drawFreezeEnemyFormation(this.enemyShipFormation, drawManager, now);
 		if (this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed())
 			drawManager.drawFreezeEffect(this.enemyShipSpecial, now);
 		if (this.midBoss != null && this.midBoss.isVisible() && !this.midBoss.isDestroyed())
 			drawManager.drawFreezeEffect((Entity) this.midBoss, now);
+	}
+
+	/**
+	 * Draws freeze overlays for a regular enemy formation when one exists.
+	 * Boss waves do not create an EnemyShipFormation, so a null formation is
+	 * expected while Freeze Enemy is active on those waves (GOG-122).
+	 */
+	static void drawFreezeEnemyFormation(final EnemyShipFormation formation,
+	                                     final DrawManager manager, final long now) {
+		if (formation == null)
+			return;
+		for (EnemyShip enemy : formation)
+			if (enemy != null && !enemy.isDestroyed())
+				manager.drawFreezeEffect(enemy, now);
 	}
 
 	/**
