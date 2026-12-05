@@ -97,7 +97,7 @@ public class HighScoreScreen extends Screen {
 		drawManager.initDrawing(this);
 		MenuBackground.drawStars(drawManager, this);
 
-		drawManager.drawScreenTitle(this, MenuItem.HIGH_SCORES.getTitle());
+		drawManager.drawScreenTitle(this, "High scores");
 		drawBoard();
 		drawManager.drawKeyHints(this, "esc or click back");
 

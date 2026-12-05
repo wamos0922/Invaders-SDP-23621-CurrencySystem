@@ -6,7 +6,6 @@ public enum MenuItem {
 	SHIP_SELECT("Customize",7,true),
 	SHOP("Shop",5,true),
 	ACHIEVEMENTS("Achievements",6,true),
-	HIGH_SCORES("High scores",3,true),
 	SETTINGS("Settings",4,true),
 	EXIT("Exit",0,true);
 
