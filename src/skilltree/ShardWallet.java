@@ -31,6 +31,14 @@ public final class ShardWallet {
 	/** Shards per rarity. */
 	private final Map<ShardType, Integer> counts =
 			new EnumMap<ShardType, Integer>(ShardType.class);
+	/**
+	 * "Paid" marks saved in the same file as the shards, e.g. which day's
+	 * daily reward is in this wallet (GOG-180). Keys start with
+	 * {@link #MARK_PREFIX}.
+	 */
+	private final Properties marks = new Properties();
+	/** Key prefix of a paid mark in the save file. */
+	private static final String MARK_PREFIX = "paid.";
 	/** Where the shards are saved. */
 	private final File file;
 	/** Game logger. */
@@ -42,6 +50,9 @@ public final class ShardWallet {
 		Properties saved = SaveFile.read(file);
 		for (ShardType type : ShardType.values())
 			this.counts.put(type, SaveFile.count(saved, key(type)));
+		for (String name : saved.stringPropertyNames())
+			if (name.startsWith(MARK_PREFIX))
+				this.marks.setProperty(name, saved.getProperty(name).trim());
 	}
 
 	/** @return The player's wallet, saved next to the game. */
@@ -128,6 +139,26 @@ public final class ShardWallet {
 	 *         the wallet could not be saved.
 	 */
 	public boolean apply(final int[] change) {
+		return applyWithMark(change, null, null);
+	}
+
+	/**
+	 * Like {@link #apply(int[])}, but also sets a paid mark in the same
+	 * save, so the shards and the mark are written together or not at all
+	 * (GOG-180). A reward paid this way can never be paid twice, and is
+	 * never marked paid without its shards.
+	 *
+	 * @param change
+	 *            Amount per {@link ShardType} ordinal.
+	 * @param mark
+	 *            Mark name, e.g. "daily", or null for none.
+	 * @param value
+	 *            Mark value, e.g. the day.
+	 * @return True if the change and the mark were saved; false if
+	 *         nothing changed.
+	 */
+	public boolean applyWithMark(final int[] change, final String mark,
+			final String value) {
 		for (ShardType type : ShardType.values()) {
 			// long, so a big change can't wrap around past the int limit.
 			long after = (long) get(type) + change[type.ordinal()];
@@ -136,20 +167,39 @@ public final class ShardWallet {
 		}
 		Map<ShardType, Integer> before =
 				new EnumMap<ShardType, Integer>(this.counts);
+		String markBefore = mark == null ? null : getMark(mark);
 		for (ShardType type : ShardType.values())
 			this.counts.put(type, get(type) + change[type.ordinal()]);
+		if (mark != null)
+			this.marks.setProperty(MARK_PREFIX + mark, value);
 		if (!save()) {
 			this.counts.putAll(before);
+			if (mark != null) {
+				if (markBefore == null)
+					this.marks.remove(MARK_PREFIX + mark);
+				else
+					this.marks.setProperty(MARK_PREFIX + mark, markBefore);
+			}
 			this.logger.warning("Couldn't save shards, change undone.");
 			return false;
 		}
 		return true;
 	}
 
+	/**
+	 * @param mark
+	 *            Mark name, e.g. "daily".
+	 * @return Its value, or null if never set (GOG-180).
+	 */
+	public String getMark(final String mark) {
+		return this.marks.getProperty(MARK_PREFIX + mark);
+	}
+
 	private boolean save() {
 		Properties values = new Properties();
 		for (ShardType type : ShardType.values())
 			values.setProperty(key(type), Integer.toString(get(type)));
+		values.putAll(this.marks);
 		return SaveFile.write(this.file, values,
 				"Shards the player owns (GOG-10)");
 	}

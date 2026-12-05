@@ -16,8 +16,10 @@ import skilltree.ShardWallet;
  * challenge is allowed, it just pays nothing until the next reset.
  *
  * Saved per profile in the "challenge-claims" file: the last day and the
- * last week whose reward was paid. Shard Hunter is applied by
- * {@link ShardReward}.
+ * last week whose reward was paid. Since GOG-180 the claim is also saved
+ * with the shards themselves, in the same write, so a reward is never
+ * marked claimed without its shards and never paid twice. Shard Hunter is
+ * applied by {@link ShardReward}.
  */
 public final class ChallengeRewards {
 
@@ -29,6 +31,11 @@ public final class ChallengeRewards {
 	public static final double WEEKLY_MYTHIC_CHANCE = 0.2;
 	/** Save file name. */
 	private static final String FILE_NAME = "challenge-claims";
+	/** Paid marks saved with the shards (GOG-180). */
+	private static final String DAILY_MARK = "daily";
+	private static final String WEEKLY_MARK = "weekly";
+	/** Results text when the shards couldn't be saved; nothing claimed. */
+	static final String COULDNT_PAY = "Couldn't save the shards, try again";
 
 	/** Shared instance. */
 	private static ChallengeRewards instance;
@@ -53,8 +60,10 @@ public final class ChallengeRewards {
 
 	/** @return The player's claims, saved per profile. */
 	public static synchronized ChallengeRewards getInstance() {
-		if (instance == null)
+		if (instance == null) {
 			instance = new ChallengeRewards(SaveFile.locate(FILE_NAME));
+			instance.syncFrom(ShardWallet.getInstance());
+		}
 		return instance;
 	}
 
@@ -112,11 +121,16 @@ public final class ChallengeRewards {
 	 */
 	public String claimDaily(final LocalDate day, final ShardWallet wallet,
 			final double factor) {
+		syncFrom(wallet);
 		if (isDailyClaimed(day))
 			return null;
-		LocalDate before = this.dailyClaimed;
+		int[] paid = ShardReward.pay(wallet, DAILY, factor, DAILY_MARK,
+				day.toString());
+		if (paid == null)
+			return COULDNT_PAY;
 		this.dailyClaimed = day;
-		return payOrUndo(wallet, DAILY, factor, () -> this.dailyClaimed = before);
+		saveClaims();
+		return ShardReward.describe(paid);
 	}
 
 	/**
@@ -135,34 +149,54 @@ public final class ChallengeRewards {
 	 */
 	public String claimWeekly(final LocalDate day, final ShardWallet wallet,
 			final double factor, final Random random) {
+		syncFrom(wallet);
 		if (isWeeklyClaimed(day))
 			return null;
 		int[] reward = WEEKLY.clone();
 		if (random.nextDouble() < WEEKLY_MYTHIC_CHANCE)
 			reward[ShardType.MYTHIC.ordinal()] = 1;
-		LocalDate before = this.weeklyClaimed;
-		this.weeklyClaimed = WeeklyChallenge.weekStart(day);
-		return payOrUndo(wallet, reward, factor,
-				() -> this.weeklyClaimed = before);
+		LocalDate week = WeeklyChallenge.weekStart(day);
+		int[] paid = ShardReward.pay(wallet, reward, factor, WEEKLY_MARK,
+				week.toString());
+		if (paid == null)
+			return COULDNT_PAY;
+		this.weeklyClaimed = week;
+		saveClaims();
+		return ShardReward.describe(paid);
 	}
 
 	/**
-	 * Saves the claim first, then pays, so a crash can't pay twice. If
-	 * either fails, the claim is undone and nothing is paid.
+	 * Reads the paid marks saved with the shards (GOG-180). The wallet is
+	 * the source of truth: a reward is claimed exactly when its shards are
+	 * saved. This file is only a copy for the menus, so if saving it
+	 * failed, the claim comes back from the wallet here.
+	 *
+	 * @param wallet
+	 *            Wallet the rewards are paid into.
 	 */
-	private String payOrUndo(final ShardWallet wallet, final int[] reward,
-			final double factor, final Runnable undo) {
-		if (!save()) {
-			undo.run();
-			return "Couldn't save the reward, try again";
+	void syncFrom(final ShardWallet wallet) {
+		LocalDate daily = date(wallet.getMark(DAILY_MARK));
+		LocalDate weekly = date(wallet.getMark(WEEKLY_MARK));
+		boolean changed = false;
+		if (daily != null && (this.dailyClaimed == null
+				|| daily.isAfter(this.dailyClaimed))) {
+			this.dailyClaimed = daily;
+			changed = true;
 		}
-		int[] paid = ShardReward.pay(wallet, reward, factor);
-		if (paid == null) {
-			undo.run();
-			save();
-			return "Couldn't save the shards, try again";
+		if (weekly != null && (this.weeklyClaimed == null
+				|| weekly.isAfter(this.weeklyClaimed))) {
+			this.weeklyClaimed = weekly;
+			changed = true;
 		}
-		return ShardReward.describe(paid);
+		if (changed)
+			saveClaims();
+	}
+
+	/** Saves the menu copy; the claim itself is already in the wallet. */
+	private void saveClaims() {
+		if (!save())
+			Core.getLogger().warning("Couldn't save challenge claims; "
+					+ "kept with the shards, so nothing is paid twice.");
 	}
 
 	private boolean save() {
@@ -176,8 +210,11 @@ public final class ChallengeRewards {
 	}
 
 	private static LocalDate date(final Properties saved, final String key) {
+		return date(saved.getProperty(key));
+	}
+
+	private static LocalDate date(final String value) {
 		try {
-			String value = saved.getProperty(key);
 			return value == null ? null : LocalDate.parse(value.trim());
 		} catch (DateTimeParseException e) {
 			return null;
