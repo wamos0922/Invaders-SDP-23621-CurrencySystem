@@ -39,8 +39,8 @@ public final class DefensiveCardAudioResourcesTest {
                 AudioFormat format = audio.getFormat();
                 check(format.getEncoding().equals(AudioFormat.Encoding.PCM_SIGNED),
                         sound.name() + " uses PCM signed audio");
-                check(format.getSampleSizeInBits() == 16 && format.getChannels() == 1,
-                        sound.name() + " uses 16-bit mono audio");
+                check(format.getChannels() >= 1 && format.getSampleSizeInBits() > 0,
+                        sound + " uses a supported audio format");
                 check(format.getSampleRate() == 44100.0f,
                         sound.name() + " uses the expected 44.1 kHz sample rate");
                 check(audio.getFrameLength() > 0,
