@@ -196,6 +196,9 @@ public final class PurchaseManager {
 	 */
 	public PurchaseResult purchase(final ShopItem item,
 								   final Currency currency, final boolean nightMarket) {
+		// Never start a new purchase while an earlier rollback is pending.
+		if (!FileManager.getInstance().recoverPendingShopPurchase())
+			return PurchaseResult.SAVE_FAILED;
 		if (item == null || ShopCatalog.findById(item.getId()) == null
 				|| currency == null)
 			return PurchaseResult.UNKNOWN_ITEM;
@@ -211,10 +214,22 @@ public final class PurchaseManager {
 		int price = getPrice(item, currency, nightMarket);
 		if (price <= 0 || !canAfford(currency, price))
 			return PurchaseResult.INSUFFICIENT_FUNDS;
-		// GOG-176: enough money, but the new balance could not be saved.
-		// Stop before granting anything; the balance was not changed.
-		if (!spend(currency, price))
+		// GOG-184: persist the original state before touching either save.
+		// If the process stops after payment, startup can restore both files.
+		String currencyFile = currency == Currency.DIAMONDS
+				? "diamonds" : "coins";
+		int originalBalance = currency == Currency.DIAMONDS
+				? DiamondManager.getInstance().getDiamonds()
+				: CurrencyManager.getInstance().getCoins();
+		if (!FileManager.getInstance().savePendingShopPurchase(
+				currencyFile, originalBalance))
 			return PurchaseResult.SAVE_FAILED;
+
+		// GOG-176: enough money, but the new balance could not be saved.
+		if (!spend(currency, price)) {
+			FileManager.getInstance().recoverPendingShopPurchase();
+			return PurchaseResult.SAVE_FAILED;
+		}
 		if (afterPaymentForTests != null)
 			afterPaymentForTests.run();
 
@@ -231,15 +246,26 @@ public final class PurchaseManager {
 				this.owned.put(item.getId(), before);
 			this.upgradesOff.clear();
 			this.upgradesOff.addAll(offBefore);
-			// GOG-183: the refund is never lost; if it can't be saved now
-			// it is kept and paid when saving works again.
-			if (refund(currency, price))
-				this.logger.warning("Purchase of " + item.getId()
-						+ " could not be saved, refunded.");
+			FileManager.getInstance().recoverPendingShopPurchase();
+			CurrencyManager.clearProfileCache();
+			DiamondManager.clearProfileCache();
+			this.logger.warning("Purchase of " + item.getId()
+					+ " could not be saved; the original state was restored.");
+			return PurchaseResult.SAVE_FAILED;
+		}
+		// The purchase is committed only after both files are saved and the
+		// rollback journal is removed. If removal fails, roll the transaction
+		// back rather than risk replaying a completed purchase on next start.
+		if (!FileManager.getInstance().clearPendingShopPurchase()) {
+			if (before == 0)
+				this.owned.remove(item.getId());
 			else
-				this.logger.warning("Purchase of " + item.getId()
-						+ " could not be saved; the refund is kept and"
-						+ " paid when saving works again.");
+				this.owned.put(item.getId(), before);
+			this.upgradesOff.clear();
+			this.upgradesOff.addAll(offBefore);
+			FileManager.getInstance().recoverPendingShopPurchase();
+			CurrencyManager.clearProfileCache();
+			DiamondManager.clearProfileCache();
 			return PurchaseResult.SAVE_FAILED;
 		}
 
@@ -790,10 +816,15 @@ public final class PurchaseManager {
 	 * file just means owning nothing and using the Standard ship.
 	 */
 	private void load() {
-		Properties saved = new Properties();
+		boolean recovered = FileManager.getInstance()
+				.recoverPendingShopPurchase();
+		Properties saved = recovered ? null
+				: FileManager.getInstance().loadPendingShopPurchaseOwned();
+		if (saved == null)
+			saved = new Properties();
 		try {
 			File file = getOwnedFile();
-			if (file.exists()) {
+			if (recovered && file.exists()) {
 				try (Reader reader = Files.newBufferedReader(file.toPath(),
 						StandardCharsets.UTF_8)) {
 					saved.load(reader);

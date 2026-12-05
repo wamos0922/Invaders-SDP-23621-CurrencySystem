@@ -78,6 +78,11 @@ public final class FileManager {
 	 */
 	private static final String PENDING_COIN_REFUNDS_FILE =
 			"pending-coin-refunds.properties";
+	/** Journal that rolls an interrupted shop purchase back as one transaction (GOG-184). */
+	private static final String PENDING_SHOP_PURCHASE_FILE =
+			"pending-shop-purchase.properties";
+	/** Shop ownership save restored together with a pending purchase. */
+	private static final String SHOP_OWNED_FILE = "shop-owned";
 	/** Default shared font, relative to res/ or src/. */
 	public static final String DEFAULT_FONT = "silkscreen/Silkscreen-Regular.ttf";
 	/** Folder checked for fonts that are not on the classpath. */
@@ -662,6 +667,169 @@ public final class FileManager {
 		}
 	}
 
+
+	/**
+	 * Writes the pre-purchase state before either wallet or ownership is
+	 * changed. If the process stops at any later point, startup restores both
+	 * files from this journal (GOG-184).
+	 *
+	 * @param currencyFile "coins" or "diamonds".
+	 * @param originalBalance balance before the purchase.
+	 * @return true when the rollback journal is safely persisted.
+	 */
+	boolean savePendingShopPurchase(final String currencyFile,
+			final int originalBalance) {
+		if (!COINS_FILE.equals(currencyFile)
+				&& !DIAMONDS_FILE.equals(currencyFile))
+			return false;
+		try {
+			Properties transaction = new Properties();
+			transaction.setProperty("currencyFile", currencyFile);
+			transaction.setProperty("originalBalance",
+					Integer.toString(Math.max(0, originalBalance)));
+			File shopFile = getSaveFile(SHOP_OWNED_FILE);
+			transaction.setProperty("shopFileExists",
+					Boolean.toString(shopFile.isFile()));
+			if (shopFile.isFile()) {
+				Properties shop = new Properties();
+				try (InputStream in = new FileInputStream(shopFile)) {
+					shop.load(in);
+				}
+				for (String key : shop.stringPropertyNames())
+					transaction.setProperty("shopOwned." + key,
+							shop.getProperty(key));
+			}
+			return saveProperties(PENDING_SHOP_PURCHASE_FILE, transaction,
+					"pending shop purchase");
+		} catch (IOException e) {
+			logger.warning("Couldn't prepare shop purchase rollback: "
+					+ e.getMessage());
+			return false;
+		}
+	}
+
+	/** Reads a pending shop transaction; null means there is no journal. */
+	Properties loadPendingShopPurchase() {
+		try {
+			File file = getSaveFile(PENDING_SHOP_PURCHASE_FILE);
+			if (!file.exists())
+				return null;
+			Properties transaction = new Properties();
+			try (InputStream in = new FileInputStream(file)) {
+				transaction.load(in);
+			}
+			return transaction;
+		} catch (IOException e) {
+			logger.warning("Couldn't read pending shop purchase: "
+					+ e.getMessage());
+			return new Properties();
+		}
+	}
+
+	/** Removes the rollback journal after both purchase files were saved. */
+	boolean clearPendingShopPurchase() {
+		try {
+			Files.deleteIfExists(
+					getSaveFile(PENDING_SHOP_PURCHASE_FILE).toPath());
+			return true;
+		} catch (IOException e) {
+			logger.warning("Couldn't clear pending shop purchase: "
+					+ e.getMessage());
+			return false;
+		}
+	}
+
+	/**
+	 * Rolls back an interrupted purchase. Both writes are repeatable; the
+	 * journal is removed only after the original wallet and ownership have
+	 * both been restored.
+	 *
+	 * @return true when no pending purchase remains.
+	 */
+	boolean recoverPendingShopPurchase() {
+		Properties transaction = loadPendingShopPurchase();
+		if (transaction == null)
+			return true;
+		String currencyFile = transaction.getProperty("currencyFile", "");
+		if (!COINS_FILE.equals(currencyFile)
+				&& !DIAMONDS_FILE.equals(currencyFile))
+			return false;
+		final int originalBalance;
+		try {
+			originalBalance = Math.max(0, Integer.parseInt(
+					transaction.getProperty("originalBalance", "")));
+		} catch (NumberFormatException e) {
+			logger.warning("Pending shop purchase journal is corrupt.");
+			return false;
+		}
+		if (!saveBalance(currencyFile, originalBalance,
+				COINS_FILE.equals(currencyFile) ? "coin" : "diamond"))
+			return false;
+
+		if (Boolean.parseBoolean(
+				transaction.getProperty("shopFileExists", "false"))) {
+			Properties shop = new Properties();
+			for (String key : transaction.stringPropertyNames())
+				if (key.startsWith("shopOwned."))
+					shop.setProperty(key.substring("shopOwned.".length()),
+							transaction.getProperty(key));
+			if (!saveProperties(SHOP_OWNED_FILE, shop, "shop purchases"))
+				return false;
+		} else {
+			try {
+				Files.deleteIfExists(getSaveFile(SHOP_OWNED_FILE).toPath());
+			} catch (IOException e) {
+				logger.warning("Couldn't restore shop ownership: "
+						+ e.getMessage());
+				return false;
+			}
+		}
+		try {
+			Files.deleteIfExists(
+					getSaveFile(PENDING_SHOP_PURCHASE_FILE).toPath());
+			return true;
+		} catch (IOException e) {
+			logger.warning("Couldn't clear pending shop purchase: "
+					+ e.getMessage());
+			return false;
+		}
+	}
+
+	/**
+	 * Returns the original shop ownership snapshot when a rollback is still
+	 * pending. This prevents loading a partially written new ownership save.
+	 */
+	Properties loadPendingShopPurchaseOwned() {
+		Properties transaction = loadPendingShopPurchase();
+		if (transaction == null)
+			return null;
+		Properties shop = new Properties();
+		for (String key : transaction.stringPropertyNames())
+			if (key.startsWith("shopOwned."))
+				shop.setProperty(key.substring("shopOwned.".length()),
+						transaction.getProperty(key));
+		return shop;
+	}
+
+	/** Returns the journal's original balance for a wallet that can't yet be restored. */
+	private Integer pendingShopPurchaseBalance(final String currencyFile) {
+		Properties transaction = loadPendingShopPurchase();
+		if (transaction == null
+				|| !currencyFile.equals(transaction.getProperty("currencyFile")))
+			return null;
+		try {
+			return Math.max(0, Integer.parseInt(
+					transaction.getProperty("originalBalance", "")));
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	/** Restores a pending purchase before any ordinary balance is loaded. */
+	private boolean recoverBeforeBalanceLoad() {
+		return recoverPendingShopPurchase();
+	}
+
 	/**
 	 * Reads the shop coin refunds still owed (GOG-183).
 	 *
@@ -948,6 +1116,11 @@ public final class FileManager {
 	 * @return Saved balance, never negative.
 	 */
 	private int loadBalance(final String fileName, final String label) {
+		if (!recoverBeforeBalanceLoad()) {
+			Integer original = pendingShopPurchaseBalance(fileName);
+			if (original != null)
+				return original.intValue();
+		}
 		if (DIAMONDS_FILE.equals(fileName)) {
 			Properties transaction = loadPendingResourceTransaction();
 			if (isCompleteResourceTransaction(transaction)) {
