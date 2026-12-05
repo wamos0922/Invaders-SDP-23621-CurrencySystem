@@ -28,13 +28,15 @@ public final class ChallengeItemRunTest {
         // The bug: a challenge stage at level 14 got the previous run back.
         check(ItemSystem.forLevel(14) == previous, "forLevel above 1 should reuse the current run");
 
-        // The fix: the challenge starts a fresh run before its first stage.
+        // The fix: the challenge drops the previous run before its first
+        // stage. The first stage builds the fresh run, after it has set
+        // the selected ship's skill bonuses (GOG-189).
         DailyChallenge.startFreshItemRun(Collections.<String>emptyList());
-        ItemSystem fresh = ItemSystem.current();
+        check(ItemSystem.current() == null, "challenge still holds the previous run's items");
+        ItemSystem fresh = ItemSystem.forLevel(14);
         check(fresh != null && fresh != previous, "challenge still uses the previous run's items");
 
         // Stages of the same challenge share that fresh run.
-        check(ItemSystem.forLevel(14) == fresh, "stage 1 did not use the fresh run");
         check(ItemSystem.forLevel(30) == fresh, "stage 2 did not keep the challenge's items");
 
         // The next challenge gets its own fresh run again.
