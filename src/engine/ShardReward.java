@@ -94,8 +94,29 @@ public final class ShardReward {
 	 */
 	public static int[] pay(final ShardWallet wallet, final int[] amounts,
 			final double factor) {
+		return pay(wallet, amounts, factor, null, null);
+	}
+
+	/**
+	 * Pays a reward and saves its paid mark in the same write as the
+	 * shards (GOG-180), see {@link ShardWallet#applyWithMark}.
+	 *
+	 * @param wallet
+	 *            Wallet to pay into.
+	 * @param amounts
+	 *            Reward before the factor.
+	 * @param factor
+	 *            1.0, or 1.1 with Shard Hunter.
+	 * @param mark
+	 *            Mark name, or null for none.
+	 * @param value
+	 *            Mark value.
+	 * @return Shards paid, or null if nothing was saved.
+	 */
+	public static int[] pay(final ShardWallet wallet, final int[] amounts,
+			final double factor, final String mark, final String value) {
 		int[] paid = scale(amounts, factor);
-		if (!wallet.apply(paid))
+		if (!wallet.applyWithMark(paid, mark, value))
 			return null;
 		synchronized (ShardReward.class) {
 			lastPaid = paid.clone();
