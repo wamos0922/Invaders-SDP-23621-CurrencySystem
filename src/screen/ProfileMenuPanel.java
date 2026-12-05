@@ -54,6 +54,14 @@ public final class ProfileMenuPanel extends JPanel {
     private int selected;
     private int scrollOffset;
 
+    // GOG-194: modal state belongs to this panel, not a second Swing window.
+    private static final int CONFIRM_CANCEL = 0;
+    private static final int CONFIRM_DELETE = 1;
+    private static final Rectangle CANCEL_BUTTON = new Rectangle(66, 307, 144, 38);
+    private static final Rectangle DELETE_BUTTON = new Rectangle(238, 307, 144, 38);
+    private StorySaveManager.Slot pendingDelete;
+    private int confirmSelection = CONFIRM_CANCEL;
+
     public ProfileMenuPanel(Consumer<Choice> callback) {
         this.onSelected = callback;
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
@@ -115,6 +123,10 @@ public final class ProfileMenuPanel extends JPanel {
         bind("W", "upW", () -> move(-1));
         bind("DOWN", "down", () -> move(1));
         bind("S", "downS", () -> move(1));
+        bind("LEFT", "confirmLeft", () -> { if (pendingDelete != null) selectConfirmation(CONFIRM_CANCEL); });
+        bind("A", "confirmA", () -> { if (pendingDelete != null) selectConfirmation(CONFIRM_CANCEL); });
+        bind("RIGHT", "confirmRight", () -> { if (pendingDelete != null) selectConfirmation(CONFIRM_DELETE); });
+        bind("D", "confirmD", () -> { if (pendingDelete != null) selectConfirmation(CONFIRM_DELETE); });
         bind("pressed ENTER", "enterPress", () -> enterPressedHere = true);
         bind("released ENTER", "enter", () -> {
             if (enterPressedHere) { enterPressedHere = false; confirm(); }
@@ -143,6 +155,10 @@ public final class ProfileMenuPanel extends JPanel {
 
     private void move(int by) {
         if (finished || options.isEmpty()) return;
+        if (pendingDelete != null) {
+            selectConfirmation(Math.floorMod(confirmSelection + by, 2));
+            return;
+        }
         selected = Math.floorMod(selected + by, options.size());
         if (showingSaves) {
             if (selected < scrollOffset) scrollOffset = selected;
@@ -155,6 +171,10 @@ public final class ProfileMenuPanel extends JPanel {
 
     private void confirm() {
         if (finished || options.isEmpty()) return;
+        if (pendingDelete != null) {
+            resolveDeletion();
+            return;
+        }
         if (!showingSaves) {
             if (selected == 0) finish(Choice.newGame());
             else if (selected == 1) showSaves(false);
@@ -171,32 +191,53 @@ public final class ProfileMenuPanel extends JPanel {
         }
     }
 
-    /** GOG-194: explicit confirmation; closing the dialog is also cancellation. */
+    /** GOG-194: open the confirmation inside the game; Cancel is always the default. */
     private void confirmDeletion(StorySaveManager.Slot slot) {
-        Object[] choices = { "Delete", "Cancel" };
-        int answer = JOptionPane.showOptionDialog(this,
-                new Object[] { "Permanently delete profile \"" + slot.name + "\"?",
-                        "Story progress, currencies, equipment and settings will be lost." },
-                "Delete Profile", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE,
-                null, choices, choices[1]);
-        // A dialog may consume the release of the key that opened it.
+        pendingDelete = slot;
+        confirmSelection = CONFIRM_CANCEL;
+        clearConfirmationInput();
+        repaint();
+    }
+
+    private void clearConfirmationInput() {
+        // Prevent the key or mouse press that opened the overlay from confirming it.
         enterPressedHere = false;
         spacePressedHere = false;
         pressedRow = -1;
-        if (answer == 0) {
-            try {
-                StorySaveManager.delete(slot);
-            } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "Could not finish deleting profile:\n" + ex.getMessage(),
-                        "Delete Error", JOptionPane.ERROR_MESSAGE);
-            }
-            showSaves(true); // Refresh even if cleanup reported an error.
+    }
+
+    private void closeDeletion() {
+        pendingDelete = null;
+        confirmSelection = CONFIRM_CANCEL;
+        clearConfirmationInput();
+        repaint();
+    }
+
+    private void selectConfirmation(int index) {
+        if (index < CONFIRM_CANCEL || index > CONFIRM_DELETE || index == confirmSelection) return;
+        confirmSelection = index;
+        MenuSounds.playMove();
+        repaint();
+    }
+
+    private void resolveDeletion() {
+        StorySaveManager.Slot slot = pendingDelete;
+        boolean confirmed = confirmSelection == CONFIRM_DELETE;
+        closeDeletion();
+        if (!confirmed || slot == null) return;
+        try {
+            StorySaveManager.delete(slot);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Could not finish deleting profile:\n" + ex.getMessage(),
+                    "Delete Error", JOptionPane.ERROR_MESSAGE);
         }
+        showSaves(true); // Refresh even if cleanup reported an error.
         requestFocusInWindow();
     }
 
     private void back() {
-        if (showingSaves) showHome();
+        if (pendingDelete != null) closeDeletion();
+        else if (showingSaves) showHome();
         else finish(null);
     }
 
@@ -232,7 +273,7 @@ public final class ProfileMenuPanel extends JPanel {
             }
         });
         addMouseWheelListener(e -> {
-            if (showingSaves && !finished) {
+            if (showingSaves && !finished && pendingDelete == null) {
                 int wheel = e.getWheelRotation();
                 if (wheel != 0) move(wheel > 0 ? 1 : -1);
             }
@@ -243,6 +284,12 @@ public final class ProfileMenuPanel extends JPanel {
         if (finished || getWidth() <= 0 || getHeight() <= 0) return -1;
         int x = (int) (e.getX() * WIDTH / (double) getWidth());
         int y = (int) (e.getY() * HEIGHT / (double) getHeight());
+        // The underlying profile rows are not interactive while the overlay is open.
+        if (pendingDelete != null) {
+            if (CANCEL_BUTTON.contains(x, y)) return CONFIRM_CANCEL;
+            if (DELETE_BUTTON.contains(x, y)) return CONFIRM_DELETE;
+            return -1;
+        }
         if (x < 45 || x > WIDTH - 45) return -1;
         int firstY = showingSaves ? 188 : 265;
         int visible = showingSaves ? Math.min(VISIBLE_SAVES,
@@ -256,7 +303,12 @@ public final class ProfileMenuPanel extends JPanel {
     }
 
     private void selectMouse(int index) {
-        if (finished || index < 0 || index >= options.size() || selected == index) return;
+        if (finished) return;
+        if (pendingDelete != null) {
+            selectConfirmation(index);
+            return;
+        }
+        if (index < 0 || index >= options.size() || selected == index) return;
         selected = index;
         MenuSounds.playMove();
         repaint();
@@ -279,7 +331,55 @@ public final class ProfileMenuPanel extends JPanel {
         g.setColor(GRAY);
         g.setFont(SMALL_FONT);
         center(g, "ARROWS / W S  |  ENTER  |  ESC BACK", HEIGHT - 24);
+        if (pendingDelete != null) drawDeleteConfirmation(g);
         g.dispose();
+    }
+
+    private void drawDeleteConfirmation(Graphics2D g) {
+        g.setColor(new Color(0, 0, 0, 195));
+        g.fillRect(0, 0, WIDTH, HEIGHT);
+        g.setColor(new Color(12, 17, 27));
+        g.fillRect(36, 153, 376, 234);
+        g.setColor(new Color(185, 65, 65));
+        g.drawRect(36, 153, 375, 233);
+        g.drawLine(53, 200, 395, 200);
+        g.setFont(TITLE_FONT);
+        g.setColor(new Color(255, 85, 85));
+        center(g, "DELETE PROFILE?", 186);
+        g.setFont(NORMAL_FONT);
+        g.setColor(WHITE);
+        center(g, "Permanently delete", 224);
+        String name = pendingDelete.name;
+        FontMetrics metrics = g.getFontMetrics();
+        if (metrics.stringWidth(name) > 328) {
+            while (!name.isEmpty() && metrics.stringWidth(name + "...") > 328)
+                name = name.substring(0, name.length() - 1);
+            name += "...";
+        }
+        center(g, name, 246);
+        g.setFont(SMALL_FONT);
+        g.setColor(GRAY);
+        center(g, "Progress, currency, equipment and settings", 271);
+        center(g, "will be permanently lost.", 286);
+        drawConfirmationButton(g, CANCEL_BUTTON, "CANCEL", CONFIRM_CANCEL, GREEN);
+        drawConfirmationButton(g, DELETE_BUTTON, "DELETE", CONFIRM_DELETE, new Color(255, 85, 85));
+        g.setFont(SMALL_FONT);
+        g.setColor(GRAY);
+        center(g, "ARROWS / WASD | ENTER / SPACE | ESC CANCEL", 369);
+    }
+
+    private void drawConfirmationButton(Graphics2D g, Rectangle bounds,
+                                        String label, int index, Color accent) {
+        boolean highlighted = confirmSelection == index;
+        g.setColor(highlighted ? new Color(37, 42, 51) : new Color(18, 24, 35));
+        g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+        g.setColor(highlighted ? accent : GRAY);
+        g.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
+        g.setFont(highlighted ? SELECTED_FONT : NORMAL_FONT);
+        String text = highlighted ? "> " + label + " <" : label;
+        FontMetrics metrics = g.getFontMetrics();
+        g.drawString(text, bounds.x + (bounds.width - metrics.stringWidth(text)) / 2,
+                bounds.y + (bounds.height - metrics.getHeight()) / 2 + metrics.getAscent());
     }
 
     private void drawStarfield(Graphics2D g) {
