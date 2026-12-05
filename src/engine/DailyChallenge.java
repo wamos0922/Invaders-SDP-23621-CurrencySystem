@@ -311,12 +311,16 @@ public final class DailyChallenge {
 	 * challenge stages start higher. Items still carry over between the
 	 * stages of the same challenge.
 	 *
+	 * GOG-189: this only drops the previous run. The new run is built by
+	 * the first stage's GameScreen, right after it sets the selected ship's
+	 * skill tree bonuses, like Story and Shard Space. Building it here used
+	 * the bonuses left over from the previous run or ship instead.
+	 *
 	 * @param equipment
 	 *            Item ids equipped for the challenge.
 	 */
 	public static void startFreshItemRun(final List<String> equipment) {
 		ItemSystem.setRunEquipment(equipment);
-		ItemSystem.forLevel(1);
 	}
 
 	/**
