@@ -90,6 +90,17 @@ public final class DailyChallengeTest {
         DailyChallenge.setRewardHandler(null);
 
         randomBossesEachAttempt();
+
+        // HUD stage (GOG-156): set per stage, cleared when the run ends.
+        DailyChallenge.setRunning(true);
+        DailyChallenge.setStage(2, 6, false);
+        check(DailyChallenge.getStageNumber() == 2 && DailyChallenge.getStageTotal() == 6
+                && !DailyChallenge.isBossStage(), "HUD stage 2 of 6");
+        DailyChallenge.setStage(6, 6, true);
+        check(DailyChallenge.isBossStage(), "HUD final boss stage");
+        DailyChallenge.setRunning(false);
+        check(DailyChallenge.getStageNumber() == 0 && DailyChallenge.getStageTotal() == 0
+                && !DailyChallenge.isBossStage(), "HUD stage cleared after the run");
         System.out.println("DailyChallengeTest: " + checks + " checks passed");
     }
 
@@ -100,7 +111,7 @@ public final class DailyChallengeTest {
         List<DailyChallenge.Stage> weekly = engine.WeeklyChallenge.stagesFor(day);
         for (DailyChallenge.Stage s : weekly)
             if (s.isBoss())
-                check(s.describe().equals("??? boss"), "menu hides the boss: " + s.describe());
+                check(s.describe().endsWith("??? boss"), "menu hides the boss: " + s.describe());
         Set<Integer> dailyBosses = new HashSet<Integer>();
         Set<String> weeklyPairs = new HashSet<String>();
         Random random = new Random(47);

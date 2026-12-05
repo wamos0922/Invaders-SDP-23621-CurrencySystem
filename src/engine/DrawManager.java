@@ -1177,6 +1177,30 @@ public final class DrawManager {
 				EndlessBosses.isBossWave(wave) ? Color.RED : Color.GREEN);
 	}
 
+	/**
+	 * Challenges (GOG-156): the same top-centre spot shows the stage's
+	 * place in the run, "WAVE 2/6", or "FINAL WAVE" on the last stage,
+	 * instead of the story level the stage is built from. The value is
+	 * red on a boss stage.
+	 *
+	 * @param screen
+	 *            Screen to draw on.
+	 * @param stage
+	 *            Stage being played, 1-based.
+	 * @param total
+	 *            Number of stages in the run.
+	 * @param boss
+	 *            True for a boss stage.
+	 */
+	public void drawChallengeStage(final Screen screen, final int stage,
+			final int total, final boolean boss) {
+		Color color = boss ? Color.RED : Color.GREEN;
+		if (stage == total)
+			drawTopIndicator(screen, "FINAL", "WAVE", color);
+		else
+			drawTopIndicator(screen, "WAVE", stage + "/" + total, color);
+	}
+
 	/** Draws a white label and a coloured value, centred at the top. */
 	private void drawTopIndicator(final Screen screen, final String label,
 			final String valueString, final Color valueColor) {

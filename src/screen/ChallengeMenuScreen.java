@@ -217,13 +217,15 @@ public class ChallengeMenuScreen extends Screen {
 		this.drawManager.drawCenteredRegularString(this,
 				weekly ? "This week's weekly" : "Today's daily", y,
 				Color.GREEN);
+		// Tighter rows so the weekly's six stages leave room for the
+		// countdown above the key hints (GOG-156).
 		for (int i = 0; i < stages.size(); i++) {
-			y += 22;
-			this.drawManager.drawCenteredRegularString(this, (i + 1) + ". "
-					+ stages.get(i).describe(), y, Color.WHITE);
+			y += 19;
+			this.drawManager.drawCenteredRegularString(this,
+					stages.get(i).describe(), y, Color.WHITE);
 		}
-		y = drawReward(weekly, y + 26);
-		y += 28;
+		y = drawReward(weekly, y + 22);
+		y += 22;
 		LocalDateTime now = LocalDateTime.now();
 		this.drawManager.drawCenteredRegularString(this, weekly
 				? "New weekly in " + DailyChallenge.formatCountdown(

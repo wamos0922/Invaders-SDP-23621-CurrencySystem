@@ -97,7 +97,7 @@ public final class WeeklyChallenge {
 			stages.add(new DailyChallenge.Stage(DailyChallenge.levelOf(act,
 					StoryMode.LEVELS_PER_CHAPTER), act, true));
 		}
-		return stages;
+		return DailyChallenge.numbered(stages);
 	}
 
 	/** @return This week's stages, by the computer's local date. */
