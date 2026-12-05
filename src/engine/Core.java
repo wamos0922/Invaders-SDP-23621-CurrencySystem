@@ -572,11 +572,17 @@ public final class Core {
 						// achievements (GOG-142).
 						boolean newBest = EndlessBestWave.record(
 								summary.getLastWaveCleared() + 1);
+						// Best score before this run; the score screen
+						// saves it under the profile name (GOG-158).
+						int bestScoreBefore = EndlessHighScores.best();
+						boolean newBestScore =
+								summary.getScore() > bestScoreBefore;
 						EndlessMode.fireRunEnded(summary);
 						// Show the run's result before the score screen.
 						currentScreen = new EndlessSummaryScreen(width,
 								height, FPS, summary, EndlessBestWave.get(),
-								newBest);
+								newBest, Math.max(bestScoreBefore,
+										summary.getScore()), newBestScore);
 						frame.setScreen(currentScreen);
 					} else {
 						gameState = withPendingDiamonds(gameState, 0);
@@ -598,13 +604,6 @@ public final class Core {
 					if (endless && returnCode == 2) {
 						returnCode = 8;
 					}
-					break;
-
-				case 3:
-					currentScreen =
-							new HighScoreScreen(width, height, FPS);
-
-					returnCode = frame.setScreen(currentScreen);
 					break;
 
 				case 4:

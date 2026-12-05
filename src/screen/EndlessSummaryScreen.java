@@ -28,6 +28,10 @@ public class EndlessSummaryScreen extends Screen {
 	private final int bestWave;
 	/** True if this run set a new best wave. */
 	private final boolean newBest;
+	/** Best endless score of this profile, this run included (GOG-158). */
+	private final int bestScore;
+	/** True if this run set a new best score (GOG-158). */
+	private final boolean newBestScore;
 	/** Achievements unlocked as the run ended (GOG-143). */
 	private final java.util.List<engine.Achievement> unlocked;
 	/**
@@ -50,14 +54,21 @@ public class EndlessSummaryScreen extends Screen {
 	 *            Best wave reached in any run, this one included.
 	 * @param newBest
 	 *            True if this run set a new best wave.
+	 * @param bestScore
+	 *            Best endless score, this run included (GOG-158).
+	 * @param newBestScore
+	 *            True if this run set a new best score.
 	 */
 	public EndlessSummaryScreen(final int width, final int height,
 			final int fps, final EndlessRunSummary summary,
-			final int bestWave, final boolean newBest) {
+			final int bestWave, final boolean newBest, final int bestScore,
+			final boolean newBestScore) {
 		super(width, height, fps);
 		this.summary = summary;
 		this.bestWave = bestWave;
 		this.newBest = newBest;
+		this.bestScore = bestScore;
+		this.newBestScore = newBestScore;
 		// GOG-143: achievements unlocked as the run ended (Endless Veteran).
 		this.unlocked = Core.getAchievementManager().takeRunEndedUnlocks();
 		this.keysReleased = false;
@@ -111,6 +122,14 @@ public class EndlessSummaryScreen extends Screen {
 		y = stat("Bosses beaten", this.summary.getBossesBeaten(), y);
 		y = stat("Enemies destroyed", this.summary.getKills(), y);
 		y = stat("Score", this.summary.getScore(), y);
+		// Best score next to the best wave (GOG-158).
+		if (this.newBestScore)
+			this.drawManager.drawCenteredRegularString(this,
+					"New best score!", y, Color.YELLOW);
+		else
+			this.drawManager.drawCenteredRegularString(this,
+					"Best score: " + this.bestScore, y, MUTED);
+		y += LINE;
 
 		y += LINE;
 		this.drawManager.drawDiamondBalance(this,
