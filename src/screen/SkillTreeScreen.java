@@ -228,7 +228,8 @@ public class SkillTreeScreen extends Screen {
 	/** Buys the selected node with shards, and says what happened. */
 	private void tryUnlock() {
 		SkillNode node = selected();
-		switch (SkillTreeProgress.getInstance().unlock(ship(), node)) {
+		SkillTreeProgress progress = SkillTreeProgress.getInstance();
+		switch (progress.unlock(ship(), node)) {
 			case OK:
 				this.message = node.getName() + " unlocked";
 				this.messageColor = Color.GREEN;
@@ -246,7 +247,9 @@ public class SkillTreeScreen extends Screen {
 				this.messageColor = RED;
 				break;
 			default:
-				this.message = "Couldn't save - try again";
+				this.message = progress.hasPendingRefund()
+						? "Refund pending - retrying"
+						: "Couldn't save - try again";
 				this.messageColor = RED;
 				break;
 		}

@@ -1,6 +1,8 @@
 package skilltree;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -71,11 +73,14 @@ public final class SkillTreeProgress {
 			new EnumMap<ShipType, Integer>(ShipType.class);
 	/** Where progress is saved. */
 	private final File file;
+	/** Durable retry record when a failed unlock could not be refunded. */
+	private final File refundFile;
 	/** Wallet that pays for nodes. */
 	private final ShardWallet wallet;
 
 	private SkillTreeProgress(final File file, final ShardWallet wallet) {
 		this.file = file;
+		this.refundFile = file.toPath().resolveSibling(FILE_NAME + ".refund").toFile();
 		this.wallet = wallet;
 		Properties saved = SaveFile.read(file);
 		this.armor = Math.min(SkillBranch.ARMOR.size(),
@@ -174,6 +179,13 @@ public final class SkillTreeProgress {
 	}
 
 	/**
+	 * @return True while a failed unlock still needs its shard refund saved.
+	 */
+	public boolean hasPendingRefund() {
+		return this.refundFile.exists();
+	}
+
+	/**
 	 * Buys a node: it must be the next one in its branch, and the wallet
 	 * must have every shard it costs. Pays and saves, all or nothing; if
 	 * the game stops halfway, the next start finishes or undoes it.
@@ -208,19 +220,99 @@ public final class SkillTreeProgress {
 		// 2. Save the node.
 		setOwned(ship, node.getBranch(), target);
 		if (!save()) {
-			// Give the shards back and drop the note, in one save.
+			// The node was not saved. Restore the in-memory tree immediately.
+			setOwned(ship, node.getBranch(), node.getIndex());
+			String pending = note(key(ship, node.getBranch()), target, cost);
+			// Record the refund intent separately before trying the wallet save.
+			// The wallet and tree files may both be unwritable at this point.
+			if (!writeRefundIntent(pending))
+				LOGGER.severe("Could not record the pending skill unlock refund.");
 			if (this.wallet.applyWithMark(cost, PENDING_MARK, null)) {
-				setOwned(ship, node.getBranch(), node.getIndex());
+				clearRefundIntent();
 				return Unlock.SAVE_FAILED;
 			}
-			// Paid and noted: the next start saves the node.
-			LOGGER.warning("Skill unlock is paid and will be saved later.");
-			return Unlock.OK;
+			LOGGER.warning("Skill unlock failed; its shard refund will be retried.");
+			return Unlock.SAVE_FAILED;
 		}
 		// 3. Done. If dropping the note fails, the next start sees the
 		// node saved and drops it then.
 		this.wallet.applyWithMark(new int[cost.length], PENDING_MARK, null);
 		return Unlock.OK;
+	}
+
+	/**
+	 * Retries a refund recorded after both the skill-tree save and the first
+	 * wallet refund save failed (GOG-185). This record takes precedence over
+	 * the normal GOG-186 completion note: a failed unlock must be refunded,
+	 * never completed on a later start.
+	 */
+	private boolean recoverPendingRefund() {
+		if (!this.refundFile.exists())
+			return true;
+		Properties saved = SaveFile.read(this.refundFile);
+		String pending = saved.getProperty("pending");
+		if (pending == null || pending.trim().isEmpty()) {
+			LOGGER.warning("Unreadable skill unlock refund record; retry will be kept.");
+			return false;
+		}
+		String walletNote = this.wallet.getMark(PENDING_MARK);
+		// The refund may already have been saved even if removing this
+		// sidecar failed. Do not pay it twice.
+		if (walletNote == null) {
+			clearRefundIntent();
+			return !this.refundFile.exists();
+		}
+		if (!pending.equals(walletNote)) {
+			LOGGER.warning("Skill unlock refund does not match the wallet note; retry deferred.");
+			return false;
+		}
+		try {
+			int[] cost = costFromNote(pending);
+			if (!this.wallet.applyWithMark(cost, PENDING_MARK, null)) {
+				LOGGER.warning("Couldn't save skill unlock refund; it will be retried.");
+				return false;
+			}
+			clearRefundIntent();
+			return !this.refundFile.exists();
+		} catch (RuntimeException e) {
+			LOGGER.warning("Unreadable skill unlock refund record; retry deferred.");
+			return false;
+		}
+	}
+
+	/** Saves the exact wallet note as a durable refund instruction. */
+	private boolean writeRefundIntent(final String pending) {
+		Properties values = new Properties();
+		values.setProperty("pending", pending);
+		return SaveFile.write(this.refundFile, values,
+				"Retry a failed skill unlock refund (GOG-185)");
+	}
+
+	/** Removes the refund instruction after the wallet confirms the refund. */
+	private void clearRefundIntent() {
+		try {
+			Files.deleteIfExists(this.refundFile.toPath());
+		} catch (IOException e) {
+			LOGGER.warning("Could not remove completed skill unlock refund record.");
+		}
+	}
+
+	/** Reads the cost stored in a pending wallet note. */
+	private static int[] costFromNote(final String pending) {
+		String[] parts = pending.split(";", -1);
+		if (parts.length != 3 || parts[0].trim().isEmpty()
+				|| Integer.parseInt(parts[1].trim()) <= 0)
+			throw new IllegalArgumentException(pending);
+		String[] amounts = parts[2].split(",", -1);
+		int[] cost = new int[ShardType.values().length];
+		if (amounts.length != cost.length)
+			throw new IllegalArgumentException(pending);
+		for (int i = 0; i < cost.length; i++) {
+			cost[i] = Integer.parseInt(amounts[i].trim());
+			if (cost[i] < 0)
+				throw new IllegalArgumentException(pending);
+		}
+		return cost;
 	}
 
 	/**
@@ -232,6 +324,8 @@ public final class SkillTreeProgress {
 	 * @return True if no unlock is left waiting.
 	 */
 	private boolean recoverPendingUnlock() {
+		if (!recoverPendingRefund())
+			return false;
 		String pending = this.wallet.getMark(PENDING_MARK);
 		if (pending == null)
 			return true;

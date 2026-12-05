@@ -231,4 +231,48 @@ final class SkillTreeUnlockRegressionTest {
         assertEquals("2026-12-05", ShardWallet.forFile(walletFile).getMark("daily"),
                 "GOG-180's daily claim survives");
     }
+
+    @Test void failedTreeSaveAndFailedRefundAreRetriedWithoutUnlocking() throws Exception {
+        SkillTreeProgress progress = reload();
+        Path treeBlocker = block(treeFile);
+
+        // Let the initial payment succeed, then block the wallet save so
+        // the refund cannot be persisted after the tree save fails.
+        SkillTreeProgress.afterPaymentForTests = () -> {
+            try {
+                block(walletFile);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        };
+
+        Unlock result = progress.unlock(ShipType.STANDARD, armor.get(0));
+        SkillTreeProgress.afterPaymentForTests = null;
+
+        assertTrue(progress.hasPendingRefund(), "A failed refund must leave a durable retry record");
+
+        // The tree is readable again, but keep the wallet blocked to prove
+        // that a failed retry remains pending instead of completing the node.
+        Files.delete(treeBlocker);
+        SkillTreeProgress firstRetry = reload();
+        assertTrue(firstRetry.hasPendingRefund(), "The refund must stay pending while saving still fails");
+        assertEquals(NodeState.AVAILABLE, firstRetry.state(ShipType.STANDARD, armor.get(0)),
+                "A failed refund retry must not unlock the node");
+
+        // Once the wallet can be written again, the next retry must refund it.
+        Files.delete(walletFile.toPath().resolveSibling(walletFile.getName() + ".tmp"));
+        SkillTreeProgress restarted = reload();
+        ShardWallet wallet = ShardWallet.forFile(walletFile);
+
+        assertAll("A failed unlock must be refunded, not completed later",
+                () -> assertEquals(Unlock.SAVE_FAILED, result,
+                        "The player should be told the unlock did not complete"),
+                () -> assertEquals(NodeState.AVAILABLE,
+                        restarted.state(ShipType.STANDARD, armor.get(0)),
+                        "The skill tree must keep its original progress"),
+                () -> assertArrayEquals(full(), left(wallet),
+                        "The original shard balance must be restored"),
+                () -> assertNull(wallet.getMark(NOTE),
+                        "The pending refund must be cleared after it succeeds"));
+    }
 }
