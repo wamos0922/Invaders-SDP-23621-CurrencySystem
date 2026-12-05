@@ -153,7 +153,8 @@ public final class ShardWallet {
 	 * @param mark
 	 *            Mark name, e.g. "daily", or null for none.
 	 * @param value
-	 *            Mark value, e.g. the day.
+	 *            Mark value, e.g. the day; null removes the mark
+	 *            (GOG-186).
 	 * @return True if the change and the mark were saved; false if
 	 *         nothing changed.
 	 */
@@ -170,7 +171,9 @@ public final class ShardWallet {
 		String markBefore = mark == null ? null : getMark(mark);
 		for (ShardType type : ShardType.values())
 			this.counts.put(type, get(type) + change[type.ordinal()]);
-		if (mark != null)
+		if (mark != null && value == null)
+			this.marks.remove(MARK_PREFIX + mark);
+		else if (mark != null)
 			this.marks.setProperty(MARK_PREFIX + mark, value);
 		if (!save()) {
 			this.counts.putAll(before);
