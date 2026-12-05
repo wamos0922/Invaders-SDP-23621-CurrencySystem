@@ -6,8 +6,8 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 
-import engine.Cooldown;
 import engine.Core;
+import engine.EndlessHighScores;
 import engine.GameState;
 import engine.Score;
 
@@ -19,10 +19,7 @@ import engine.Score;
  */
 public class ScoreScreen extends Screen {
 
-	private static final int SELECTION_TIME = 200;
 	private static final int MAX_HIGH_SCORE_NUM = 7;
-	private static final int FIRST_CHAR = 65;
-	private static final int LAST_CHAR = 90;
 
 	private int score;
 	private int livesRemaining;
@@ -34,9 +31,8 @@ public class ScoreScreen extends Screen {
 
 	private final boolean highScoresEnabled;
 
-	private char[] name;
-	private int nameCharSelected;
-	private Cooldown selectionCooldown;
+	/** Profile name the new record is saved under (GOG-158). */
+	private String name;
 
 	/**
 	 * Original constructor.
@@ -80,13 +76,9 @@ public class ScoreScreen extends Screen {
 		);
 
 		this.isNewRecord = false;
-		this.name = "AAA".toCharArray();
-		this.nameCharSelected = 0;
-
-		this.selectionCooldown =
-				Core.getCooldown(SELECTION_TIME);
-
-		this.selectionCooldown.reset();
+		// Scores are saved per profile, so the profile's name is used:
+		// no 3-letter name to type (GOG-158).
+		this.name = EndlessHighScores.playerName();
 
 		// Only Endless Mode loads and checks high scores.
 		if (this.highScoresEnabled) {
@@ -101,6 +93,10 @@ public class ScoreScreen extends Screen {
 
 					this.isNewRecord = true;
 				}
+
+				// Saved straight away, once (GOG-158).
+				if (this.isNewRecord)
+					saveScore();
 
 			} catch (IOException e) {
 				logger.warning(
@@ -131,79 +127,12 @@ public class ScoreScreen extends Screen {
 				this.returnCode = 1;
 				this.isRunning = false;
 
-				if (this.highScoresEnabled
-						&& this.isNewRecord) {
-					saveScore();
-				}
-
 			} else if (inputManager.isKeyDown(
 					KeyEvent.VK_SPACE)) {
 
 				// Play again.
 				this.returnCode = 2;
 				this.isRunning = false;
-
-				if (this.highScoresEnabled
-						&& this.isNewRecord) {
-					saveScore();
-				}
-			}
-
-			// High-score name editing:
-			// Endless Mode only.
-			if (this.highScoresEnabled
-					&& this.isNewRecord
-					&& this.selectionCooldown.checkFinished()) {
-
-				if (inputManager.isKeyDown(
-						KeyEvent.VK_RIGHT)) {
-
-					this.nameCharSelected =
-							this.nameCharSelected == 2
-									? 0
-									: this.nameCharSelected + 1;
-
-					this.selectionCooldown.reset();
-				}
-
-				if (inputManager.isKeyDown(
-						KeyEvent.VK_LEFT)) {
-
-					this.nameCharSelected =
-							this.nameCharSelected == 0
-									? 2
-									: this.nameCharSelected - 1;
-
-					this.selectionCooldown.reset();
-				}
-
-				if (inputManager.isKeyDown(
-						KeyEvent.VK_UP)) {
-
-					this.name[this.nameCharSelected] =
-							(char) (
-									this.name[this.nameCharSelected]
-											== LAST_CHAR
-											? FIRST_CHAR
-											: this.name[this.nameCharSelected] + 1
-							);
-
-					this.selectionCooldown.reset();
-				}
-
-				if (inputManager.isKeyDown(
-						KeyEvent.VK_DOWN)) {
-
-					this.name[this.nameCharSelected] =
-							(char) (
-									this.name[this.nameCharSelected]
-											== FIRST_CHAR
-											? LAST_CHAR
-											: this.name[this.nameCharSelected] - 1
-							);
-
-					this.selectionCooldown.reset();
-				}
 			}
 		}
 	}
@@ -219,7 +148,7 @@ public class ScoreScreen extends Screen {
 		}
 
 		highScores.add(
-				new Score(new String(this.name), score)
+				new Score(this.name, score)
 		);
 
 		Collections.sort(highScores);
@@ -272,11 +201,7 @@ public class ScoreScreen extends Screen {
 		);
 
 		if (showRecord) {
-			drawManager.drawNameInput(
-					this,
-					this.name,
-					this.nameCharSelected
-			);
+			drawManager.drawRecordSaved(this, this.name);
 		}
 
 		drawManager.completeDrawing(this);
