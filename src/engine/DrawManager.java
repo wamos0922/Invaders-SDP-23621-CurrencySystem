@@ -759,6 +759,98 @@ public final class DrawManager {
 	}
 
 	/**
+	 * Draws the persistent Endless Energy Shield while charges remain, then
+	 * renders a short break burst after the final charge is consumed.
+	 */
+	public void drawEndlessEnergyShield(final Entity ship, final int hitsRemaining,
+	                                    final long breakStartedAt, final long now) {
+		if (ship == null)
+			return;
+		int x = ship.getPositionX() - 9;
+		int y = ship.getPositionY() - 8;
+		int width = ship.getWidth() + 18;
+		int height = ship.getHeight() + 16;
+		Graphics2D g = (Graphics2D) backBufferGraphics.create();
+		try {
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+					RenderingHints.VALUE_ANTIALIAS_ON);
+			if (hitsRemaining > 0) {
+				double pulse = 0.5 + 0.5 * Math.sin(now / 170.0);
+				int alpha = (int) (34 + pulse * 25);
+				g.setColor(new Color(70, 190, 255, alpha));
+				g.fillOval(x, y, width, height);
+				g.setStroke(new java.awt.BasicStroke(2.0f));
+				g.setColor(new Color(110, 220, 255, 185));
+				g.drawOval(x, y, width, height);
+				g.setStroke(new java.awt.BasicStroke(1.0f));
+				g.setColor(new Color(205, 247, 255, 145));
+				g.drawArc(x + 4, y + 3, width - 8, height - 6,
+						(int) (now / 12L % 360L), 205);
+				// Small charge lights make the remaining shield capacity legible.
+				int dots = Math.min(5, hitsRemaining);
+				for (int i = 0; i < dots; i++) {
+					int dotX = x + 5 + i * Math.max(5, (width - 12) / Math.max(1, dots));
+					g.setColor(new Color(190, 245, 255, 210));
+					g.fillOval(dotX, y - 3, 3, 3);
+				}
+			} else if (breakStartedAt > 0L && now - breakStartedAt < 460L) {
+				float progress = Math.max(0f, Math.min(1f,
+						(now - breakStartedAt) / 460.0f));
+				int alpha = (int) (190 * (1f - progress));
+				int spread = (int) (progress * 18);
+				g.setStroke(new java.awt.BasicStroke(2.2f));
+				g.setColor(new Color(145, 230, 255, alpha));
+				g.drawOval(x - spread, y - spread, width + spread * 2,
+						height + spread * 2);
+				g.setStroke(new java.awt.BasicStroke(1.3f));
+				int cx = x + width / 2;
+				int cy = y + height / 2;
+				for (int i = 0; i < 8; i++) {
+					double angle = Math.PI * 2.0 * i / 8.0;
+					int inner = 5 + spread / 2;
+					int outer = 13 + spread;
+					g.drawLine(cx + (int) (Math.cos(angle) * inner),
+							cy + (int) (Math.sin(angle) * inner),
+							cx + (int) (Math.cos(angle) * outer),
+							cy + (int) (Math.sin(angle) * outer));
+				}
+			}
+		} finally {
+			g.dispose();
+		}
+	}
+
+	/** Adds a frosty overlay and small drifting snowflakes to a frozen enemy. */
+	public void drawFreezeEffect(final Entity enemy, final long now) {
+		if (enemy == null)
+			return;
+		Graphics2D g = (Graphics2D) backBufferGraphics.create();
+		try {
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+					RenderingHints.VALUE_ANTIALIAS_ON);
+			int x = enemy.getPositionX() - 2;
+			int y = enemy.getPositionY() - 2;
+			int width = enemy.getWidth() + 4;
+			int height = enemy.getHeight() + 4;
+			int alpha = (int) (52 + 18 * (0.5 + 0.5 * Math.sin(now / 125.0)));
+			g.setColor(new Color(110, 220, 255, alpha));
+			g.fillRoundRect(x, y, width, height, 8, 8);
+			g.setColor(new Color(190, 245, 255, 185));
+			g.setStroke(new java.awt.BasicStroke(1.2f));
+			g.drawRoundRect(x, y, width, height, 8, 8);
+			for (int i = 0; i < 3; i++) {
+				int fx = x + 3 + (int) ((now / 42L + i * 7L) % Math.max(1, width - 5));
+				int fy = y + 2 + (int) ((now / 58L + i * 5L) % Math.max(1, height - 4));
+				g.drawLine(fx - 2, fy, fx + 2, fy);
+				g.drawLine(fx, fy - 2, fx, fy + 2);
+				g.drawLine(fx - 1, fy - 1, fx + 1, fy + 1);
+			}
+		} finally {
+			g.dispose();
+		}
+	}
+
+	/**
 	 * Draws the item drops on the field (Team CS - Item System). Drops have
 	 * no entry in the shared sprite file yet, so the item system draws
 	 * placeholder shapes on the back buffer.

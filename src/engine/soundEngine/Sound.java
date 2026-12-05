@@ -97,6 +97,21 @@ public enum Sound {
 	/** Piercing Bullet card projectile passing through an enemy. */
 	PIERCING_BULLET_HIT("sounds/endless_cards/offensive/piercing_bullet/pierce.wav", Category.SFX),
 
+	/** Deflect Barrier activation after the player takes a hit. */
+	DEFLECT_BARRIER_ACTIVATE("sounds/endless_cards/defensive/deflect_barrier/activate.wav", Category.SFX),
+	/** Sound played whenever Deflect Barrier reflects an enemy projectile. */
+	DEFLECT_BARRIER_HIT("sounds/endless_cards/defensive/deflect_barrier/deflect.wav", Category.SFX),
+	/** Emergency Barrier activation after the player takes a hit. */
+	EMERGENCY_BARRIER_ACTIVATE("sounds/endless_cards/defensive/emergency_barrier/activate.wav", Category.SFX),
+	/** Freeze Enemy activation cue at the beginning of a level. */
+	FREEZE_ENEMY_ACTIVATE("sounds/endless_cards/defensive/freeze_enemy/activate.wav", Category.SFX),
+	/** Continuous icy ambience while Freeze Enemy is active. */
+	FREEZE_ENEMY_AMBIENCE("sounds/endless_cards/defensive/freeze_enemy/ambience.wav", Category.SFX),
+	/** Energy Shield activation at the beginning of a level. */
+	ENERGY_SHIELD_ACTIVATE("sounds/endless_cards/defensive/energy_shield/activate.wav", Category.SFX),
+	/** Energy Shield breaking after its final charge is consumed. */
+	ENERGY_SHIELD_BREAK("sounds/endless_cards/defensive/energy_shield/break.wav", Category.SFX),
+
 	/** Background music of the title screen. */
 	BGM_TITLE("sounds/bgm_title.wav", Category.BGM),
 	/** Background music played during a run. */
