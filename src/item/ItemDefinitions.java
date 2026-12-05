@@ -146,7 +146,7 @@ class ItemDefinitions {
         ItemInfo magnet = new ItemInfo(
             "magnet",
             "Magnet",
-            "Equip: picks up items as soon as they land. A drop it cannot keep gives "
+            "Equip: collects landed items, coins and diamonds. Unusable items give "
                 + balance.magnetConvertScore + " points instead.",
             "magnet",
             ActivationMode.EQUIPPED,

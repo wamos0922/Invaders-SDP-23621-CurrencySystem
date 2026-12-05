@@ -653,6 +653,7 @@ public class GameScreen extends Screen {
 				SkillSalvage.groundTimeBonus(this.skills),
 				SkillSalvage.rapidFireExtraStacks(this.skills));
 		this.items = ItemSystem.forLevel(this.level);
+		this.meteors.configureMagnet(this.items.hasMagnet(), currencyFloorY());
 		this.items.beginLevel(this.level, this.width, this.ship,
 				new ItemSystem.GameHooks() {
 					// Real lives, also while a Stinger holds them at 1, so the
@@ -3195,16 +3196,24 @@ public class GameScreen extends Screen {
 				value));
 	}
 
+	/** GOG-193: the same fixed floor as normal item drops, not the current free-roam row. */
+	private int currencyFloorY() {
+		return this.height - SHIP_ROW_FROM_BOTTOM + this.ship.getHeight();
+	}
+
 	/**
-	 * Moves falling coins, hands coins touched by the ship to the
-	 * CurrencyManager, updates coins collected in the current run, and recycles coins that leave the screen.
+	 * Moves falling coins, collects contact or Magnet pickups and recycles expired coins.
 	 */
 	private void updateCoins() {
 		Set<Coin> recyclable = new HashSet<Coin>();
+		boolean magnet = this.items.hasMagnet();
+		int floorY = currencyFloorY();
 		for (Coin coin : this.coins) {
 			coin.update();
+			boolean reachedFloor = magnet && coin.getPositionY() + coin.getHeight() >= floorY
+					&& coin.getPositionY() <= this.height;
 			if (this.lives > 0 && !this.ship.isDestroyed()
-					&& checkCollision(coin, this.ship)) {
+					&& (checkCollision(coin, this.ship) || reachedFloor)) {
 				CurrencyManager.getInstance().addCoins(coin.getValue());
 				this.coinsCollectedThisLevel += coin.getValue();
 				this.coinsCollected += coin.getValue();
