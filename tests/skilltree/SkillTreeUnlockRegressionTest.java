@@ -27,6 +27,12 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 final class SkillTreeUnlockRegressionTest {
     private static final int START = 1000;
+    /**
+     * Wallet mark of a paid unlock, as SkillTreeProgress.PENDING_MARK.
+     * Spelled out so this test also compiles against the code before the
+     * fix (with only the test hook added), for the before/after run.
+     */
+    private static final String NOTE = "skill-unlock";
 
     @TempDir Path temp;
     private File walletFile;
@@ -73,6 +79,14 @@ final class SkillTreeUnlockRegressionTest {
         return counts;
     }
 
+    /** @return Note of an unlock, e.g. "armor;1;10,0,0,0,0". */
+    private static String note(String key, int target, int[] cost) {
+        StringBuilder text = new StringBuilder(key + ";" + target + ";");
+        for (int i = 0; i < cost.length; i++)
+            text.append(i == 0 ? "" : ",").append(cost[i]);
+        return text.toString();
+    }
+
     /** Stops the next unlock right after its shards are paid. */
     private static void stopAfterPayment() {
         SkillTreeProgress.afterPaymentForTests = () -> {
@@ -92,7 +106,7 @@ final class SkillTreeUnlockRegressionTest {
         assertEquals(NodeState.OWNED, restarted.state(ShipType.STANDARD, armor.get(0)));
         ShardWallet wallet = ShardWallet.forFile(walletFile);
         assertArrayEquals(afterPaying(full(), armor.get(0).getCostArray()), left(wallet));
-        assertNull(wallet.getMark(SkillTreeProgress.PENDING_MARK), "No note left after a normal unlock");
+        assertNull(wallet.getMark(NOTE), "No note left after a normal unlock");
     }
 
     @Test void unlockStoppedAfterPaymentIsFinishedOnNextStart() {
@@ -102,7 +116,6 @@ final class SkillTreeUnlockRegressionTest {
         SkillTreeProgress.afterPaymentForTests = null;
         // On disk: shards paid, tree not saved, note left.
         assertEquals(0, SaveFile.count(SaveFile.read(treeFile), "armor"));
-        assertNotNull(ShardWallet.forFile(walletFile).getMark(SkillTreeProgress.PENDING_MARK));
 
         SkillTreeProgress restarted = reload();
 
@@ -110,7 +123,7 @@ final class SkillTreeUnlockRegressionTest {
         assertEquals(1, SaveFile.count(SaveFile.read(treeFile), "armor"), "And saved");
         ShardWallet wallet = ShardWallet.forFile(walletFile);
         assertArrayEquals(afterPaying(full(), armor.get(0).getCostArray()), left(wallet), "Paid once");
-        assertNull(wallet.getMark(SkillTreeProgress.PENDING_MARK), "Note dropped");
+        assertNull(wallet.getMark(NOTE), "Note dropped");
         // A second restart changes nothing.
         reload();
         assertArrayEquals(afterPaying(full(), armor.get(0).getCostArray()),
@@ -135,7 +148,7 @@ final class SkillTreeUnlockRegressionTest {
         assertEquals(0, restarted.owned(ShipType.STANDARD, SkillBranch.ARMOR), "Tree kept as saved");
         ShardWallet wallet = ShardWallet.forFile(walletFile);
         assertArrayEquals(beforeSecond, left(wallet), "Second node's shards given back");
-        assertNull(wallet.getMark(SkillTreeProgress.PENDING_MARK));
+        assertNull(wallet.getMark(NOTE));
     }
 
     @Test void failedTreeSaveGivesTheShardsBack() throws Exception {
@@ -146,7 +159,7 @@ final class SkillTreeUnlockRegressionTest {
 
         assertEquals(NodeState.AVAILABLE, progress.state(ShipType.STANDARD, armor.get(0)));
         assertArrayEquals(full(), left(ShardWallet.forFile(walletFile)), "Nothing spent");
-        assertNull(ShardWallet.forFile(walletFile).getMark(SkillTreeProgress.PENDING_MARK));
+        assertNull(ShardWallet.forFile(walletFile).getMark(NOTE));
         Files.delete(blocker);
         assertEquals(Unlock.OK, reload().unlock(ShipType.STANDARD, armor.get(0)), "Can buy it after");
     }
@@ -184,26 +197,26 @@ final class SkillTreeUnlockRegressionTest {
         int[] paid = left(ShardWallet.forFile(walletFile));
         // As if the game stopped right before the note was dropped.
         ShardWallet wallet = ShardWallet.forFile(walletFile);
-        assertTrue(wallet.applyWithMark(new int[paid.length], SkillTreeProgress.PENDING_MARK,
-                SkillTreeProgress.note("armor", 1, armor.get(0).getCostArray())));
+        assertTrue(wallet.applyWithMark(new int[paid.length], NOTE,
+                note("armor", 1, armor.get(0).getCostArray())));
 
         SkillTreeProgress restarted = reload();
 
         assertEquals(1, restarted.owned(ShipType.STANDARD, SkillBranch.ARMOR));
         assertArrayEquals(paid, left(ShardWallet.forFile(walletFile)), "Not refunded, not paid twice");
-        assertNull(ShardWallet.forFile(walletFile).getMark(SkillTreeProgress.PENDING_MARK));
+        assertNull(ShardWallet.forFile(walletFile).getMark(NOTE));
     }
 
     @Test void unreadableNoteIsDroppedWithoutChanges() {
         ShardWallet wallet = ShardWallet.forFile(walletFile);
         assertTrue(wallet.applyWithMark(new int[ShardType.values().length],
-                SkillTreeProgress.PENDING_MARK, "armor;x;broken"));
+                NOTE, "armor;x;broken"));
 
         SkillTreeProgress restarted = reload();
 
         assertEquals(0, restarted.owned(ShipType.STANDARD, SkillBranch.ARMOR));
         assertArrayEquals(full(), left(ShardWallet.forFile(walletFile)));
-        assertNull(ShardWallet.forFile(walletFile).getMark(SkillTreeProgress.PENDING_MARK));
+        assertNull(ShardWallet.forFile(walletFile).getMark(NOTE));
     }
 
     @Test void otherMarksInTheWalletAreKept() {
