@@ -55,6 +55,10 @@ public final class DailyChallenge {
 	 * GameScreen skips story-only achievements and the bonus meteor.
 	 */
 	private static boolean running;
+	/** Stage being played and run length, for the HUD (GOG-156). */
+	private static int stageNumber;
+	private static int stageTotal;
+	private static boolean stageBoss;
 	/** Pays the reward for a cleared challenge (GOG-46). */
 	private static RewardHandler rewardHandler;
 
@@ -66,6 +70,9 @@ public final class DailyChallenge {
 		private final int act;
 		/** True for a boss stage. */
 		private final boolean boss;
+		/** Place in the run, 1-based, and run length (GOG-156). */
+		private int number;
+		private int total;
 
 		Stage(final int level, final int act, final boolean boss) {
 			this.level = level;
@@ -89,14 +96,24 @@ public final class DailyChallenge {
 		}
 
 		/**
-		 * @return Short description for menus, e.g. "Act 2 level 4". A boss
-		 *         stage shows {@link DailyChallenge#BOSS_LABEL}: its boss is
-		 *         a surprise, picked each attempt.
+		 * Menu label by the stage's place in the run, not by the story
+		 * level it is built from (GOG-156): "Wave 1", "Wave 5: ??? boss",
+		 * "Final wave: ??? boss". A boss stage shows
+		 * {@link DailyChallenge#BOSS_LABEL}: its boss is a surprise, picked
+		 * each attempt.
+		 *
+		 * @return Short description for menus.
 		 */
 		public String describe() {
-			return this.boss ? BOSS_LABEL
-					: "Act " + this.act + " level " + (this.level
-							- (this.act - 1) * StoryMode.LEVELS_PER_CHAPTER);
+			String wave = this.number == this.total ? "Final wave"
+					: "Wave " + this.number;
+			return this.boss ? wave + ": " + BOSS_LABEL : wave;
+		}
+
+		/** @return Story level as act and level, e.g. "Act 2 level 4". */
+		public String storyLevel() {
+			return "Act " + this.act + " level " + (this.level
+					- (this.act - 1) * StoryMode.LEVELS_PER_CHAPTER);
 		}
 	}
 
@@ -143,7 +160,7 @@ public final class DailyChallenge {
 			stages.add(new Stage(levelOf(act, StoryMode.LEVELS_PER_CHAPTER),
 					act, true));
 		}
-		return stages;
+		return numbered(stages);
 	}
 
 	/**
@@ -175,7 +192,7 @@ public final class DailyChallenge {
 			picked.add(new Stage(levelOf(act, StoryMode.LEVELS_PER_CHAPTER),
 					act, true));
 		}
-		return picked;
+		return numbered(picked);
 	}
 
 	/** @return Today's stages, by the computer's local date. */
@@ -209,6 +226,56 @@ public final class DailyChallenge {
 		return days + "d " + clock;
 	}
 
+	/**
+	 * Gives every stage its place in the run, for {@link Stage#describe()}
+	 * (GOG-156).
+	 *
+	 * @param stages
+	 *            Stages in play order.
+	 * @return The same list.
+	 */
+	static List<Stage> numbered(final List<Stage> stages) {
+		for (int i = 0; i < stages.size(); i++) {
+			stages.get(i).number = i + 1;
+			stages.get(i).total = stages.size();
+		}
+		return stages;
+	}
+
+	/**
+	 * Tells the HUD which stage of the run is played (GOG-156). Core calls
+	 * this before each stage; {@link #setRunning(boolean)} with false
+	 * clears it.
+	 *
+	 * @param number
+	 *            Stage number, 1-based.
+	 * @param total
+	 *            Number of stages in the run.
+	 * @param boss
+	 *            True for a boss stage.
+	 */
+	public static void setStage(final int number, final int total,
+			final boolean boss) {
+		stageNumber = number;
+		stageTotal = total;
+		stageBoss = boss;
+	}
+
+	/** @return Stage being played, 1-based, or 0 outside a challenge. */
+	public static int getStageNumber() {
+		return stageNumber;
+	}
+
+	/** @return Number of stages in the run being played, or 0. */
+	public static int getStageTotal() {
+		return stageTotal;
+	}
+
+	/** @return True when the stage being played is a boss stage. */
+	public static boolean isBossStage() {
+		return stageBoss;
+	}
+
 	/** @return True while a challenge run (daily or weekly) is played. */
 	public static boolean isRunning() {
 		return running;
@@ -223,6 +290,8 @@ public final class DailyChallenge {
 	 */
 	public static void setRunning(final boolean value) {
 		running = value;
+		if (!value)
+			setStage(0, 0, false);
 	}
 
 	/**
