@@ -47,6 +47,7 @@ public final class ProfileMenuPanel extends JPanel {
     private final List<StorySaveManager.Slot> saves = new ArrayList<>();
 
     private boolean showingSaves;
+    private boolean deletingProfiles;
     private boolean finished;
     private boolean enterPressedHere, spacePressedHere;
     private int pressedRow = -1;
@@ -75,28 +76,32 @@ public final class ProfileMenuPanel extends JPanel {
 
     private void showHome() {
         showingSaves = false;
+        deletingProfiles = false;
         saves.clear();
         options.clear();
         options.add("New Game");
         options.add("Load File");
+        options.add("Delete Profile");
         options.add("Exit");
         selected = 0;
         scrollOffset = 0;
         repaint();
     }
 
-    private void showSaves() {
+    private void showSaves(boolean deleting) {
         List<StorySaveManager.Slot> loaded;
         try {
             loaded = StorySaveManager.list();
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "Could not load saves:\n" + ex.getMessage(),
                     "Load Error", JOptionPane.ERROR_MESSAGE);
+            showHome(); // Do not retain stale choices after a failed refresh.
             return;
         }
         saves.clear();
         saves.addAll(loaded);
         showingSaves = true;
+        deletingProfiles = deleting;
         options.clear();
         for (StorySaveManager.Slot slot : saves) options.add(slot.name);
         options.add("Back");
@@ -152,15 +157,42 @@ public final class ProfileMenuPanel extends JPanel {
         if (finished || options.isEmpty()) return;
         if (!showingSaves) {
             if (selected == 0) finish(Choice.newGame());
-            else if (selected == 1) showSaves();
+            else if (selected == 1) showSaves(false);
+            else if (selected == 2) showSaves(true);
             else finish(null);
             return;
         }
         if (selected == options.size() - 1) {
             showHome();
         } else if (selected >= 0 && selected < saves.size()) {
-            finish(Choice.load(saves.get(selected)));
+            StorySaveManager.Slot slot = saves.get(selected);
+            if (deletingProfiles) confirmDeletion(slot);
+            else finish(Choice.load(slot));
         }
+    }
+
+    /** GOG-194: explicit confirmation; closing the dialog is also cancellation. */
+    private void confirmDeletion(StorySaveManager.Slot slot) {
+        Object[] choices = { "Delete", "Cancel" };
+        int answer = JOptionPane.showOptionDialog(this,
+                new Object[] { "Permanently delete profile \"" + slot.name + "\"?",
+                        "Story progress, currencies, equipment and settings will be lost." },
+                "Delete Profile", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE,
+                null, choices, choices[1]);
+        // A dialog may consume the release of the key that opened it.
+        enterPressedHere = false;
+        spacePressedHere = false;
+        pressedRow = -1;
+        if (answer == 0) {
+            try {
+                StorySaveManager.delete(slot);
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this, "Could not finish deleting profile:\n" + ex.getMessage(),
+                        "Delete Error", JOptionPane.ERROR_MESSAGE);
+            }
+            showSaves(true); // Refresh even if cleanup reported an error.
+        }
+        requestFocusInWindow();
     }
 
     private void back() {
@@ -272,12 +304,13 @@ public final class ProfileMenuPanel extends JPanel {
     }
 
     private void drawHeading(Graphics2D g) {
-        g.setColor(GREEN);
+        g.setColor(deletingProfiles ? Color.RED : GREEN);
         g.setFont(TITLE_FONT);
-        center(g, "SELECT PROFILE", 90);
+        center(g, deletingProfiles ? "DELETE PROFILE" : "SELECT PROFILE", 90);
         g.setColor(GRAY);
         g.setFont(NORMAL_FONT);
-        center(g, showingSaves ? "LOAD FILE" : "SELECT AN OPTION", 125);
+        center(g, deletingProfiles ? "CHOOSE A PROFILE TO DELETE"
+                : showingSaves ? "LOAD FILE" : "SELECT AN OPTION", 125);
         g.setColor(new Color(65, 125, 75));
         g.drawLine(65, 145, WIDTH - 65, 145);
     }
