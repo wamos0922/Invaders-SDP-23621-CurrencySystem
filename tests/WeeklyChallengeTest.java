@@ -50,7 +50,8 @@ public final class WeeklyChallengeTest {
                 DailyChallenge.Stage s = stages.get(i);
                 check(!s.isBoss(), "stage " + (i + 1) + " is a boss");
                 check(s.getLevel() == (s.getAct() - 1) * 10 + (i + 1), "stage " + (i + 1) + " is not level " + (i + 1) + " of its act");
-                check(s.describe().equals("Act " + s.getAct() + " level " + (i + 1)), "describe wrong: " + s.describe());
+                check(s.storyLevel().equals("Act " + s.getAct() + " level " + (i + 1)), "story level wrong: " + s.storyLevel());
+                check(s.describe().equals("Wave " + (i + 1)), "menu label wrong: " + s.describe());
                 actCount[s.getAct()]++;
             }
             DailyChallenge.Stage bossA = stages.get(4), bossB = stages.get(5);
