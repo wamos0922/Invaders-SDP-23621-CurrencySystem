@@ -110,6 +110,76 @@ public final class StorySaveManager {
                 && (slot.completed || level < slot.level);
     }
 
+    /** GOG-194: remove an inactive profile by ID, never by its display name. */
+    public static void delete(Slot slot) throws IOException {
+        synchronized (ProfileSession.class) {
+            if (slot == null || !slot.id.matches("[a-fA-F0-9-]{36}"))
+                throw new IOException("Invalid profile identifier");
+            Slot active = ProfileSession.getActive();
+            if (active != null && active.id.equals(slot.id))
+                throw new IOException("Leave the active profile before deleting it");
+
+            Path profiles = DIR.resolveSibling("profiles");
+            if (Files.isSymbolicLink(DIR) || Files.isSymbolicLink(profiles))
+                throw new IOException("Invalid save directory");
+            Path checkpoint = DIR.resolve(slot.id + ".properties");
+            Path data = profiles.resolve(slot.id);
+            if (!Files.isRegularFile(checkpoint, LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Profile checkpoint is missing or invalid");
+
+            // A newly created profile may not have a data directory yet.
+            java.nio.file.attribute.BasicFileAttributes attributes;
+            try {
+                attributes = Files.readAttributes(data,
+                        java.nio.file.attribute.BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            } catch (NoSuchFileException ex) {
+                Files.delete(checkpoint);
+                return;
+            }
+            if (!attributes.isDirectory()) throw new IOException("Invalid profile data directory");
+
+            // Stage the directory before removing the checkpoint. If removing the
+            // checkpoint fails, restore the original data rather than erase part of a live profile.
+            Path trash = Files.createTempDirectory(profiles, ".deleted-");
+            Path staged = trash.resolve("data");
+            boolean moved = false;
+            try {
+                Files.move(data, staged);
+                moved = true;
+                Files.delete(checkpoint);
+            } catch (IOException ex) {
+                try {
+                    if (moved) Files.move(staged, data);
+                    Files.deleteIfExists(trash);
+                } catch (IOException rollback) {
+                    ex.addSuppressed(rollback);
+                    throw new IOException("Could not restore all profile data; check " + trash, ex);
+                }
+                throw ex;
+            }
+
+            // The profile is now absent from Load File. Never follow symbolic links
+            // while cleaning up its private data, including nested files.
+            try {
+                Files.walkFileTree(trash, new SimpleFileVisitor<Path>() {
+                    @Override public FileVisitResult visitFile(Path file,
+                            java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
+                        Files.delete(file);
+                        return FileVisitResult.CONTINUE;
+                    }
+                    @Override public FileVisitResult postVisitDirectory(Path dir, IOException error)
+                            throws IOException {
+                        if (error != null) throw error;
+                        Files.delete(dir);
+                        return FileVisitResult.CONTINUE;
+                    }
+                });
+            } catch (IOException ex) {
+                throw new IOException("Profile removed from the list, but cleanup failed at " + trash, ex);
+            }
+        }
+    }
+
     public static List<Slot> list() throws IOException {
         Files.createDirectories(DIR);
         List<Slot> slots = new ArrayList<>();
