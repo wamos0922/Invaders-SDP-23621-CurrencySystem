@@ -1369,7 +1369,7 @@ public class GameScreen extends Screen {
 		drawManager.drawLives(this, fight.getLives(), fight.getRealLives(),
 				fight.isVulnerable() && !fight.isInvincible() ? "VULNERABLE" : "",
 				this.lifeHud, System.currentTimeMillis());
-		drawManager.drawLevel(this, this.level);
+		drawLevelIndicator();
 		drawManager.drawCoinBalance(this, CurrencyManager.getInstance().getCoins(), 36);
 		drawManager.drawDiamonds(this, engine.DiamondManager.hudTotal(
 				engine.DiamondManager.getInstance().getDiamonds(),
@@ -1981,11 +1981,7 @@ public class GameScreen extends Screen {
 				this.vulnerableActive ? "VULNERABLE " + ((left + 999) / 1000) + "s"
 						: this.ship.isHaloSlowedAt(this.paused ? this.pauseStartedAt : hudNow) ? "SLOWED" : "",
 				this.lifeHud, hudNow);
-		// Endless shows the wave instead of the level (GOG-139).
-		if (EndlessMode.isEnabled())
-			drawManager.drawWave(this, this.level);
-		else
-			drawManager.drawLevel(this, this.level);
+		drawLevelIndicator();
 		// Explicit Y (36, not the 25 default): the level indicator now
 		// sits centred at y=14, and the coin icon is tall enough that at
 		// y=25 it climbs into the level text above it. Dropping it to its
@@ -3265,6 +3261,23 @@ public class GameScreen extends Screen {
 				+ CurrencyManager.getInstance().getCoins());
 		CoinPool.recycle(this.coins);
 		this.coins.clear();
+	}
+
+	/**
+	 * Top-centre indicator: the wave in endless (GOG-139), the stage's
+	 * place in the run in a challenge (GOG-156), else the story level.
+	 */
+	private void drawLevelIndicator() {
+		if (EndlessMode.isEnabled())
+			drawManager.drawWave(this, this.level);
+		else if (DailyChallenge.isRunning()
+				&& DailyChallenge.getStageNumber() > 0)
+			drawManager.drawChallengeStage(this,
+					DailyChallenge.getStageNumber(),
+					DailyChallenge.getStageTotal(),
+					DailyChallenge.isBossStage());
+		else
+			drawManager.drawLevel(this, this.level);
 	}
 
 	/**

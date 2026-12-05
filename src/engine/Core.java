@@ -1119,6 +1119,8 @@ public final class Core {
 				// No life back before the bosses any more: they are
 				// nerfed instead (GOG-47).
 				int lives = state.getLivesRemaining();
+				DailyChallenge.setStage(i + 1, stages.size(),
+						stage.isBoss()); // HUD wave order (GOG-156)
 				// Challenges pay shards, not story diamonds: pending
 				// diamonds are dropped between stages.
 				state = new GameState(stage.getLevel(), state.getScore(),
@@ -1202,7 +1204,10 @@ public final class Core {
 			DailyChallenge.setRunning(true);
 			ShardSpace.setActiveMode(mode);
 			try {
-				for (DailyChallenge.Stage stage : stages) {
+				for (int i = 0; i < stages.size(); i++) {
+					DailyChallenge.Stage stage = stages.get(i);
+					DailyChallenge.setStage(i + 1, stages.size(),
+							stage.isBoss()); // HUD wave order (GOG-156)
 					state = new GameState(stage.getLevel(), state.getScore(),
 							state.getLivesRemaining(), state.getBulletsShot(),
 							state.getShipsDestroyed(), 0,
