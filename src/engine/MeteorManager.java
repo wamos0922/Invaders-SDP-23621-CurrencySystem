@@ -34,6 +34,14 @@ public class MeteorManager {
 	private final Logger logger = Core.getLogger();
 	private Meteor meteor; // null when none on screen
 	private final List<DiamondDrop> drops = new ArrayList<DiamondDrop>();
+	private boolean magnetEquipped;
+	private int magnetFloorY;
+
+	/** GOG-193: match the normal item floor, fixed at the ship's starting row. */
+	public final void configureMagnet(final boolean equipped, final int floorY) {
+		this.magnetEquipped = equipped;
+		this.magnetFloorY = floorY;
+	}
 
 	/** Creates the meteor manager for a level. */
 	public MeteorManager(final int level, final int width, final int height,final int hudLineY) {
@@ -94,8 +102,11 @@ public class MeteorManager {
 		while (it.hasNext()) {
 			DiamondDrop drop = it.next();
 			drop.update();
+			boolean reachedFloor = this.magnetEquipped
+					&& drop.getPositionY() + drop.getHeight() >= this.magnetFloorY
+					&& drop.getPositionY() <= this.height;
 			if (!drop.isCaught() && canCatch && !ship.isDestroyed()
-					&& overlaps(drop, ship)) {
+					&& (overlaps(drop, ship) || reachedFloor)) {
 				drop.catchIt();
 				caught += drop.getValue();
 				this.logger.info("Meteor diamond caught, +" + drop.getValue());

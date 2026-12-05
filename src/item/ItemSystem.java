@@ -394,6 +394,9 @@ public final class ItemSystem {
     /** Item bullet speed bonus: extra pixels per frame, added on top of the base bullet speed. */
     public double bulletSpeedBonus() { return api.getModifiers().bulletSpeedBonus; }
 
+    /** GOG-193: query the active run, including all Endless equipment slots. */
+    public boolean hasMagnet() { return manager.hasMagnet(); }
+
     /** The item equipped for this run, or null. Fixed when the run starts. */
     public ItemInfo equippedThisRun() {
         for (EffectView effect : api.getView().effects)

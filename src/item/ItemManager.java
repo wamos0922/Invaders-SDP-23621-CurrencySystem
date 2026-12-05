@@ -309,6 +309,9 @@ public final class ItemManager {
     /** Sets the listener told about every new event. The listener must not call back into the manager. */
     void setEventListener(Consumer<ItemEvent> eventListener) { listener = eventListener; }
 
+    /** True if Magnet is in any slot of the active run's equipment. */
+    boolean hasMagnet() { return magnetEquipped; }
+
     /** Applies the run's equipped item as a run-wide effect. Called once, before the first level. */
     void equip(ItemInfo item) {
         ItemAPI.required(item, "item");
