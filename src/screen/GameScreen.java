@@ -249,6 +249,10 @@ public class GameScreen extends Screen {
 	/** Runtime Energy Shield and temporary barrier state for this level. */
 	private final EndlessDefensiveState endlessDefensiveState =
 			new EndlessDefensiveState();
+	/** Time when the Energy Shield consumed its final charge; -1 when unused. */
+	private long energyShieldBreakStartedAt = -1L;
+	/** Whether the Freeze Enemy ambience loop is currently registered. */
+	private boolean freezeAmbiencePlaying;
 	/** Fractional frame accumulator used to slow enemy movement without slowing fire. */
 	private double enemyMovementCarry;
 	/** Short-lived orange blast rings and yellow card-lightning segments. */
@@ -513,9 +517,19 @@ public class GameScreen extends Screen {
 		this.cardPickupX = 0;
 		this.cardPickupY = 0;
 		this.cardPickupStartedAt = 0;
-		this.endlessDefensiveState.beginLevel(EndlessMode.isEnabled()
+		SoundManager.getInstance().stopSfx(Sound.FREEZE_ENEMY_AMBIENCE);
+		this.freezeAmbiencePlaying = false;
+		this.energyShieldBreakStartedAt = -1L;
+		int energyShieldHits = EndlessMode.isEnabled()
 				? DefensiveCardMechanics.shieldHits(EndlessCardSelection.getCardLevel(
-						EndlessCardManager.ENERGY_SHIELD)) : 0);
+						EndlessCardManager.ENERGY_SHIELD)) : 0;
+		this.endlessDefensiveState.beginLevel(energyShieldHits);
+		if (energyShieldHits > 0)
+			SoundManager.getInstance().playSfx(Sound.ENERGY_SHIELD_ACTIVATE);
+		int freezeLevelAtStart = EndlessMode.isEnabled()
+				? EndlessCardSelection.getCardLevel(EndlessCardManager.FREEZE_ENEMY) : 0;
+		if (freezeLevelAtStart > 0)
+			SoundManager.getInstance().playSfx(Sound.FREEZE_ENEMY_ACTIVATE);
 		this.enemyMovementCarry = 0.0;
 		this.superweaponSequence = null;
 		this.superweaponRewarded = false;
@@ -745,6 +759,8 @@ public class GameScreen extends Screen {
 			this.bullets.clear();
 			SoundManager.getInstance().stopBgm();
 			this.levelFinished = true;
+			SoundManager.getInstance().stopSfx(Sound.FREEZE_ENEMY_AMBIENCE);
+			this.freezeAmbiencePlaying = false;
 			this.isRunning = false;
 			this.logger.info("Developer: skipped level " + this.level);
 			return;
@@ -783,6 +799,7 @@ public class GameScreen extends Screen {
 			this.logger.info(this.paused ? "Game paused" : "Game resumed");
 		}
 
+		updateDefensiveCardAudio();
 		if (this.paused) {
 			this.items.freezeTimers();
 			if (this.superweaponSequence != null) this.superweaponSequence.requireConfirmationRelease();
@@ -1025,6 +1042,8 @@ public class GameScreen extends Screen {
 			if (isCleared)
 				endVulnerable();
 			this.levelFinished = true;
+			SoundManager.getInstance().stopSfx(Sound.FREEZE_ENEMY_AMBIENCE);
+			this.freezeAmbiencePlaying = false;
 			this.screenFinishedCooldown.reset();
 
 			// GOG-99: Story uses a tuned base reward; other modes retain
@@ -1349,6 +1368,9 @@ public class GameScreen extends Screen {
 				if (this.warpIn.takeImpact()) this.screenShake.trigger();
 			}
 			drawManager.drawItemShield(this.ship, this.items);
+			drawManager.drawEndlessEnergyShield(this.ship,
+					this.endlessDefensiveState.getShieldHitsRemaining(),
+					this.energyShieldBreakStartedAt, System.currentTimeMillis());
 			drawManager.drawEndlessBarrier(this.ship,
 					this.endlessDefensiveState.isDeflectBarrier(), System.currentTimeMillis(),
 					this.endlessDefensiveState.getBarrierUntil());
@@ -1406,6 +1428,8 @@ public class GameScreen extends Screen {
 		SoundManager.getInstance().stopBgm();
 		// The final boss music stops as soon as the player runs out of lives.
 		StoryMusic.stop();
+		SoundManager.getInstance().stopSfx(Sound.FREEZE_ENEMY_AMBIENCE);
+		this.freezeAmbiencePlaying = false;
 		SoundManager.getInstance().playSfx(Sound.GAME_OVER);
 		this.levelFinished = true;
 		this.gameOverActive = true;
@@ -1644,6 +1668,8 @@ public class GameScreen extends Screen {
 	 * just without the Game Over sequence.
 	 */
 	private void quitToMenu() {
+		SoundManager.getInstance().stopSfx(Sound.FREEZE_ENEMY_AMBIENCE);
+		this.freezeAmbiencePlaying = false;
 		this.quitToMenu = true;
 		this.paused = false;
 		this.pauseStartedAt = 0;
@@ -1897,6 +1923,9 @@ public class GameScreen extends Screen {
 			if (this.warpIn != null && this.warpIn.takeImpact())
 				this.screenShake.trigger();
 			drawManager.drawItemShield(this.ship, this.items); // Item System (Team CS)
+			drawManager.drawEndlessEnergyShield(this.ship,
+					this.endlessDefensiveState.getShieldHitsRemaining(),
+					this.energyShieldBreakStartedAt, System.currentTimeMillis());
 			drawManager.drawEndlessBarrier(this.ship,
 					this.endlessDefensiveState.isDeflectBarrier(), System.currentTimeMillis(),
 					this.endlessDefensiveState.getBarrierUntil());
@@ -1923,6 +1952,7 @@ public class GameScreen extends Screen {
 			} else {
 				this.enemyShipFormation.draw();
 			}
+			drawFreezeEnemyEffects();
 
 			// Hit sparkles move with the game world.
 			drawManager.drawParticles(this, this.particles,
@@ -2729,6 +2759,49 @@ public class GameScreen extends Screen {
 		}
 	}
 
+	/** Starts or stops the Freeze Enemy ambience with the gameplay lifecycle. */
+	private void updateDefensiveCardAudio() {
+		boolean shouldPlay = EndlessMode.isEnabled()
+				&& EndlessCardSelection.getCardLevel(EndlessCardManager.FREEZE_ENEMY) > 0
+				&& !this.paused && !this.levelFinished && this.lives > 0;
+		SoundManager sounds = SoundManager.getInstance();
+		if (shouldPlay && !this.freezeAmbiencePlaying) {
+			sounds.loopSfx(Sound.FREEZE_ENEMY_AMBIENCE);
+			this.freezeAmbiencePlaying = true;
+		} else if (!shouldPlay && this.freezeAmbiencePlaying) {
+			sounds.stopSfx(Sound.FREEZE_ENEMY_AMBIENCE);
+			this.freezeAmbiencePlaying = false;
+		}
+	}
+
+	/** Draws the icy overlay over all enemies, including detached and special enemies. */
+	private void drawFreezeEnemyEffects() {
+		if (!EndlessMode.isEnabled() || this.paused || this.levelFinished
+				|| this.lives <= 0
+				|| EndlessCardSelection.getCardLevel(EndlessCardManager.FREEZE_ENEMY) <= 0)
+			return;
+		long now = System.currentTimeMillis();
+		drawFreezeEnemyFormation(this.enemyShipFormation, drawManager, now);
+		if (this.enemyShipSpecial != null && !this.enemyShipSpecial.isDestroyed())
+			drawManager.drawFreezeEffect(this.enemyShipSpecial, now);
+		if (this.midBoss != null && this.midBoss.isVisible() && !this.midBoss.isDestroyed())
+			drawManager.drawFreezeEffect((Entity) this.midBoss, now);
+	}
+
+	/**
+	 * Draws freeze overlays for a regular enemy formation when one exists.
+	 * Boss waves do not create an EnemyShipFormation, so a null formation is
+	 * expected while Freeze Enemy is active on those waves (GOG-122).
+	 */
+	static void drawFreezeEnemyFormation(final EnemyShipFormation formation,
+	                                     final DrawManager manager, final long now) {
+		if (formation == null)
+			return;
+		for (EnemyShip enemy : formation)
+			if (enemy != null && !enemy.isDestroyed())
+				manager.drawFreezeEffect(enemy, now);
+	}
+
 	/**
 	 * Consumes one Energy Shield hit or blocks a hit during an active barrier.
 	 * Call only after the existing dash, armor and item blockers have declined.
@@ -2736,7 +2809,15 @@ public class GameScreen extends Screen {
 	private boolean shouldBlockEndlessHit() {
 		if (!EndlessMode.isEnabled())
 			return false;
-		return this.endlessDefensiveState.blocksHit(System.currentTimeMillis());
+		long now = System.currentTimeMillis();
+		int shieldBefore = this.endlessDefensiveState.getShieldHitsRemaining();
+		boolean blocked = this.endlessDefensiveState.blocksHit(now);
+		if (blocked && shieldBefore > 0
+				&& this.endlessDefensiveState.getShieldHitsRemaining() == 0) {
+			this.energyShieldBreakStartedAt = now;
+			SoundManager.getInstance().playSfx(Sound.ENERGY_SHIELD_BREAK);
+		}
+		return blocked;
 	}
 
 	/** Starts the selected barrier only after a hit has actually cost one life. */
@@ -2750,8 +2831,13 @@ public class GameScreen extends Screen {
 		boolean deflect = deflectLevel > 0 && emergencyLevel == 0;
 		int level = deflect ? deflectLevel : emergencyLevel;
 		long duration = DefensiveCardMechanics.barrierDurationMillis(level);
+		if (duration <= 0L)
+			return;
 		this.endlessDefensiveState.activateBarrier(
 				System.currentTimeMillis(), duration, deflect);
+		SoundManager.getInstance().playSfx(deflect
+				? Sound.DEFLECT_BARRIER_ACTIVATE
+				: Sound.EMERGENCY_BARRIER_ACTIVATE);
 	}
 
 	/** Reflects a projectile that touches an active Deflect Barrier back upward. */
@@ -2762,6 +2848,7 @@ public class GameScreen extends Screen {
 		bullet.setSpeed(-Math.max(1, Math.abs(bullet.getSpeed())));
 		bullet.setSpeedX(-bullet.getSpeedX());
 		bullet.setSprite();
+		SoundManager.getInstance().playSfx(Sound.DEFLECT_BARRIER_HIT);
 		return true;
 	}
 
