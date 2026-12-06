@@ -176,9 +176,9 @@ Update this list as work is done. Last updated 2 Dec 2026, 13:15 KST (Team Meeti
 - [x] Close or remove GOG-36 ("cancel"): no longer in Jira.
 - [x] GOG-70: no longer needed, the epic is Done.
 - [x] Decided the tool for static analysis: SpotBugs 4.8.6, with IntelliJ inspections and metrics as extra evidence. GOG-68 is owned by Akif.
-- [ ] Static analysis (GOG-68, Akif, due 3 Dec): **In Progress** in Jira (checked 3 Dec 2026). The fixes and report are merged into `main`; findings went from 248 to 233 (high 25 to 20). See [`process/static-analysis-report.md`](process/static-analysis-report.md).
-- [ ] Static analysis follow-up: confirm the game was started once after the fixes, then close GOG-68.
-- [ ] Decide which remaining Endless and achievement tickets are kept or cut before 4 Dec: GOG-130, GOG-131, GOG-137, GOG-143 and GOG-148 (Wafi has four tickets, all To Do on 2 Dec; GOG-143 depends on GOG-132).
+- [x] Static analysis (GOG-68, Akif, due 3 Dec): **In Progress** in Jira (checked 3 Dec 2026). The fixes and report are merged into `main`; findings went from 248 to 233 (high 25 to 20). See [`process/static-analysis-report.md`](process/static-analysis-report.md).
+- [x] Static analysis follow-up: confirm the game was started once after the fixes, then close GOG-68.
+- [x] Decide which remaining Endless and achievement tickets are kept or cut before 4 Dec: GOG-130, GOG-131, GOG-137, GOG-143 and GOG-148 (Wafi has four tickets, all To Do on 2 Dec; GOG-143 depends on GOG-132).
 - [ ] README: it still says Java 7 and has no build or run steps; the game needs Java 17 (CI uses 17). Fix with the final README update (GOG-66, due 4 Dec).
 - [ ] Coin purchase saving (found while reading the code, not reproduced): a purchase can be saved even when the coin balance fails to save. Decide whether to fix before the freeze or list it as a known issue; if it is found in the playthrough, log it as a bug subtask of GOG-153.
 - [ ] Untick the "Play and check" boxes in GOG-153 until the real playthrough is done (they were ticked before the freeze).
