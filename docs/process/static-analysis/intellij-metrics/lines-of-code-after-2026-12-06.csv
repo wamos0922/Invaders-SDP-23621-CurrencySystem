@@ -1,0 +1,3269 @@
+Lines of code metrics,Mon, 7 Dec 2026 00:11:10 KST
+Method,CLOC,JLOC,LOC,NCLOC,RLOC
+canAddLife(),0,0,1,1,6.25%
+endless.CircularCarouselMath.CircularCarouselMath(),0,0,1,1,3.33%
+"endless.CircularCarouselMath.angle(int, int, int, double)",0,0,7,7,23.33%
+endless.CircularCarouselMath.depth(double),0,0,3,3,10.00%
+"endless.CircularCarouselMath.horizontalPosition(double, double, double)",0,0,4,4,13.33%
+"endless.CircularCarouselMath.interpolate(double, double, double)",0,0,4,4,13.33%
+endless.CircularCarouselMath.scale(double),1,1,4,3,13.33%
+endless.CircularCarouselMath.smoothStep(double),0,0,4,4,13.33%
+endless.DefensiveCardMechanics.DefensiveCardMechanics(),0,0,1,1,3.57%
+endless.DefensiveCardMechanics.barrierDurationMillis(int),0,0,3,3,10.71%
+endless.DefensiveCardMechanics.enemyMovementFactor(int),0,0,4,4,14.29%
+endless.DefensiveCardMechanics.freezePercent(int),0,0,3,3,10.71%
+"endless.DefensiveCardMechanics.isBarrierActive(long, long)",0,0,3,3,10.71%
+endless.DefensiveCardMechanics.shieldHits(int),0,0,3,3,10.71%
+endless.DefensiveCardMechanics.thrusterBonusPercent(int),0,0,3,3,10.71%
+"endless.DefensiveCardMechanics.value(String, int)",0,0,5,5,17.86%
+"endless.EndlessCard.EndlessCard(String, String, Category, String, int, int, int)",0,0,14,14,38.89%
+endless.EndlessCard.getCategory(),0,0,1,1,2.78%
+endless.EndlessCard.getDescription(),0,0,1,1,2.78%
+endless.EndlessCard.getId(),0,0,1,1,2.78%
+endless.EndlessCard.getLevelValue(int),1,1,6,5,16.67%
+endless.EndlessCard.getMaxLevel(),0,0,1,1,2.78%
+endless.EndlessCard.getName(),0,0,1,1,2.78%
+endless.EndlessCard.toString(),0,0,2,2,5.56%
+endless.EndlessCardManager.EndlessCardManager(),1,1,2,1,1.38%
+endless.EndlessCardManager.EndlessCardManager(Random),1,1,5,4,3.45%
+endless.EndlessCardManager.createCatalog(),0,0,26,26,17.93%
+endless.EndlessCardManager.generateChoices(),5,5,18,13,12.41%
+endless.EndlessCardManager.getAllCards(),1,1,2,1,1.38%
+endless.EndlessCardManager.getCard(String),1,1,2,1,1.38%
+endless.EndlessCardManager.getEligibleCards(),1,1,8,7,5.52%
+endless.EndlessCardManager.getLevel(String),1,1,6,5,4.14%
+endless.EndlessCardManager.hasBarrier(),1,1,4,3,2.76%
+endless.EndlessCardManager.indexCatalog(List<EndlessCard>),0,0,8,8,5.52%
+endless.EndlessCardManager.isBarrier(String),0,0,3,3,2.07%
+endless.EndlessCardManager.isEligible(String),1,1,11,10,7.59%
+endless.EndlessCardManager.ownsCard(String),0,0,1,1,0.69%
+endless.EndlessCardManager.requireKnownCard(String),0,0,4,4,2.76%
+endless.EndlessCardManager.reset(),1,1,5,4,3.45%
+endless.EndlessCardManager.selectCard(String),5,5,14,9,9.66%
+endless.EndlessCardSelection.EndlessCardSelection(),0,0,2,2,1.40%
+"endless.EndlessCardSelection.SelectionOpener.open(int, int, int, EndlessCardManager, List<EndlessCard>)",0,n/a,n/a,2,22.22%
+endless.EndlessCardSelection.consumePickupCollected(int),1,1,7,6,4.90%
+endless.EndlessCardSelection.getCardLevel(String),1,1,4,3,2.80%
+endless.EndlessCardSelection.hasBarrier(),1,1,4,3,2.80%
+endless.EndlessCardSelection.hasEligibleCards(),1,1,4,3,2.80%
+"endless.EndlessCardSelection.install(Frame, int, int, int)",5,5,24,19,16.78%
+"endless.EndlessCardSelection.installForTesting(int, int, int, SelectionOpener)",4,4,15,11,10.49%
+endless.EndlessCardSelection.installListenerForNewRun(),0,0,6,6,4.20%
+endless.EndlessCardSelection.isMilestoneWave(int),1,1,4,3,2.80%
+endless.EndlessCardSelection.isSelectionWave(int),6,6,11,5,7.69%
+endless.EndlessCardSelection.managerForTesting(),1,1,4,3,2.80%
+endless.EndlessCardSelection.markPickupCollected(int),1,1,5,4,3.50%
+endless.EndlessCardSelection.ownsCard(String),1,1,4,3,2.80%
+endless.EndlessCardSelection.reset(),1,1,5,4,3.50%
+endless.EndlessCardVisuals.EndlessCardVisuals(),0,0,2,2,1.63%
+"endless.EndlessCardVisuals.cardArt(String, int)",3,3,41,38,33.33%
+"endless.EndlessCardVisuals.drawFlip(Graphics2D, BufferedImage, double, double, int, int, double, ...)",6,6,44,38,35.77%
+endless.EndlessCardVisuals.frame(),4,4,9,5,7.32%
+endless.EndlessCardVisuals.frame(Category),4,4,7,3,5.69%
+endless.EndlessCardVisuals.load(String),0,0,7,7,5.69%
+endless.EndlessCardVisuals.pickupFrame(),4,4,7,3,5.69%
+"endless.EndlessDefensiveState.activateBarrier(long, long, boolean)",1,1,8,7,13.33%
+endless.EndlessDefensiveState.beginLevel(int),1,1,6,5,10.00%
+endless.EndlessDefensiveState.blocksHit(long),4,4,13,9,21.67%
+endless.EndlessDefensiveState.getBarrierUntil(),0,0,3,3,5.00%
+endless.EndlessDefensiveState.getShieldHitsRemaining(),0,0,3,3,5.00%
+endless.EndlessDefensiveState.isDeflectBarrier(),0,0,3,3,5.00%
+endless.EndlessDefensiveState.isDeflectBarrierActive(long),1,1,4,3,6.67%
+endless.EndlessDefensiveState.isEmergencyBarrierActive(long),1,1,4,3,6.67%
+"endless.EndlessDefensiveState.resumeAfterPause(long, long)",4,4,10,6,16.67%
+endless.OffensiveCardMechanics.OffensiveCardMechanics(),0,0,1,1,1.69%
+endless.OffensiveCardMechanics.beginChain(Bullet),1,1,8,7,13.56%
+endless.OffensiveCardMechanics.chainAdditionalTargetCount(int),1,1,4,3,6.78%
+endless.OffensiveCardMechanics.chainTargetCount(int),0,0,4,4,6.78%
+"endless.OffensiveCardMechanics.chooseRandomAdjacent(List<EnemyShip>, Random)",4,4,16,12,27.12%
+"endless.OffensiveCardMechanics.insideRpgBlast(int, int, int, int)",1,1,6,5,10.17%
+"endless.OffensiveCardMechanics.rpgBlastOverlapsBounds(int, int, int, int, int, int)",1,1,11,10,18.64%
+endless.OffensiveCardMechanics.rpgProjectileCount(int),0,0,4,4,6.78%
+"engine.Achievement.Achievement(String, String, String, int, SpriteType, boolean)",4,10,16,6,13.22%
+"engine.Achievement.Achievement(String, String, String, int, SpriteType, boolean, Color)",4,11,18,7,14.88%
+"engine.Achievement.Achievement(String, String, String, int, SpriteType, boolean, Requirement)",1,1,14,13,11.57%
+"engine.Achievement.Achievement(String, String, String, int, SpriteType, boolean, Requirement, ...)",1,1,9,8,7.44%
+engine.Achievement.getDescription(),1,1,4,3,3.31%
+engine.Achievement.getIconColor(),1,1,4,3,3.31%
+engine.Achievement.getId(),1,1,4,3,3.31%
+engine.Achievement.getName(),1,1,4,3,3.31%
+engine.Achievement.getRequiredEnemyKills(),1,1,4,3,3.31%
+engine.Achievement.getRequirement(),1,1,4,3,3.31%
+engine.Achievement.getSpriteType(),1,1,4,3,3.31%
+engine.Achievement.isUnlocked(),1,1,4,3,3.31%
+engine.Achievement.unlock(),1,1,4,3,3.31%
+engine.AchievementManager.AchievementManager(),7,1,40,33,4.11%
+engine.AchievementManager.actId(int),1,1,4,3,0.41%
+"engine.AchievementManager.addAccuracyAchievement(String, String, int, Color)",1,1,10,9,1.03%
+engine.AchievementManager.addAccuracyAchievements(),1,1,9,8,0.92%
+engine.AchievementManager.addBossAchievements(),1,1,23,22,2.36%
+engine.AchievementManager.addBronzeHunterAchievement(),1,1,8,7,0.82%
+engine.AchievementManager.addBronzeSurvivorAchievement(),1,1,9,8,0.92%
+"engine.AchievementManager.addEndlessAchievement(String, String, String, int, SpriteType, Color)",1,1,8,7,0.82%
+engine.AchievementManager.addEndlessAchievements(),1,1,31,30,3.18%
+engine.AchievementManager.addFirstBossKill(),3,3,12,9,1.23%
+engine.AchievementManager.addFirstKillAchievement(),1,1,7,6,0.72%
+engine.AchievementManager.addFleetMasterAchievement(),2,2,10,8,1.03%
+engine.AchievementManager.addGoldHunterAchievement(),1,1,8,7,0.82%
+engine.AchievementManager.addGoldSurvivorAchievement(),1,1,8,7,0.82%
+"engine.AchievementManager.addIfUnlocked(List<Achievement>, String)",1,1,9,8,0.92%
+engine.AchievementManager.addInfinityVoidAchievement(),4,4,12,8,1.23%
+engine.AchievementManager.addItemUseAchievements(),1,1,30,29,3.08%
+engine.AchievementManager.addNormalAchievement(Achievement),4,5,8,3,0.82%
+"engine.AchievementManager.addRunCoinAchievement(String, String, int, Color)",1,1,9,8,0.92%
+engine.AchievementManager.addRunCoinAchievements(),1,1,9,8,0.92%
+engine.AchievementManager.addSilverHunterAchievement(),1,1,8,7,0.82%
+engine.AchievementManager.addSilverSurvivorAchievement(),1,1,9,8,0.92%
+engine.AchievementManager.addStarterShipWinAchievement(),1,1,7,6,0.72%
+"engine.AchievementManager.addStoryAchievement(String, String, String, int, Requirement, SpriteType, Color)",1,1,9,8,0.92%
+engine.AchievementManager.addStoryAchievements(),1,1,23,22,2.36%
+engine.AchievementManager.addTierAchievement(Achievement),4,5,9,4,0.92%
+"engine.AchievementManager.addToPage(List<Achievement>, Achievement, String)",4,7,11,4,1.13%
+engine.AchievementManager.addTrueEndingAchievement(),6,6,17,11,1.75%
+"engine.AchievementManager.addUnlockedSurvivalAchievement(List<Achievement>, String, boolean)",1,1,10,9,1.03%
+engine.AchievementManager.bestEndlessWaveCleared(),2,4,7,3,0.72%
+engine.AchievementManager.bossId(String),1,1,4,3,0.41%
+engine.AchievementManager.configureLevel10Ships(Set<String>),5,5,17,12,1.75%
+engine.AchievementManager.getAchievements(),1,1,9,8,0.92%
+engine.AchievementManager.getActLevelsCleared(int),1,1,8,7,0.82%
+engine.AchievementManager.getEndlessAchievements(),1,1,4,3,0.41%
+engine.AchievementManager.getLevel10CompletedShipCount(),1,1,6,5,0.62%
+engine.AchievementManager.getNormalAchievements(),1,1,4,3,0.41%
+engine.AchievementManager.getProgressText(Achievement),3,1,49,46,5.03%
+engine.AchievementManager.getRequirementText(Achievement),1,1,17,16,1.75%
+engine.AchievementManager.getRunBossesBeaten(),1,1,4,3,0.41%
+engine.AchievementManager.getStoryAchievements(),1,1,4,3,0.41%
+engine.AchievementManager.getTierAchievements(),1,1,4,3,0.41%
+engine.AchievementManager.getTotalEnemiesKilled(),1,1,4,3,0.41%
+engine.AchievementManager.payRewardsOwed(),5,6,15,9,1.54%
+"engine.AchievementManager.recordAccuracy(int, int, int)",4,8,27,19,2.77%
+engine.AchievementManager.recordBossDefeated(),4,5,8,3,0.82%
+engine.AchievementManager.recordEndlessRunEnded(),7,8,17,9,1.75%
+engine.AchievementManager.recordEndlessRunStarted(),1,1,5,4,0.51%
+"engine.AchievementManager.recordEndlessWaveCleared(int, boolean, int, boolean, long)",5,11,37,26,3.80%
+engine.AchievementManager.recordEnemyDefeated(),4,5,20,15,2.05%
+engine.AchievementManager.recordFlawlessLevelCompleted(boolean),4,6,24,18,2.46%
+engine.AchievementManager.recordGameWon(String),4,6,19,13,1.95%
+engine.AchievementManager.recordItemUsed(),1,1,17,16,1.75%
+engine.AchievementManager.recordLevelCompleted(int),4,6,11,5,1.13%
+"engine.AchievementManager.recordLevelCompleted(int, String, boolean)",4,5,24,19,2.46%
+engine.AchievementManager.recordRunCoins(int),4,6,20,14,2.05%
+"engine.AchievementManager.recordStoryLevelCleared(int, boolean, long)",6,11,37,26,3.80%
+engine.AchievementManager.recordTrueEndingCompleted(),4,4,7,3,0.72%
+engine.AchievementManager.recordTutorialCompleted(),4,5,8,3,0.82%
+engine.AchievementManager.saveProfile(),2,1,9,8,0.92%
+engine.AchievementManager.storyBossForLevel(int),2,4,10,6,1.03%
+engine.AchievementManager.takeRunEndedUnlocks(),5,6,11,5,1.13%
+engine.AchievementManager.unlock(Achievement),8,7,17,8,1.75%
+engine.AchievementManager.unlockById(String),4,6,15,9,1.54%
+engine.AchievementRewards.AchievementRewards(),1,1,3,2,2.13%
+"engine.AchievementRewards.Tier.Tier(int, int)",0,0,4,4,14.81%
+engine.AchievementRewards.Tier.getCoins(),1,1,4,3,14.81%
+engine.AchievementRewards.Tier.getDiamonds(),1,1,4,3,14.81%
+engine.AchievementRewards.describe(String),4,6,14,8,9.93%
+engine.AchievementRewards.isListed(String),2,4,7,3,4.96%
+engine.AchievementRewards.pay(String),8,11,20,9,14.18%
+"engine.AchievementRewards.put(Tier, String...)",0,0,4,4,2.84%
+engine.AchievementRewards.rewardId(String),2,4,7,3,4.96%
+engine.AchievementRewards.tierFor(String),2,4,8,4,5.67%
+engine.BulletTrail.BulletTrail(),1,1,3,2,4.00%
+"engine.BulletTrail.alpha(Color, int)",1,1,5,4,6.67%
+"engine.BulletTrail.draw(Graphics, int, int, int, int)",7,9,46,34,61.33%
+engine.ChallengeRewards.ChallengeRewards(File),0,0,6,6,3.09%
+"engine.ChallengeRewards.claimDaily(LocalDate, ShardWallet, double)",4,11,24,13,12.37%
+"engine.ChallengeRewards.claimWeekly(LocalDate, ShardWallet, double, Random)",4,14,31,17,15.98%
+engine.ChallengeRewards.clearProfileCache(),0,0,3,3,1.55%
+"engine.ChallengeRewards.date(Properties, String)",0,0,3,3,1.55%
+engine.ChallengeRewards.date(String),0,0,7,7,3.61%
+engine.ChallengeRewards.forFile(File),4,7,10,3,5.15%
+engine.ChallengeRewards.getInstance(),1,1,8,7,4.12%
+engine.ChallengeRewards.install(),4,4,11,7,5.67%
+engine.ChallengeRewards.isDailyClaimed(LocalDate),2,5,8,3,4.12%
+engine.ChallengeRewards.isWeeklyClaimed(LocalDate),2,5,8,3,4.12%
+engine.ChallengeRewards.save(),0,0,9,9,4.64%
+engine.ChallengeRewards.saveClaims(),1,1,6,5,3.09%
+engine.ChallengeRewards.syncFrom(ShardWallet),7,9,26,17,13.40%
+engine.CoinDropManager.CoinDropManager(),4,4,7,3,8.64%
+engine.CoinDropManager.CoinDropManager(double),4,7,10,3,12.35%
+"engine.CoinDropManager.CoinDropManager(double, Random)",6,11,15,4,18.52%
+engine.CoinDropManager.getDropChance(),2,3,6,3,7.41%
+engine.CoinDropManager.rollForDrop(),4,5,8,3,9.88%
+engine.CoinDropManager.setDropChance(double),5,7,13,6,16.05%
+engine.CombatHealthHud.CombatHealthHud(),0,0,1,1,0.41%
+engine.CombatHealthHud.Pulse.beginBoss(Boss),1,1,7,6,16.28%
+engine.CombatHealthHud.Pulse.intensity(long),0,0,4,4,9.30%
+"engine.CombatHealthHud.Pulse.observe(double, int, long)",0,0,16,16,37.21%
+engine.CombatHealthHud.Pulse.reset(),0,0,3,3,6.98%
+engine.CombatHealthHud.Pulse.trail(long),0,0,4,4,9.30%
+"engine.CombatHealthHud.bar(Graphics2D, int, int, int, int, double, Pulse, ...)",0,0,23,23,9.54%
+"engine.CombatHealthHud.blend(Color, Color, double)",0,0,6,6,2.49%
+"engine.CombatHealthHud.drawBoss(Graphics2D, Font, int, int, Boss, Pulse, long)",1,1,43,42,17.84%
+"engine.CombatHealthHud.drawLives(Graphics2D, Font, int, int, int, String, Pulse, ...)",1,1,29,28,12.03%
+"engine.CombatHealthHud.drawSuperweapon(Graphics2D, Font, int, double, double, double, double, ...)",2,1,44,42,18.26%
+"engine.CombatHealthHud.filledWidth(double, double, int)",0,0,4,4,1.66%
+"engine.CombatHealthHud.heart(Graphics2D, int, int, Color, boolean)",0,0,10,10,4.15%
+"engine.CombatHealthHud.label(Graphics2D, String, int, int, int, Color)",0,0,7,7,2.90%
+"engine.CombatHealthHud.panel(Graphics2D, int, int, int, int, Color)",0,0,4,4,1.66%
+"engine.CombatHealthHud.pixelGraphics(Graphics2D, Font)",0,0,7,7,2.90%
+"engine.CombatHealthHud.right(Graphics2D, String, int, int, int, Color)",0,0,4,4,1.66%
+engine.Cooldown.Cooldown(int),5,7,13,6,18.84%
+"engine.Cooldown.Cooldown(int, int)",5,9,14,5,20.29%
+engine.Cooldown.checkFinished(),4,5,11,6,15.94%
+engine.Cooldown.delayBy(long),1,1,5,4,7.25%
+engine.Cooldown.reset(),3,3,10,7,14.49%
+engine.Core.Core(),0,0,2,2,0.18%
+"engine.Core.await(CountDownLatch, String)",0,0,10,10,0.89%
+engine.Core.bankStoryDiamonds(GameState),5,3,20,15,1.78%
+engine.Core.chooseOrCreateProfile(),0,0,22,22,1.96%
+engine.Core.chooseProfileMenu(),3,0,34,31,3.02%
+engine.Core.clearProfileCache(),1,1,8,7,0.71%
+"engine.Core.finishPendingStory(Slot, int, int)",1,1,5,4,0.44%
+"engine.Core.finishPendingStory(Slot, int, int, boolean)",2,1,25,23,2.22%
+engine.Core.getAchievementManager(),0,0,12,12,1.07%
+engine.Core.getCooldown(int),0,0,4,4,0.36%
+engine.Core.getCurrentShipType(),0,0,3,3,0.27%
+engine.Core.getDrawManager(),0,0,3,3,0.27%
+engine.Core.getFileManager(),0,0,3,3,0.27%
+engine.Core.getInputManager(),0,0,3,3,0.27%
+engine.Core.getLogger(),0,0,3,3,0.27%
+engine.Core.getNumLevels(),0,0,3,3,0.27%
+engine.Core.getSelectedShipId(),0,0,3,3,0.27%
+engine.Core.getSelectedShipType(),0,0,4,4,0.36%
+engine.Core.getShipId(ShipType),0,0,18,18,1.60%
+"engine.Core.getVariableCooldown(int, int)",0,0,5,5,0.44%
+engine.Core.main(String[]),47,0,522,476,46.40%
+"engine.Core.playStoryReplay(Slot, GameState, int, int)",2,1,37,35,3.29%
+engine.Core.readScale(),0,0,9,9,0.80%
+engine.Core.repairOldLevel41Save(Slot),3,3,59,56,5.24%
+engine.Core.requestProfileName(),1,0,30,29,2.67%
+"engine.Core.runChallenges(int, int)",18,12,89,67,7.91%
+"engine.Core.runShardSpace(int, int)",14,12,85,68,7.56%
+engine.Core.setCurrentShipType(ShipType),0,0,4,4,0.36%
+engine.Core.setSelectedShipType(ShipType),0,0,7,7,0.62%
+"engine.Core.showLevelReward(int, int, int, Reward)",0,0,15,15,1.33%
+"engine.Core.showSaveError(String, IOException)",1,0,16,15,1.42%
+engine.Core.shutdownAndClose(),0,0,16,16,1.42%
+"engine.Core.withPendingDiamonds(GameState, int)",3,3,16,13,1.42%
+engine.CurrencyManager.CurrencyManager(),3,3,7,4,3.04%
+engine.CurrencyManager.addCoins(int),7,9,16,7,6.96%
+engine.CurrencyManager.canAfford(int),6,9,12,3,5.22%
+engine.CurrencyManager.clearProfileCache(),0,0,3,3,1.30%
+engine.CurrencyManager.getCoins(),2,3,6,3,2.61%
+engine.CurrencyManager.getInstance(),4,5,10,5,4.35%
+engine.CurrencyManager.hasReward(String),2,5,8,3,3.48%
+engine.CurrencyManager.payPendingRefunds(),5,5,23,18,10.00%
+"engine.CurrencyManager.payReward(int, String)",7,13,23,10,10.00%
+engine.CurrencyManager.reclaim(int),7,9,15,6,6.52%
+engine.CurrencyManager.refund(int),9,11,36,23,15.65%
+engine.CurrencyManager.reset(),4,4,8,4,3.48%
+engine.CurrencyManager.save(),3,3,6,3,2.61%
+engine.CurrencyManager.save(int),4,7,10,3,4.35%
+engine.CurrencyManager.trySpend(int),8,13,24,11,10.43%
+engine.DailyChallenge.DailyChallenge(),1,1,3,2,0.93%
+engine.DailyChallenge.RewardHandler.onDailyCleared(LocalDate),2,n/a,n/a,1,57.14%
+"engine.DailyChallenge.Stage.Stage(int, int, boolean)",0,0,5,5,10.42%
+engine.DailyChallenge.Stage.describe(),8,9,14,5,29.17%
+engine.DailyChallenge.Stage.getAct(),1,1,4,3,8.33%
+engine.DailyChallenge.Stage.getLevel(),1,1,4,3,8.33%
+engine.DailyChallenge.Stage.isBoss(),1,1,4,3,8.33%
+engine.DailyChallenge.Stage.storyLevel(),1,1,5,4,10.42%
+engine.DailyChallenge.formatCountdown(Duration),3,5,15,9,4.63%
+engine.DailyChallenge.getStageNumber(),1,1,4,3,1.23%
+engine.DailyChallenge.getStageTotal(),1,1,4,3,1.23%
+engine.DailyChallenge.isBossStage(),1,1,4,3,1.23%
+engine.DailyChallenge.isRunning(),1,1,4,3,1.23%
+"engine.DailyChallenge.levelOf(int, int)",2,7,10,3,3.09%
+engine.DailyChallenge.mix(long),6,9,15,6,4.63%
+engine.DailyChallenge.numbered(List<Stage>),5,8,15,7,4.63%
+engine.DailyChallenge.payReward(LocalDate),4,7,13,6,4.01%
+engine.DailyChallenge.setRewardHandler(RewardHandler),4,6,9,3,2.78%
+engine.DailyChallenge.setRunning(boolean),5,7,12,5,3.70%
+"engine.DailyChallenge.setStage(int, int, boolean)",6,12,18,6,5.56%
+engine.DailyChallenge.stagesFor(LocalDate),4,7,24,17,7.41%
+engine.DailyChallenge.stagesForToday(),1,1,4,3,1.23%
+engine.DailyChallenge.startFreshItemRun(List<String>),13,15,18,3,5.56%
+engine.DailyChallenge.timeUntilReset(LocalDateTime),2,5,9,4,2.78%
+"engine.DailyChallenge.withRandomBosses(List<Stage>, Random)",7,12,31,19,9.57%
+engine.DamageDimEffect.DamageDimEffect(),1,1,4,3,2.65%
+"engine.DamageDimEffect.DamageDimEffect(int, float, Color)",4,7,14,7,9.27%
+"engine.DamageDimEffect.draw(Graphics, int, int)",4,7,36,29,23.84%
+engine.DamageDimEffect.getAlpha(),1,1,4,3,2.65%
+engine.DamageDimEffect.getAlpha(long),4,6,20,14,13.25%
+engine.DamageDimEffect.isActive(),1,1,8,7,5.30%
+"engine.DamageDimEffect.onEvent(Type, int)",4,6,11,5,7.28%
+engine.DamageDimEffect.reset(),1,1,4,3,2.65%
+engine.DamageDimEffect.setVignette(boolean),4,5,8,3,5.30%
+engine.DamageDimEffect.trigger(),1,1,4,3,2.65%
+engine.DamageDimEffect.trigger(float),4,5,10,5,6.62%
+engine.DeveloperGame.DeveloperGame(),0,0,1,1,1.75%
+engine.DeveloperGame.beginLevelSkipInput(),0,0,4,4,7.02%
+engine.DeveloperGame.consumeLevelSkip(),0,0,5,5,8.77%
+engine.DeveloperGame.endLevelSkipInput(),0,0,4,4,7.02%
+"engine.DeveloperGame.handleSkipKey(int, int)",2,0,12,10,21.05%
+engine.DeveloperGame.main(String[]),1,0,27,26,47.37%
+engine.DiamondManager.DiamondManager(),4,4,8,4,2.34%
+"engine.DiamondManager.add(int, int)",1,1,5,4,1.46%
+engine.DiamondManager.addDiamonds(int),8,8,22,12,6.43%
+engine.DiamondManager.addDiamondsForTester(int),1,1,7,6,2.05%
+engine.DiamondManager.bank(int),6,9,24,15,7.02%
+engine.DiamondManager.canAfford(int),4,7,10,3,2.92%
+engine.DiamondManager.clearProfileCache(),0,0,3,3,0.88%
+engine.DiamondManager.discardPaidJournal(FileManager),5,6,13,7,3.80%
+engine.DiamondManager.getDiamonds(),2,3,6,3,1.75%
+engine.DiamondManager.getInstance(),4,5,10,5,2.92%
+engine.DiamondManager.getUnbanked(),2,4,8,4,2.34%
+engine.DiamondManager.hasReward(String),2,5,8,3,2.34%
+"engine.DiamondManager.hudTotal(int, int)",6,11,15,4,4.39%
+engine.DiamondManager.keepForRetry(int),1,1,15,14,4.39%
+"engine.DiamondManager.number(Properties, String, int)",1,1,11,10,3.22%
+"engine.DiamondManager.payReward(int, String)",7,12,24,12,7.02%
+engine.DiamondManager.requireTesterMode(),0,0,6,6,1.75%
+engine.DiamondManager.reset(),4,4,8,4,2.34%
+engine.DiamondManager.resetInstanceForTests(),0,0,3,3,0.88%
+engine.DiamondManager.retryUnbanked(),11,11,37,25,10.82%
+engine.DiamondManager.save(int),0,0,3,3,0.88%
+engine.DiamondManager.setDiamondsForTester(int),5,8,16,8,4.68%
+engine.DiamondManager.stillOwed(Properties),2,4,10,6,2.92%
+engine.DiamondManager.trySpend(int),7,11,24,13,7.02%
+"engine.DiamondManager.trySpendForStaminaRefill(int, long)",4,3,16,13,4.68%
+engine.DrawManager.DrawManager(),22,3,146,124,5.33%
+"engine.DrawManager.blend(Color, Color, double)",1,1,7,6,0.26%
+engine.DrawManager.completeDrawing(Screen),5,6,25,18,0.91%
+"engine.DrawManager.drawAchievement(Screen, Achievement)",4,6,25,19,0.91%
+"engine.DrawManager.drawAchievementReward(String, int, int, boolean)",5,10,43,33,1.57%
+"engine.DrawManager.drawAchievementUnlocked(Screen, Achievement, long, int, int, int)",5,10,54,44,1.97%
+"engine.DrawManager.drawBackground(Screen, BufferedImage)",5,9,14,5,0.51%
+"engine.DrawManager.drawBlackHole(int, int, int, double)",9,15,46,29,1.68%
+engine.DrawManager.drawBorders(Screen),4,6,16,10,0.58%
+"engine.DrawManager.drawBossHealthBar(Screen, Boss, int)",1,1,4,3,0.15%
+"engine.DrawManager.drawBossHealthBar(Screen, Boss, int, Pulse, long)",0,0,5,5,0.18%
+"engine.DrawManager.drawBox(int, int, int, int, Color)",4,9,14,5,0.51%
+engine.DrawManager.drawBulletTrail(Entity),5,6,12,6,0.44%
+"engine.DrawManager.drawCenteredBigString(Screen, String, int)",4,10,16,6,0.58%
+"engine.DrawManager.drawCenteredRegularString(Screen, String, int)",4,10,16,6,0.58%
+"engine.DrawManager.drawCenteredRegularString(Screen, String, int, Color)",4,12,17,5,0.62%
+"engine.DrawManager.drawCenteredRegularStringFitted(Screen, String, int, int, Color)",1,1,19,18,0.69%
+"engine.DrawManager.drawChallengeStage(Screen, int, int, boolean)",7,15,23,8,0.84%
+"engine.DrawManager.drawCoin(Coin, int, int)",6,12,18,6,0.66%
+"engine.DrawManager.drawCoinBalance(Screen, int)",6,10,13,3,0.47%
+"engine.DrawManager.drawCoinBalance(Screen, int, int)",5,11,27,16,0.99%
+"engine.DrawManager.drawCountDown(Screen, int, int, boolean)",5,12,40,27,1.46%
+"engine.DrawManager.drawCurrencyIcon(int, int, boolean, int)",4,8,23,15,0.84%
+"engine.DrawManager.drawDamageDim(Screen, DamageDimEffect)",5,9,15,6,0.55%
+"engine.DrawManager.drawDiamondBalance(Screen, int, int)",6,12,32,20,1.17%
+engine.DrawManager.drawDiamondDrop(DiamondDrop),1,1,4,3,0.15%
+"engine.DrawManager.drawDiamonds(Screen, int)",8,12,28,16,1.02%
+"engine.DrawManager.drawEndlessBarrier(Entity, boolean, long, long)",1,1,25,24,0.91%
+"engine.DrawManager.drawEndlessEnergyShield(Entity, int, long, long)",5,4,61,56,2.23%
+"engine.DrawManager.drawEntity(Entity, int, int)",8,10,32,19,1.17%
+"engine.DrawManager.drawEntityShrunk(Entity, double)",7,11,32,21,1.17%
+"engine.DrawManager.drawExitConfirm(Screen, boolean)",7,9,37,26,1.35%
+"engine.DrawManager.drawFadeOverlay(Screen, int)",6,10,16,6,0.58%
+"engine.DrawManager.drawFreezeEffect(Entity, long)",1,1,29,28,1.06%
+"engine.DrawManager.drawGameOver(Screen, boolean, boolean)",4,10,26,16,0.95%
+"engine.DrawManager.drawGameOverBanner(Screen, String, int)",9,15,24,9,0.88%
+"engine.DrawManager.drawGlitch(Screen, GlitchEffect)",6,8,12,4,0.44%
+engine.DrawManager.drawGrid(Screen),4,6,14,8,0.51%
+engine.DrawManager.drawHighScoreMenu(Screen),4,6,15,9,0.55%
+"engine.DrawManager.drawHighScores(Screen, List<Score>)",4,8,21,13,0.77%
+"engine.DrawManager.drawHorizontalLine(Screen, int)",4,8,14,6,0.51%
+"engine.DrawManager.drawImage(BufferedImage, int, int, int, int)",5,10,17,7,0.62%
+"engine.DrawManager.drawImageRegion(BufferedImage, int, int, int, int, int, int, ...)",5,14,22,8,0.80%
+engine.DrawManager.drawItemDrops(ItemSystem),6,8,12,4,0.44%
+"engine.DrawManager.drawItemHint(Screen, ItemSystem)",5,9,22,13,0.80%
+"engine.DrawManager.drawItemHud(Screen, ItemSystem)",13,11,79,62,2.88%
+"engine.DrawManager.drawItemShield(Entity, ItemSystem)",6,10,31,21,1.13%
+"engine.DrawManager.drawKeyHints(Screen, String)",5,9,25,16,0.91%
+"engine.DrawManager.drawLevel(Screen, int)",5,9,13,4,0.47%
+engine.DrawManager.drawLightningChain(LightningChain),5,7,11,4,0.40%
+"engine.DrawManager.drawLives(Screen, int)",1,1,4,3,0.15%
+"engine.DrawManager.drawLives(Screen, int, int, String, Pulse, long)",0,0,5,5,0.18%
+"engine.DrawManager.drawMenu(Screen, MenuItem)",5,9,16,7,0.58%
+"engine.DrawManager.drawMenuRow(Screen, String, int, boolean)",5,13,17,4,0.62%
+"engine.DrawManager.drawMenuRow(Screen, String, int, boolean, boolean)",7,17,34,17,1.24%
+engine.DrawManager.drawMeteor(Meteor),1,1,4,3,0.15%
+engine.DrawManager.drawParticle(Particle),5,7,16,9,0.58%
+"engine.DrawManager.drawParticles(Screen, List<Particle>, int)",7,12,22,9,0.80%
+"engine.DrawManager.drawPauseMenu(Screen, String[], int)",7,13,35,22,1.28%
+"engine.DrawManager.drawPlayerProjectile(Graphics2D, SpriteType, int, int, int, int, Color)",2,2,20,18,0.73%
+"engine.DrawManager.drawPointsEffect(Screen, PointsEffect)",6,8,13,5,0.47%
+"engine.DrawManager.drawRecordSaved(Screen, String)",6,10,18,8,0.66%
+"engine.DrawManager.drawRegularString(String, int, int, Color)",4,8,14,6,0.51%
+"engine.DrawManager.drawRegularStringFitted(String, int, int, Color, int)",8,16,37,19,1.35%
+"engine.DrawManager.drawResults(Screen, int, int, int, float, boolean)",4,16,37,21,1.35%
+"engine.DrawManager.drawScore(Screen, int)",7,11,25,14,0.91%
+"engine.DrawManager.drawScreenTitle(Screen, String)",6,10,14,4,0.51%
+"engine.DrawManager.drawSmallSprite(SpriteType, int, int, Color)",3,3,18,15,0.66%
+"engine.DrawManager.drawSmallString(String, int, int, Color)",4,8,14,6,0.51%
+"engine.DrawManager.drawSprite(SpriteType, int, int, Color)",4,8,20,12,0.73%
+"engine.DrawManager.drawSpriteScaled(SpriteType, int, int, int, Color)",4,9,22,13,0.80%
+"engine.DrawManager.drawStaminaInfo(Screen, int, int, String, long, long)",3,1,56,53,2.04%
+"engine.DrawManager.drawStaminaPanel(Screen, int, int, int)",4,1,61,57,2.23%
+"engine.DrawManager.drawStaminaRefillConfirm(Screen, boolean, int)",1,1,27,26,0.99%
+"engine.DrawManager.drawStarfield(Screen, Starfield)",9,9,38,25,1.39%
+engine.DrawManager.drawTitle(Screen),13,6,76,61,2.77%
+"engine.DrawManager.drawTopIndicator(Screen, String, String, Color)",1,1,15,14,0.55%
+"engine.DrawManager.drawWarpIn(WarpIn, Ship, Color, int)",5,9,16,7,0.58%
+"engine.DrawManager.drawWarpInPreview(SpriteType, Color, int, int)",5,9,14,5,0.51%
+"engine.DrawManager.drawWave(Screen, int)",6,10,14,4,0.51%
+"engine.DrawManager.exitConfirmAnswerAt(Screen, int, int)",6,14,30,16,1.09%
+engine.DrawManager.exitConfirmAnswerBaseline(Screen),4,7,10,3,0.36%
+engine.DrawManager.exitConfirmBoxWidth(Screen),5,8,11,3,0.40%
+engine.DrawManager.exitConfirmBoxX(Screen),4,7,10,3,0.36%
+engine.DrawManager.exitConfirmBoxY(Screen),4,7,10,3,0.36%
+"engine.DrawManager.fillBox(int, int, int, int, Color)",4,9,14,5,0.51%
+"engine.DrawManager.fillSlantedBand(Graphics2D, int, int, Rectangle, int)",1,1,8,7,0.29%
+engine.DrawManager.firstMenuBaselineLimit(Screen),6,9,14,5,0.51%
+engine.DrawManager.getAchievementRewardWidth(String),4,6,13,7,0.47%
+engine.DrawManager.getInstance(),4,5,10,5,0.36%
+"engine.DrawManager.getPauseOptionArea(Screen, int, int)",5,12,23,11,0.84%
+"engine.DrawManager.getPixelFont(float, boolean)",4,9,12,3,0.44%
+engine.DrawManager.getRegularStringWidth(String),4,6,11,5,0.40%
+engine.DrawManager.getSmallLineHeight(),2,3,9,6,0.33%
+engine.DrawManager.getSmallStringWidth(String),4,6,12,6,0.44%
+engine.DrawManager.getSpriteSize(SpriteType),2,4,11,7,0.40%
+engine.DrawManager.getWorldGraphics(),5,6,9,3,0.33%
+engine.DrawManager.initDrawing(Screen),7,7,32,23,1.17%
+"engine.DrawManager.isMenuItemEnabled(MenuItem, int)",4,4,8,4,0.29%
+"engine.DrawManager.isOnMenuRow(int, int, int)",8,16,24,8,0.88%
+"engine.DrawManager.isStaminaInfoAt(Screen, int, int)",1,1,8,7,0.29%
+"engine.DrawManager.isStaminaRefillAt(Screen, int, int)",1,1,13,12,0.47%
+engine.DrawManager.lastMenuBaseline(Screen),5,8,12,4,0.44%
+engine.DrawManager.mainMenuSpacing(Screen),6,9,22,13,0.80%
+"engine.DrawManager.menuItemAt(Screen, int)",6,12,23,11,0.84%
+"engine.DrawManager.menuItemBaseline(Screen, int)",7,10,22,10,0.80%
+engine.DrawManager.menuItemSpacing(),4,5,8,3,0.29%
+engine.DrawManager.setFrame(Frame),4,6,9,3,0.33%
+"engine.DrawManager.setWorldOffset(int, int)",7,11,17,6,0.62%
+engine.DrawManager.shortItemName(EffectKind),4,7,25,18,0.91%
+engine.DrawManager.smallFont(),2,3,9,6,0.33%
+"engine.DrawManager.staminaColor(int, int)",1,1,8,7,0.29%
+"engine.DrawManager.staminaRefillAnswerAt(Screen, int, int)",1,1,14,13,0.51%
+engine.EconomyConfig.EconomyConfig(Properties),4,6,15,9,9.38%
+engine.EconomyConfig.getCoinDropChance(),2,3,6,3,3.75%
+engine.EconomyConfig.getInstance(),4,5,10,5,6.25%
+engine.EconomyConfig.getNightMarketDiscountPercent(),2,3,6,3,3.75%
+engine.EconomyConfig.getNightMarketListingCount(),2,3,6,3,3.75%
+engine.EconomyConfig.load(),4,5,38,33,23.75%
+engine.EconomyConfig.logger(),2,3,6,3,3.75%
+"engine.EconomyConfig.readDouble(Properties, String, double, double, double)",4,3,20,16,12.50%
+"engine.EconomyConfig.readInt(Properties, String, int, int, int)",4,3,19,15,11.88%
+engine.EndlessBackground.EndlessBackground(),1,1,3,2,4.48%
+engine.EndlessBackground.get(),2,3,10,7,14.93%
+engine.EndlessBackground.load(),4,5,17,12,25.37%
+engine.EndlessBackground.loadFrom(File),4,7,18,11,26.87%
+engine.EndlessBestWave.EndlessBestWave(),1,1,3,2,12.00%
+engine.EndlessBestWave.get(),1,1,4,3,16.00%
+engine.EndlessBestWave.record(int),4,7,12,5,48.00%
+engine.EndlessBosses.EndlessBosses(),1,1,3,2,1.72%
+engine.EndlessBosses.addDeck(),1,1,8,7,4.60%
+engine.EndlessBosses.bossFor(int),2,6,15,9,8.62%
+engine.EndlessBosses.bossName(int),2,6,9,3,5.17%
+"engine.EndlessBosses.create(int, int)",4,9,27,18,15.52%
+engine.EndlessBosses.cycle(int),2,6,9,3,5.17%
+engine.EndlessBosses.forcedBoss(),6,7,17,10,9.77%
+"engine.EndlessBosses.hp(int, int, int)",2,9,14,5,8.05%
+engine.EndlessBosses.hudValue(int),4,7,11,4,6.32%
+engine.EndlessBosses.isBossWave(int),2,5,8,3,4.60%
+engine.EndlessBosses.newRun(),1,1,4,3,2.30%
+engine.EndlessBosses.newRun(Random),4,6,10,4,5.75%
+engine.EndlessEnemies.EndlessEnemies(),1,1,3,2,2.46%
+engine.EndlessEnemies.hardOdds(int),2,5,11,6,9.02%
+engine.EndlessEnemies.mediumOdds(int),2,5,11,6,9.02%
+"engine.EndlessEnemies.rowsFor(int, int, Random)",6,11,37,24,30.33%
+"engine.EndlessEnemies.unused(List<EnemyType>, List<EnemyType>)",1,1,7,6,5.74%
+engine.EndlessHighScores.EndlessHighScores(),0,0,2,2,4.55%
+engine.EndlessHighScores.best(),2,3,11,8,25.00%
+engine.EndlessHighScores.best(List<Score>),2,5,12,7,27.27%
+engine.EndlessHighScores.playerName(),2,3,10,7,22.73%
+engine.EndlessMode.EndlessMode(),1,1,3,2,1.39%
+"engine.EndlessMode.LevelClearedListener.onLevelCleared(GameState, int)",5,n/a,n/a,1,80.00%
+engine.EndlessMode.RunEndedListener.onRunEnded(EndlessRunSummary),2,n/a,n/a,1,46.15%
+engine.EndlessMode.addLevelClearedListener(LevelClearedListener),4,6,11,5,5.09%
+engine.EndlessMode.addRunEndedListener(RunEndedListener),5,7,11,4,5.09%
+"engine.EndlessMode.fireLevelCleared(GameState, int)",5,10,21,11,9.72%
+engine.EndlessMode.fireRunEnded(EndlessRunSummary),5,7,12,5,5.56%
+engine.EndlessMode.getSettings(int),6,9,12,3,5.56%
+"engine.EndlessMode.getSettings(int, Random)",6,10,22,11,10.19%
+engine.EndlessMode.isEnabled(),1,1,4,3,1.85%
+engine.EndlessMode.isProgressionWave(int),2,6,9,3,4.17%
+engine.EndlessMode.removeLevelClearedListener(LevelClearedListener),5,7,11,4,5.09%
+engine.EndlessMode.removeRunEndedListener(RunEndedListener),5,7,11,4,5.09%
+engine.EndlessMode.setEnabled(boolean),7,7,14,5,6.48%
+"engine.EndlessRunSummary.EndlessRunSummary(int, int, int, int, int, int)",2,14,20,6,11.98%
+"engine.EndlessRunSummary.EndlessRunSummary(int, int, int, int, int, int, int)",2,16,28,12,16.77%
+engine.EndlessRunSummary.bankPending(GameState),7,10,25,15,14.97%
+"engine.EndlessRunSummary.bossWavesBetween(int, int)",2,7,15,8,8.98%
+engine.EndlessRunSummary.getBossesBeaten(),1,1,4,3,2.40%
+engine.EndlessRunSummary.getDiamondsBanked(),1,1,4,3,2.40%
+engine.EndlessRunSummary.getDiamondsWaiting(),2,4,7,3,4.19%
+engine.EndlessRunSummary.getKills(),1,1,4,3,2.40%
+engine.EndlessRunSummary.getLastWaveCleared(),1,1,4,3,2.40%
+engine.EndlessRunSummary.getScore(),1,1,4,3,2.40%
+engine.EndlessRunSummary.getWavesCleared(),1,1,4,3,2.40%
+"engine.EndlessRunSummary.of(GameState, int, int)",4,12,23,11,13.77%
+"engine.EndlessSectors.EndlessSectors(String, List<Layer>, Layer, int)",0,0,7,7,3.15%
+"engine.EndlessSectors.Layer.Layer(BufferedImage, int, double)",0,0,5,5,35.71%
+"engine.EndlessSectors.draw(DrawManager, Screen)",4,6,15,9,6.76%
+"engine.EndlessSectors.drawLayer(DrawManager, Layer, int, int, long, boolean)",1,1,12,11,5.41%
+engine.EndlessSectors.forWave(int),5,7,16,9,7.21%
+"engine.EndlessSectors.frameIndex(int, int, long)",2,6,9,3,4.05%
+engine.EndlessSectors.getLayers(),1,1,4,3,1.80%
+engine.EndlessSectors.getName(),1,1,4,3,1.80%
+engine.EndlessSectors.getOverlay(),1,1,4,3,1.80%
+engine.EndlessSectors.load(String),4,6,40,34,18.02%
+"engine.EndlessSectors.loadLayer(String, String, String, String)",1,1,18,17,8.11%
+engine.EndlessSectors.open(String),1,1,9,8,4.05%
+"engine.EndlessSectors.scrollOffset(double, long, int)",4,8,14,6,6.31%
+engine.EndlessSectors.sectorIndexForWave(int),2,5,9,4,4.05%
+engine.FileManager.FileManager(),3,3,6,3,0.51%
+engine.FileManager.applyResourceTransaction(Properties),1,1,25,24,2.12%
+engine.FileManager.clearPendingShopPurchase(),1,1,12,11,1.02%
+engine.FileManager.clearUnbankedDiamonds(),4,5,17,12,1.44%
+engine.FileManager.coinsInclude(String),2,5,8,3,0.68%
+engine.FileManager.diamondsInclude(String),2,6,9,3,0.76%
+engine.FileManager.getInstance(),0,0,5,5,0.42%
+engine.FileManager.getPlayerProfileFile(),4,6,9,3,0.76%
+engine.FileManager.getSaveFile(String),6,10,20,9,1.69%
+engine.FileManager.isCompleteResourceTransaction(Properties),0,0,5,5,0.42%
+engine.FileManager.joinAchievementIds(Set<String>),4,6,15,9,1.27%
+"engine.FileManager.loadBalance(String, String)",7,11,56,44,4.74%
+engine.FileManager.loadCoins(),5,7,10,3,0.85%
+engine.FileManager.loadDefaultHighScores(),5,8,31,23,2.62%
+engine.FileManager.loadDiamonds(),4,6,9,3,0.76%
+engine.FileManager.loadEndlessBestWave(),4,5,8,3,0.68%
+"engine.FileManager.loadFont(String, float)",4,14,29,15,2.46%
+engine.FileManager.loadFont(float),6,13,24,11,2.03%
+engine.FileManager.loadHighScores(),7,8,42,32,3.56%
+engine.FileManager.loadPendingCoinRefunds(),4,6,22,16,1.86%
+engine.FileManager.loadPendingResourceTransaction(),2,1,27,25,2.29%
+engine.FileManager.loadPendingShopPurchase(),4,1,20,16,1.69%
+engine.FileManager.loadPendingShopPurchaseOwned(),4,4,15,11,1.27%
+engine.FileManager.loadPlayerProfile(),7,6,60,51,5.08%
+engine.FileManager.loadRewards(String),2,3,12,9,1.02%
+"engine.FileManager.loadSprite(Map<SpriteType, boolean[][]>)",11,15,63,46,5.33%
+engine.FileManager.loadStamina(int),4,6,15,9,1.27%
+engine.FileManager.loadStaminaProperties(),6,6,31,24,2.62%
+engine.FileManager.loadStaminaTimestamp(long),4,6,14,8,1.19%
+engine.FileManager.loadUnbankedDiamonds(),5,6,30,23,2.54%
+engine.FileManager.pendingShopPurchaseBalance(String),1,1,13,12,1.10%
+engine.FileManager.readRewards(String),4,7,23,16,1.95%
+engine.FileManager.recoverBeforeBalanceLoad(),1,1,4,3,0.34%
+engine.FileManager.recoverPendingResourceTransaction(),1,1,5,4,0.42%
+engine.FileManager.recoverPendingShopPurchase(),6,7,54,47,4.57%
+engine.FileManager.resetInstanceForTests(),4,5,8,3,0.68%
+"engine.FileManager.saveBalance(String, int, String)",7,13,17,4,1.44%
+"engine.FileManager.saveBalance(String, int, String, String)",7,8,50,41,4.23%
+engine.FileManager.saveCoins(int),4,7,10,3,0.85%
+"engine.FileManager.saveCoinsWithReward(int, String)",5,10,13,3,1.10%
+engine.FileManager.saveDiamonds(int),4,6,11,5,0.93%
+"engine.FileManager.saveDiamondsWithReward(int, String)",5,10,14,4,1.19%
+engine.FileManager.saveEndlessBestWave(int),4,7,11,4,0.93%
+engine.FileManager.saveHighScores(List<Score>),5,8,36,27,3.05%
+engine.FileManager.savePendingCoinRefunds(Properties),5,8,22,14,1.86%
+"engine.FileManager.savePendingShopPurchase(String, int)",6,9,39,30,3.30%
+engine.FileManager.savePlayerProfile(PlayerProfile),4,6,43,37,3.64%
+"engine.FileManager.saveProperties(String, Properties, String)",2,1,33,31,2.79%
+"engine.FileManager.saveStamina(int, long)",4,6,15,9,1.27%
+"engine.FileManager.saveStaminaAndDiamonds(int, long, int)",9,8,27,17,2.29%
+"engine.FileManager.saveUnbankedDiamonds(int, int)",4,9,19,10,1.61%
+"engine.FormationTactics.FormationTactics(int, VolleyPattern, MovementRhythm)",0,0,9,9,9.38%
+"engine.FormationTactics.chooseShooters(int, long, Random)",10,10,45,35,46.88%
+engine.FormationTactics.getMaxShooters(),0,0,1,1,1.04%
+engine.FormationTactics.getMovementRhythm(),0,0,1,1,1.04%
+engine.FormationTactics.getVolleyPattern(),0,0,1,1,1.04%
+"engine.FormationTactics.movementInterval(int, long)",6,5,19,13,19.79%
+engine.FormationTactics.shouldFeint(long),1,1,5,4,5.21%
+"engine.Frame.Frame(int, int)",4,8,11,3,9.57%
+"engine.Frame.Frame(int, int, double)",14,10,50,30,43.48%
+engine.Frame.getHeight(),4,5,8,3,6.96%
+engine.Frame.getScale(),4,5,8,3,6.96%
+engine.Frame.getWidth(),4,5,8,3,6.96%
+engine.Frame.setScreen(Screen),4,7,12,5,10.43%
+engine.GameEvents.GameEvents(),1,1,3,2,4.11%
+"engine.GameEvents.Listener.onEvent(Type, int)",4,n/a,n/a,1,75.00%
+"engine.GameEvents.emit(Type, int)",4,8,15,7,20.55%
+"engine.GameEvents.subscribe(Type, Listener)",4,8,13,5,17.81%
+"engine.GameEvents.unsubscribe(Type, Listener)",4,8,12,4,16.44%
+"engine.GameSettings.GameSettings(int, int, int, int)",4,12,16,4,10.60%
+"engine.GameSettings.GameSettings(int, int, int, int, boolean)",4,14,20,6,13.25%
+"engine.GameSettings.GameSettings(int, int, int, int, boolean, int)",1,1,16,15,10.60%
+"engine.GameSettings.GameSettings(int, int, int, int, int)",1,1,7,6,4.64%
+engine.GameSettings.getBaseSpeed(),2,3,6,3,3.97%
+engine.GameSettings.getFormationHeight(),2,3,6,3,3.97%
+engine.GameSettings.getFormationTactics(),0,0,3,3,1.99%
+engine.GameSettings.getFormationWidth(),2,3,6,3,3.97%
+engine.GameSettings.getRowType(int),2,5,8,3,5.30%
+engine.GameSettings.getShootingFrecuency(),2,3,6,3,3.97%
+engine.GameSettings.getTwoHitEnemyCount(),1,1,4,3,2.65%
+engine.GameSettings.isDiagonalMovement(),2,3,6,3,3.97%
+engine.GameSettings.withFormationTactics(FormationTactics),1,1,5,4,3.31%
+engine.GameSettings.withRowTypes(EnemyType...),4,8,15,7,9.93%
+"engine.GameState.GameState(int, int, int, int, int, int)",4,16,21,5,14.69%
+"engine.GameState.GameState(int, int, int, int, int, int, int)",6,20,26,6,18.18%
+"engine.GameState.GameState(int, int, int, int, int, int, int, ...)",4,12,25,13,17.48%
+engine.GameState.getBulletsShot(),2,3,6,3,4.20%
+engine.GameState.getCoinsCollected(),2,3,4,1,2.80%
+engine.GameState.getLevel(),2,3,6,3,4.20%
+engine.GameState.getLevelsCompletedRun(),2,3,6,3,4.20%
+engine.GameState.getLivesRemaining(),2,3,6,3,4.20%
+engine.GameState.getPendingDiamonds(),2,3,6,3,4.20%
+engine.GameState.getScore(),2,3,6,3,4.20%
+engine.GameState.getShipsDestroyed(),2,3,6,3,4.20%
+engine.GhostTrail.clear(),1,1,5,4,2.01%
+"engine.GhostTrail.draw(DrawManager, Ship, Color, boolean)",10,14,40,22,16.06%
+"engine.GhostTrail.drawGhost(DrawManager, Ship, int, double)",4,12,23,11,9.24%
+"engine.GhostTrail.drawPreview(DrawManager, SpriteType, Skin, int, int)",5,15,32,17,12.85%
+engine.GhostTrail.isBoosting(ItemSystem),2,5,13,8,5.22%
+engine.GhostTrail.isMoving(),1,1,8,7,3.21%
+engine.GhostTrail.lighten(int),2,5,8,3,3.21%
+"engine.GhostTrail.previewX(int, int, long)",2,4,11,7,4.42%
+"engine.GhostTrail.record(int, int, Color)",5,11,19,8,7.63%
+engine.GhostTrail.slotFramesAgo(int),2,5,10,5,4.02%
+engine.GhostTrail.speedStrength(),2,4,13,9,5.22%
+engine.GlitchEffect.GlitchEffect(),1,1,4,3,2.42%
+engine.GlitchEffect.GlitchEffect(Random),4,5,9,4,5.45%
+"engine.GlitchEffect.draw(BufferedImage, Graphics)",4,6,20,14,12.12%
+"engine.GlitchEffect.drawNoise(Graphics, int, int)",1,1,13,12,7.88%
+"engine.GlitchEffect.drawScanlines(Graphics, int, int)",1,1,8,7,4.85%
+engine.GlitchEffect.isBursting(long),2,4,7,3,4.24%
+engine.GlitchEffect.isEnabled(),1,1,4,3,2.42%
+"engine.GlitchEffect.range(int, int)",1,1,4,3,2.42%
+engine.GlitchEffect.setEnabled(boolean),5,6,13,7,7.88%
+"engine.GlitchEffect.shiftSlices(BufferedImage, Graphics, int, int)",4,1,27,23,16.36%
+engine.GlitchEffect.updateBurst(long),4,5,11,6,6.67%
+engine.InputManager.InputManager(),3,3,6,3,2.87%
+engine.InputManager.getInstance(),4,5,10,5,4.78%
+engine.InputManager.getMouseX(),4,5,8,3,3.83%
+engine.InputManager.getMouseY(),4,5,8,3,3.83%
+engine.InputManager.isKeyDown(int),4,7,10,3,4.78%
+engine.InputManager.isLeftMousePressed(),4,5,8,3,3.83%
+engine.InputManager.isMouseMoved(),4,5,10,5,4.78%
+engine.InputManager.isMousePressed(),4,5,8,3,3.83%
+engine.InputManager.keyPressed(KeyEvent),4,6,11,5,5.26%
+engine.InputManager.keyReleased(KeyEvent),4,6,11,5,5.26%
+engine.InputManager.keyTyped(KeyEvent),0,0,3,3,1.44%
+engine.InputManager.mouseClicked(MouseEvent),4,5,8,3,3.83%
+engine.InputManager.mouseDragged(MouseEvent),4,6,10,4,4.78%
+engine.InputManager.mouseEntered(MouseEvent),4,6,9,3,4.31%
+engine.InputManager.mouseExited(MouseEvent),4,5,10,5,4.78%
+engine.InputManager.mouseMoved(MouseEvent),4,6,12,6,5.74%
+engine.InputManager.mousePressed(MouseEvent),4,5,13,8,6.22%
+engine.InputManager.mouseReleased(MouseEvent),4,5,13,8,6.22%
+engine.InputManager.releaseAll(),6,6,11,5,5.26%
+engine.ItemLoadout.ItemLoadout(File),2,4,11,7,4.18%
+"engine.ItemLoadout.Mode.Mode(String, int)",0,0,4,4,17.39%
+engine.ItemLoadout.Mode.getDisplayName(),1,1,4,3,17.39%
+engine.ItemLoadout.Mode.getSlots(),1,1,4,3,17.39%
+"engine.ItemLoadout.clear(Mode, int)",4,9,21,12,7.98%
+engine.ItemLoadout.clearProfileCache(),0,0,3,3,1.14%
+"engine.ItemLoadout.contains(Mode, String)",2,7,10,3,3.80%
+engine.ItemLoadout.defaultFile(),2,4,17,13,6.46%
+"engine.ItemLoadout.equip(Mode, int, String)",5,13,29,16,11.03%
+engine.ItemLoadout.forFile(File),4,7,10,3,3.80%
+"engine.ItemLoadout.get(Mode, int)",2,7,11,4,4.18%
+engine.ItemLoadout.getEquipped(Mode),2,6,13,7,4.94%
+engine.ItemLoadout.getInstance(),2,5,14,9,5.32%
+engine.ItemLoadout.importOldUpgrades(Collection<String>),5,7,22,15,8.37%
+"engine.ItemLoadout.key(Mode, int)",0,0,3,3,1.14%
+engine.ItemLoadout.load(),0,0,21,21,7.98%
+engine.ItemLoadout.save(),0,0,28,28,10.65%
+engine.LevelRewards.LevelRewards(),1,1,3,2,1.33%
+"engine.LevelRewards.Reward.Reward(String, int, int)",0,0,5,5,19.23%
+engine.LevelRewards.Reward.getCoins(),1,1,4,3,15.38%
+engine.LevelRewards.Reward.getDiamonds(),1,1,4,3,15.38%
+engine.LevelRewards.Reward.getTitle(),1,1,4,3,15.38%
+engine.LevelRewards.claim(int),10,8,34,21,15.04%
+engine.LevelRewards.claimedLevels(),1,1,22,21,9.73%
+engine.LevelRewards.clearProfileCache(),0,0,3,3,1.33%
+engine.LevelRewards.finishPartlyPaid(),4,4,14,10,6.19%
+"engine.LevelRewards.fullyPaid(int, Reward)",1,1,8,7,3.54%
+engine.LevelRewards.isClaimed(int),2,5,11,6,4.87%
+"engine.LevelRewards.partlyPaid(int, Reward)",1,1,9,8,3.98%
+engine.LevelRewards.reloadForTests(),1,1,4,3,1.77%
+engine.LevelRewards.rewardFor(int),4,7,18,11,7.96%
+engine.LevelRewards.rewardId(int),1,1,4,3,1.77%
+engine.LevelRewards.save(),1,1,20,19,8.85%
+engine.LevelRewards.saveFile(),5,8,17,9,7.52%
+engine.LightningChain.LightningChain(),1,1,4,3,1.10%
+engine.LightningChain.LightningChain(Random),4,5,8,3,2.19%
+"engine.LightningChain.Strike.Strike(List<Point>, int, long)",0,0,5,5,35.71%
+"engine.LightningChain.addSparks(Point, int)",1,1,16,15,4.38%
+"engine.LightningChain.alpha(Graphics2D, float)",1,1,5,4,1.37%
+"engine.LightningChain.boltPath(int, int, int, int, float)",1,1,19,18,5.21%
+"engine.LightningChain.distance(Point, Point)",1,1,4,3,1.10%
+engine.LightningChain.draw(Graphics),4,5,26,21,7.12%
+"engine.LightningChain.drawBolt(Graphics2D, Point, Point, Color, Color, int)",2,1,20,18,5.48%
+"engine.LightningChain.drawShock(Graphics2D, Point, Color)",1,1,13,12,3.56%
+engine.LightningChain.drawSparks(Graphics2D),1,1,9,8,2.47%
+"engine.LightningChain.drawStrike(Graphics2D, Strike, long)",2,1,34,32,9.32%
+engine.LightningChain.getStreak(),1,1,7,6,1.92%
+engine.LightningChain.getTier(),1,1,10,9,2.74%
+"engine.LightningChain.line(Graphics2D, int[][], Color, float)",1,1,10,9,2.74%
+"engine.LightningChain.nearest(Point, List<Point>)",1,1,13,12,3.56%
+"engine.LightningChain.onEvent(Type, int)",4,6,12,6,3.29%
+"engine.LightningChain.onKill(int, int, List<Point>)",4,7,37,30,10.14%
+engine.LightningChain.reset(),1,1,6,5,1.64%
+engine.LightningChain.update(),1,1,22,21,6.03%
+"engine.MeteorManager.MeteorManager(int, int, int, int)",1,1,7,6,2.41%
+"engine.MeteorManager.cellAt(int, int, float, float)",1,1,10,9,3.45%
+engine.MeteorManager.clear(),1,1,5,4,1.72%
+engine.MeteorManager.collectRemaining(),1,1,9,8,3.10%
+"engine.MeteorManager.configureMagnet(boolean, int)",1,1,5,4,1.72%
+engine.MeteorManager.draw(DrawManager),1,1,7,6,2.41%
+"engine.MeteorManager.drawBurst(Graphics, Meteor)",3,1,29,26,10.00%
+"engine.MeteorManager.drawDiamond(Graphics, DiamondDrop, Font)",3,1,38,35,13.10%
+"engine.MeteorManager.drawFlying(Graphics, Meteor)",6,1,56,50,19.31%
+"engine.MeteorManager.drawMeteor(Graphics, Meteor)",1,1,8,7,2.76%
+"engine.MeteorManager.overlaps(Entity, Entity)",1,1,5,4,1.72%
+"engine.MeteorManager.setAlpha(Graphics, float)",1,1,6,5,2.07%
+engine.MeteorManager.tryHit(Bullet),1,1,14,13,4.83%
+"engine.MeteorManager.trySpawn(Iterable<EnemyShip>, Ship)",4,1,32,28,11.03%
+"engine.MeteorManager.update(Ship, boolean)",4,5,32,27,11.03%
+"engine.MeteorSpawner.MeteorSpawner(int, int, Random)",1,1,12,11,10.71%
+engine.MeteorSpawner.chanceForLevel(int),1,1,7,6,6.25%
+engine.MeteorSpawner.crossTimeForLevel(int),1,1,5,4,4.46%
+engine.MeteorSpawner.forLevel(int),1,1,4,3,3.57%
+engine.MeteorSpawner.getCrossTime(),1,1,5,4,4.46%
+engine.MeteorSpawner.getDiamondValue(),1,1,4,3,3.57%
+engine.MeteorSpawner.getPlannedMeteors(),1,1,4,3,3.57%
+engine.MeteorSpawner.markSpawned(long),1,1,5,4,4.46%
+"engine.MeteorSpawner.maxForLevel(int, int)",1,1,8,7,7.14%
+engine.MeteorSpawner.rollEndAngle(double),1,1,4,3,3.57%
+engine.MeteorSpawner.rollFromLeft(),1,1,4,3,3.57%
+"engine.MeteorSpawner.rollHeight(int, int)",1,1,4,3,3.57%
+engine.MeteorSpawner.rollStartAngle(),1,1,4,3,3.57%
+"engine.MeteorSpawner.shouldSpawn(long, int, boolean)",1,1,9,8,8.04%
+engine.MinimalFormatter.format(LogRecord),0,0,9,9,40.91%
+engine.PlayerProfile.PlayerProfile(),1,1,4,3,2.58%
+"engine.PlayerProfile.PlayerProfile(int, Set<String>)",4,6,10,4,6.45%
+"engine.PlayerProfile.PlayerProfile(int, Set<String>, Set<String>)",1,1,6,5,3.87%
+"engine.PlayerProfile.PlayerProfile(int, Set<String>, Set<String>, int, int)",1,1,12,11,7.74%
+engine.PlayerProfile.addRewardOwed(String),1,1,4,3,2.58%
+engine.PlayerProfile.getEndlessRunsPlayed(),1,1,4,3,2.58%
+engine.PlayerProfile.getFlawlessLevelsCleared(),1,1,4,3,2.58%
+engine.PlayerProfile.getLevel10CompletedShips(),1,1,4,3,2.58%
+engine.PlayerProfile.getRewardsOwed(),1,1,4,3,2.58%
+engine.PlayerProfile.getStoryBossesDefeated(),1,1,4,3,2.58%
+engine.PlayerProfile.getStoryLevelsCleared(),1,1,4,3,2.58%
+engine.PlayerProfile.getTotalEnemiesKilled(),1,1,4,3,2.58%
+engine.PlayerProfile.getTotalItemsUsed(),1,1,3,2,1.94%
+engine.PlayerProfile.getUnlockedAchievements(),1,1,4,3,2.58%
+engine.PlayerProfile.isAchievementUnlocked(String),4,6,9,3,5.81%
+engine.PlayerProfile.recordEndlessRunPlayed(),1,1,4,3,2.58%
+engine.PlayerProfile.recordEnemyDefeated(),1,1,4,3,2.58%
+engine.PlayerProfile.recordFlawlessLevelCleared(),1,1,4,3,2.58%
+engine.PlayerProfile.recordItemUsed(),1,1,3,2,1.94%
+engine.PlayerProfile.recordLevel10Completed(String),1,1,4,3,2.58%
+engine.PlayerProfile.recordStoryBossDefeated(String),4,6,9,3,5.81%
+engine.PlayerProfile.recordStoryLevelCleared(int),4,6,9,3,5.81%
+engine.PlayerProfile.removeRewardOwed(String),1,1,4,3,2.58%
+engine.PlayerProfile.unlockAchievement(String),4,5,8,3,5.16%
+engine.PlayerSounds.PlayerSounds(),0,0,2,2,11.76%
+engine.PlayerSounds.playDamage(),1,0,3,3,17.65%
+engine.PlayerSounds.playDeath(),1,0,3,3,17.65%
+engine.PlayerSounds.playHit(int),0,0,7,7,41.18%
+engine.PointsEffect.PointsEffect(int),4,5,13,8,2.65%
+engine.PointsEffect.Popup.isBonus(),1,1,4,3,8.33%
+engine.PointsEffect.Popup.travel(double),2,5,9,4,18.75%
+engine.PointsEffect.Popup.x(double),1,1,4,3,8.33%
+engine.PointsEffect.Popup.y(double),1,1,4,3,8.33%
+engine.PointsEffect.activeCount(long),2,4,13,9,2.65%
+"engine.PointsEffect.clamp(double, double, double)",1,1,5,4,1.02%
+engine.PointsEffect.clear(),1,1,6,5,1.22%
+"engine.PointsEffect.draw(Graphics, int, Font)",4,7,10,3,2.04%
+"engine.PointsEffect.draw(Graphics, int, Font, long)",5,8,26,18,5.31%
+"engine.PointsEffect.drawPopup(Graphics, Popup, long, int, long)",8,1,56,48,11.43%
+"engine.PointsEffect.drawSparks(Graphics, Popup, double, double, float)",2,1,17,16,3.47%
+"engine.PointsEffect.drawTail(Graphics, Popup, long, double, double, int, int, ...)",9,4,43,37,8.78%
+"engine.PointsEffect.mix(Color, Color, float)",1,1,8,7,1.63%
+engine.PointsEffect.prepareFonts(Font),1,1,17,16,3.47%
+"engine.PointsEffect.shade(Color[], float)",1,1,5,4,1.02%
+engine.PointsEffect.snap(double),1,1,4,3,0.82%
+"engine.PointsEffect.spawn(int, int, int)",4,7,10,3,2.04%
+"engine.PointsEffect.spawn(int, int, int, long)",5,8,19,10,3.88%
+"engine.PointsEffect.spawnBonus(int, int, int)",4,7,11,4,2.24%
+"engine.PointsEffect.spawnBonus(int, int, int, long)",6,8,22,12,4.49%
+"engine.PointsEffect.start(Popup, int, int, int, long)",1,1,16,15,3.27%
+engine.PointsEffect.take(long),1,1,13,12,2.65%
+engine.ProfileSession.ProfileSession(),0,0,1,1,1.49%
+engine.ProfileSession.activate(Slot),2,0,17,15,25.37%
+engine.ProfileSession.getActive(),0,0,3,3,4.48%
+engine.ProfileSession.getSaveDirectory(),0,0,3,3,4.48%
+engine.ProfileSession.leaveForSelection(),3,1,19,16,28.36%
+engine.ProfileSession.resetForShutdown(),1,1,9,8,13.43%
+engine.ProfileSession.updateCheckpoint(Slot),0,0,6,6,8.96%
+engine.PurchaseManager.PurchaseManager(),3,3,14,11,1.63%
+engine.PurchaseManager.addListener(ShopListener),4,6,10,4,1.16%
+"engine.PurchaseManager.canAfford(Currency, int)",4,9,14,5,1.63%
+engine.PurchaseManager.clearProfileCache(),0,0,3,3,0.35%
+engine.PurchaseManager.getActiveUpgradeLevel(String),4,8,11,3,1.28%
+engine.PurchaseManager.getActiveUpgrades(),2,5,12,7,1.40%
+engine.PurchaseManager.getInstance(),2,3,8,5,0.93%
+engine.PurchaseManager.getOwnedFile(),2,5,14,9,1.63%
+"engine.PurchaseManager.getPrice(ShopItem, Currency)",4,10,13,3,1.51%
+"engine.PurchaseManager.getPrice(ShopItem, Currency, boolean)",4,12,19,7,2.21%
+engine.PurchaseManager.getQuantity(ShopItem),2,6,12,6,1.40%
+engine.PurchaseManager.getSelectedShape(ShipType),2,5,9,4,1.05%
+engine.PurchaseManager.getSelectedShip(),1,1,5,4,0.58%
+engine.PurchaseManager.getSelectedSkin(),1,1,5,4,0.58%
+engine.PurchaseManager.getShipId(ShipType),6,8,14,5,1.63%
+engine.PurchaseManager.getUpgradeLevel(String),2,6,9,3,1.05%
+engine.PurchaseManager.isEffectOn(ShopItem),2,7,11,4,1.28%
+engine.PurchaseManager.isEffectOn(String),2,6,10,4,1.16%
+engine.PurchaseManager.isMaxed(ShopItem),2,5,8,3,0.93%
+engine.PurchaseManager.isOwned(ShopItem),2,5,8,3,0.93%
+engine.PurchaseManager.isShapeUnlocked(ShapeSkin),2,5,10,5,1.16%
+engine.PurchaseManager.isShipUnlocked(ShipType),5,8,12,4,1.40%
+engine.PurchaseManager.isSkinUnlocked(Skin),2,5,9,4,1.05%
+engine.PurchaseManager.isUpgradeOn(String),2,5,9,4,1.05%
+engine.PurchaseManager.listenersCopy(),0,0,3,3,0.35%
+engine.PurchaseManager.load(),11,4,89,78,10.36%
+engine.PurchaseManager.migrateOldGear(),6,7,25,18,2.91%
+"engine.PurchaseManager.purchase(ShopItem, Currency)",4,9,13,4,1.51%
+"engine.PurchaseManager.purchase(ShopItem, Currency, boolean)",13,13,98,78,11.41%
+engine.PurchaseManager.removeAll(),0,0,4,4,0.47%
+engine.PurchaseManager.removeListener(ShopListener),2,4,7,3,0.81%
+engine.PurchaseManager.save(),9,7,45,35,5.24%
+"engine.PurchaseManager.selectShape(ShipType, ShapeSkin)",6,11,27,15,3.14%
+engine.PurchaseManager.selectShip(ShipType),4,7,16,9,1.86%
+engine.PurchaseManager.selectSkin(Skin),5,8,19,11,2.21%
+"engine.PurchaseManager.setUpgradeOn(String, boolean)",4,9,36,27,4.19%
+"engine.PurchaseManager.spend(Currency, int)",4,9,16,7,1.86%
+engine.PurchaseManager.switchOtherUpgradesOff(ShopItem),5,8,16,8,1.86%
+engine.PurchaseManager.syncItemSystem(),7,7,32,25,3.73%
+engine.PurchaseManager.toggleEffect(ShopItem),5,8,28,20,3.26%
+engine.PurchaseManager.toggleUpgrade(String),2,5,8,3,0.93%
+engine.PurchaseManager.upgrade(String),2,5,9,4,1.05%
+engine.PurchaseManager.upgradeChanged(ShopItem),4,6,12,6,1.40%
+"engine.Score.Score(String, int)",4,8,12,4,22.22%
+engine.Score.compareTo(Score),4,8,14,6,25.93%
+engine.Score.getName(),4,5,8,3,14.81%
+engine.Score.getScore(),4,5,8,3,14.81%
+engine.ScreenShake.ScreenShake(),1,1,4,3,5.00%
+"engine.ScreenShake.ScreenShake(int, int, Random)",4,7,14,7,17.50%
+engine.ScreenShake.getOffsetX(),1,1,4,3,5.00%
+engine.ScreenShake.getOffsetY(),1,1,4,3,5.00%
+engine.ScreenShake.isActive(),1,1,4,3,5.00%
+engine.ScreenShake.trigger(),1,1,5,4,6.25%
+engine.ScreenShake.update(),1,1,17,16,21.25%
+engine.ShardReward.ShardReward(),1,1,3,2,2.29%
+engine.ShardReward.describe(int[]),2,6,20,14,15.27%
+"engine.ShardReward.of(int, int, int, int, int)",2,13,17,4,12.98%
+"engine.ShardReward.pay(ShardWallet, int[], double)",4,12,16,4,12.21%
+"engine.ShardReward.pay(ShardWallet, int[], double, String, String)",5,16,26,10,19.85%
+engine.ShardReward.playerFactor(),2,4,8,4,6.11%
+"engine.ShardReward.scale(int[], double)",5,10,16,6,12.21%
+engine.ShardReward.takeLastPaid(),2,5,10,5,7.63%
+"engine.ShardSpace.Mode.Mode(ShardType, int, int[], int[], int[])",0,0,8,8,12.31%
+engine.ShardSpace.Mode.getAct(),1,1,4,3,6.15%
+engine.ShardSpace.Mode.getMaxReward(),1,1,4,3,6.15%
+engine.ShardSpace.Mode.getMinReward(),1,1,4,3,6.15%
+engine.ShardSpace.Mode.getRarity(),1,1,4,3,6.15%
+engine.ShardSpace.Mode.getTitle(),1,1,4,3,6.15%
+engine.ShardSpace.Mode.previous(),1,1,4,3,6.15%
+engine.ShardSpace.ShardSpace(File),0,0,14,14,3.93%
+engine.ShardSpace.activeMode(),1,1,4,3,1.12%
+engine.ShardSpace.clearProfileCache(),0,0,4,4,1.12%
+engine.ShardSpace.clears(Mode),2,5,8,3,2.25%
+engine.ShardSpace.clearsKey(Mode),0,0,3,3,0.84%
+engine.ShardSpace.clearsToUnlock(Mode),2,6,11,5,3.09%
+"engine.ShardSpace.finishRun(Mode, int, int, ShardWallet, double, Random)",6,20,27,7,7.58%
+engine.ShardSpace.forFile(File),4,7,10,3,2.81%
+engine.ShardSpace.getInstance(),1,1,6,5,1.69%
+engine.ShardSpace.isRunning(),1,1,4,3,1.12%
+engine.ShardSpace.isUnlocked(Mode),2,5,8,3,2.25%
+engine.ShardSpace.playsLeft(LocalDate),2,5,9,4,2.53%
+"engine.ShardSpace.recordClear(Mode, ShardWallet, double, Random)",12,22,41,19,11.52%
+"engine.ShardSpace.rollReward(Mode, Random)",4,9,16,7,4.49%
+engine.ShardSpace.save(),0,0,12,12,3.37%
+engine.ShardSpace.setActiveMode(Mode),6,8,11,3,3.09%
+engine.ShardSpace.stagesFor(Mode),2,7,17,10,4.78%
+"engine.ShardSpace.startPlay(Mode, LocalDate)",4,10,24,14,6.74%
+"engine.ShardSpace.startProblem(Mode, LocalDate)",4,9,16,7,4.49%
+engine.ShardSpaceBackgrounds.ShardSpaceBackgrounds(),1,1,3,2,4.41%
+engine.ShardSpaceBackgrounds.fileFor(Mode),2,5,8,3,11.76%
+engine.ShardSpaceBackgrounds.forMenu(Mode),6,9,14,5,20.59%
+engine.ShardSpaceBackgrounds.forMode(Mode),2,6,12,6,17.65%
+engine.ShardSpaceBackgrounds.load(String),0,0,13,13,19.12%
+engine.ShardSpaceBosses.ShardSpaceBosses(),1,1,3,2,12.00%
+"engine.ShardSpaceBosses.create(Mode, int)",2,8,13,5,52.00%
+engine.ShardSpaceEnemies.ShardSpaceEnemies(),1,1,3,2,4.17%
+"engine.ShardSpaceEnemies.createFormation(GameSettings, Mode)",2,8,17,9,23.61%
+"engine.ShardSpaceEnemies.rowTypes(int, Mode)",2,8,18,10,25.00%
+"engine.ShardSpaceEnemies.settingsFor(GameSettings, Mode)",2,9,20,11,27.78%
+engine.StaminaManager.StaminaManager(),0,0,8,8,3.46%
+"engine.StaminaManager.calculateRegeneration(int, long, long)",5,5,24,19,10.39%
+"engine.StaminaManager.calculateSimulatedTimestamp(long, long)",4,4,11,7,4.76%
+engine.StaminaManager.canStartRun(),4,5,8,3,3.46%
+engine.StaminaManager.clearProfileCache(),0,0,3,3,1.30%
+engine.StaminaManager.getInstance(),4,5,10,5,4.33%
+engine.StaminaManager.getMaxStamina(),2,3,6,3,2.60%
+engine.StaminaManager.getMillisUntilNextStamina(),2,3,11,8,4.76%
+engine.StaminaManager.getStamina(),2,3,7,4,3.03%
+engine.StaminaManager.isTesterMode(),2,3,6,3,2.60%
+engine.StaminaManager.requireTesterMode(),1,1,7,6,3.03%
+engine.StaminaManager.resetInstanceForTests(),0,0,3,3,1.30%
+"engine.StaminaManager.save(int, long)",1,1,4,3,1.73%
+engine.StaminaManager.setStaminaForTester(int),5,7,16,9,6.93%
+engine.StaminaManager.simulateElapsedTimeForTester(long),5,8,27,19,11.69%
+engine.StaminaManager.tryConsumeForRun(),7,8,24,16,10.39%
+engine.StaminaManager.tryRefillWithDiamond(),5,6,18,12,7.79%
+engine.StaminaManager.updateRegeneration(long),5,6,16,10,6.93%
+engine.StaminaTester.StaminaTester(),1,0,3,2,4.35%
+engine.StaminaTester.main(String[]),4,6,49,43,71.01%
+engine.StaminaTester.printUsage(),0,0,5,5,7.25%
+"engine.StoryBackgroundEffects.StoryBackgroundEffects(int, BufferedImage)",5,8,35,27,14.06%
+"engine.StoryBackgroundEffects.box(DrawManager, float, float, int, int, int, int, ...)",0,0,5,5,2.01%
+engine.StoryBackgroundEffects.counts(),4,5,9,4,3.61%
+"engine.StoryBackgroundEffects.draw(DrawManager, Screen)",7,8,57,47,22.89%
+"engine.StoryBackgroundEffects.finalBattle(DrawManager, float, float, long)",1,1,50,49,20.08%
+engine.StoryBackgroundEffects.isStar(int),5,1,12,11,4.82%
+"engine.StoryBackgroundEffects.lightning(DrawManager, Screen, float, float, long)",1,1,21,20,8.43%
+"engine.StoryBackgroundEffects.resetEmber(float[], boolean)",0,0,5,5,2.01%
+"engine.StoryBackgroundEffects.shootingStar(DrawManager, float, float, long, int, int, int, ...)",4,4,30,26,12.05%
+engine.StoryBackgrounds.StoryBackgrounds(),0,0,2,2,2.35%
+engine.StoryBackgrounds.fileFor(int),4,7,20,13,23.53%
+engine.StoryBackgrounds.forLevel(int),4,8,16,8,18.82%
+engine.StoryBackgrounds.load(String),4,4,23,19,27.06%
+"engine.StoryDifficulty.Stage.Stage(int, int, int, VolleyPattern, MovementRhythm)",0,0,7,7,58.33%
+engine.StoryDifficulty.StoryDifficulty(),0,0,1,1,1.39%
+"engine.StoryDifficulty.rebalance(int, GameSettings)",1,1,15,14,20.83%
+engine.StoryLevelRewards.StoryLevelRewards(),0,0,1,1,3.57%
+"engine.StoryLevelRewards.diamondsFor(int, boolean)",5,5,10,5,35.71%
+engine.StoryMode.StoryMode(),1,0,3,2,0.56%
+engine.StoryMode.act3Rows(),1,1,8,7,1.50%
+engine.StoryMode.createSettings(),35,8,129,94,24.25%
+engine.StoryMode.cutscenePanelsAfter(int),8,1,13,12,2.44%
+engine.StoryMode.getChapter(int),3,3,7,4,1.32%
+engine.StoryMode.getLevelInChapter(int),3,3,7,4,1.32%
+engine.StoryMode.getPlayerName(),4,4,7,3,1.32%
+engine.StoryMode.getSettings(int),4,3,10,6,1.88%
+engine.StoryMode.hasCutsceneAfter(int),0,0,3,3,0.56%
+engine.StoryMode.isBossLevel(int),6,6,11,5,2.07%
+"engine.StoryMode.onLevelCompleted(Frame, int)",1,0,11,10,2.07%
+engine.StoryMode.setPlayerName(String),0,0,4,4,0.75%
+"engine.StoryMode.showPanels(Frame, int, int)",19,0,109,90,20.49%
+"engine.StoryMode.startStory(Frame, int, int, int)",15,0,85,71,15.98%
+engine.StoryMode.validateLevel(int),0,0,6,6,1.13%
+engine.StoryReplay.StoryReplay(),0,0,1,1,3.23%
+engine.StoryReplay.isActive(),0,0,1,1,3.23%
+"engine.StoryReplay.lastUnlocked(int, boolean)",1,1,5,4,16.13%
+"engine.StoryReplay.next(GameState, int)",1,1,10,9,32.26%
+engine.StoryReplay.run(Runnable),1,1,10,9,32.26%
+engine.StoryRun.StoryRun(),0,0,1,1,4.17%
+"engine.StoryRun.canEnter(boolean, Slot, BooleanSupplier)",1,1,6,5,25.00%
+"engine.StoryRun.restartLives(boolean, int, BooleanSupplier)",1,1,5,4,20.83%
+"engine.StoryRun.tryStart(GameState, BooleanSupplier)",1,1,8,7,33.33%
+"engine.StorySaveManager.Slot.Slot(String, String, int, int, int, int, int, ...)",0,0,11,11,47.83%
+engine.StorySaveManager.Slot.toGameState(),0,0,4,4,17.39%
+engine.StorySaveManager.StorySaveManager(),0,0,1,1,0.43%
+"engine.StorySaveManager.canReplay(Slot, int)",1,1,5,4,2.16%
+"engine.StorySaveManager.checkpoint(Slot, GameState, boolean)",1,0,8,7,3.45%
+"engine.StorySaveManager.checkpointAfterClear(Slot, GameState, int)",1,1,9,8,3.88%
+engine.StorySaveManager.completeCutscene(Slot),1,1,7,6,3.02%
+"engine.StorySaveManager.completeIntro(Slot, String)",1,1,7,6,3.02%
+engine.StorySaveManager.create(String),0,0,7,7,3.02%
+engine.StorySaveManager.delete(Slot),6,1,65,59,28.02%
+engine.StorySaveManager.hasCutsceneAfter(int),1,1,4,3,1.72%
+engine.StorySaveManager.list(),1,0,16,15,6.90%
+"engine.StorySaveManager.number(Properties, String, int)",0,0,3,3,1.29%
+engine.StorySaveManager.read(Path),3,0,27,24,11.64%
+"engine.StorySaveManager.resetStory(Slot, GameState)",1,1,4,3,1.72%
+"engine.StorySaveManager.saveState(Slot, GameState, boolean, boolean, String, int)",0,0,12,12,5.17%
+engine.StorySaveManager.write(Slot),0,0,30,30,12.93%
+"engine.WarpIn.alpha(Color, int)",1,1,4,3,0.95%
+engine.WarpIn.delayBy(long),1,1,4,3,0.95%
+"engine.WarpIn.draw(Graphics2D, boolean[][], Ship, Color, int)",4,14,24,10,5.70%
+"engine.WarpIn.drawImpact(Graphics2D, boolean[][], int, int, Color, Color, double, ...)",4,4,73,69,17.34%
+"engine.WarpIn.drawPreview(Graphics2D, boolean[][], Color, int, int, int)",4,16,33,17,7.84%
+"engine.WarpIn.drawWarp(Graphics2D, boolean[][], int, int, Color, int, double, ...)",7,1,134,127,31.83%
+engine.WarpIn.ease(double),1,1,5,4,1.19%
+"engine.WarpIn.fillSprite(Graphics2D, boolean[][], int, int)",1,1,8,7,1.90%
+engine.WarpIn.hasWarp(),0,0,3,3,0.71%
+"engine.WarpIn.mix(Color, Color, double)",1,1,5,4,1.19%
+"engine.WarpIn.plan(long, int)",1,1,8,7,1.90%
+engine.WarpIn.progress(),1,1,6,5,1.43%
+engine.WarpIn.resetForSuperweapon(),1,1,6,5,1.43%
+"engine.WarpIn.setAlpha(Graphics2D, float)",1,1,4,3,0.95%
+engine.WarpIn.startLevel(int),4,6,9,3,2.14%
+"engine.WarpIn.startSuperweaponRecovery(int, int)",1,1,10,9,2.38%
+engine.WarpIn.takeImpact(),1,1,7,6,1.66%
+"engine.WarpIn.update(Ship, boolean)",7,10,25,13,5.94%
+engine.WarpIn.updateSuperweaponRecovery(int),1,1,7,6,1.66%
+engine.WeeklyChallenge.RewardHandler.onWeeklyCleared(LocalDate),2,n/a,n/a,1,53.85%
+engine.WeeklyChallenge.WeeklyChallenge(),1,1,3,2,2.50%
+engine.WeeklyChallenge.payReward(LocalDate),5,8,14,6,11.67%
+engine.WeeklyChallenge.setRewardHandler(RewardHandler),4,6,9,3,7.50%
+engine.WeeklyChallenge.stagesFor(LocalDate),5,8,29,21,24.17%
+engine.WeeklyChallenge.stagesForThisWeek(),1,1,4,3,3.33%
+engine.WeeklyChallenge.timeUntilReset(LocalDateTime),2,6,11,5,9.17%
+engine.WeeklyChallenge.weekStart(LocalDate),2,5,8,3,6.67%
+engine.soundEngine.AudioBackend.dispose(),3,n/a,n/a,1,6.06%
+engine.soundEngine.AudioBackend.isBgmPlaying(),4,n/a,n/a,1,9.09%
+"engine.soundEngine.AudioBackend.loopSfx(Sound, float)",1,1,4,3,6.06%
+"engine.soundEngine.AudioBackend.playBgm(Sound, float)",5,n/a,n/a,1,15.15%
+"engine.soundEngine.AudioBackend.playSfx(Sound, float)",5,n/a,n/a,1,15.15%
+engine.soundEngine.AudioBackend.preload(Sound),4,n/a,n/a,1,10.61%
+engine.soundEngine.AudioBackend.setBgmVolume(float),4,n/a,n/a,1,10.61%
+engine.soundEngine.AudioBackend.stopBgm(),3,n/a,n/a,1,6.06%
+engine.soundEngine.AudioBackend.stopSfx(Sound),1,1,2,1,3.03%
+engine.soundEngine.ItemSounds.ItemSounds(),0,0,2,2,4.08%
+engine.soundEngine.ItemSounds.forItem(String),4,7,29,22,59.18%
+engine.soundEngine.ItemSounds.play(String),5,7,12,5,24.49%
+engine.soundEngine.JavaSoundBackend.JavaSoundBackend(),3,3,8,5,3.86%
+"engine.soundEngine.JavaSoundBackend.applyVolume(Clip, float)",4,8,21,13,10.14%
+engine.soundEngine.JavaSoundBackend.close(AutoCloseable),4,6,15,9,7.25%
+engine.soundEngine.JavaSoundBackend.dispose(),0,0,11,11,5.31%
+engine.soundEngine.JavaSoundBackend.isAvailable(),4,5,12,7,5.80%
+engine.soundEngine.JavaSoundBackend.isBgmPlaying(),0,0,4,4,1.93%
+engine.soundEngine.JavaSoundBackend.load(Sound),4,7,42,35,20.29%
+"engine.soundEngine.JavaSoundBackend.loopSfx(Sound, float)",0,0,12,12,5.80%
+"engine.soundEngine.JavaSoundBackend.playBgm(Sound, float)",0,0,15,15,7.25%
+"engine.soundEngine.JavaSoundBackend.playSfx(Sound, float)",0,0,13,13,6.28%
+engine.soundEngine.JavaSoundBackend.preload(Sound),0,0,5,5,2.42%
+engine.soundEngine.JavaSoundBackend.setBgmVolume(float),0,0,5,5,2.42%
+engine.soundEngine.JavaSoundBackend.stopBgm(),0,0,7,7,3.38%
+engine.soundEngine.JavaSoundBackend.stopSfx(Sound),0,0,11,11,5.31%
+engine.soundEngine.MenuSounds.MenuSounds(),0,0,2,2,10.00%
+engine.soundEngine.MenuSounds.playMove(),1,1,8,7,40.00%
+engine.soundEngine.SilentBackend.dispose(),0,0,3,3,9.09%
+engine.soundEngine.SilentBackend.isBgmPlaying(),0,0,4,4,12.12%
+"engine.soundEngine.SilentBackend.playBgm(Sound, float)",0,0,3,3,9.09%
+"engine.soundEngine.SilentBackend.playSfx(Sound, float)",0,0,3,3,9.09%
+engine.soundEngine.SilentBackend.preload(Sound),0,0,3,3,9.09%
+engine.soundEngine.SilentBackend.setBgmVolume(float),0,0,3,3,9.09%
+engine.soundEngine.SilentBackend.stopBgm(),0,0,3,3,9.09%
+"engine.soundEngine.Sound.Sound(String, Category)",4,8,12,4,7.69%
+engine.soundEngine.Sound.getCategory(),4,5,8,3,5.13%
+engine.soundEngine.Sound.getPath(),4,5,8,3,5.13%
+engine.soundEngine.SoundManager.SoundManager(),3,3,18,15,7.47%
+engine.soundEngine.SoundManager.dispose(),3,3,8,5,3.32%
+engine.soundEngine.SoundManager.getCurrentBgm(),4,5,8,3,3.32%
+engine.soundEngine.SoundManager.getInstance(),4,5,10,5,4.15%
+engine.soundEngine.SoundManager.getVolume(Category),4,7,10,3,4.15%
+engine.soundEngine.SoundManager.isMuted(),4,5,8,3,3.32%
+engine.soundEngine.SoundManager.loadProfileVolumes(),1,1,8,7,3.32%
+engine.soundEngine.SoundManager.loopSfx(Sound),4,4,13,9,5.39%
+engine.soundEngine.SoundManager.playBgm(Sound),5,7,17,10,7.05%
+engine.soundEngine.SoundManager.playSfx(Sound),5,7,14,7,5.81%
+engine.soundEngine.SoundManager.preloadSfx(),5,5,9,4,3.73%
+"engine.soundEngine.SoundManager.savedVolume(Properties, String, float)",0,0,8,8,3.32%
+engine.soundEngine.SoundManager.setMuted(boolean),6,7,24,16,9.96%
+"engine.soundEngine.SoundManager.setVolume(Category, float)",5,8,32,23,13.28%
+engine.soundEngine.SoundManager.stopBgm(),3,3,7,4,2.90%
+engine.soundEngine.SoundManager.stopSfx(Sound),1,1,7,6,2.90%
+"entity.AICommander.AICommander(int, int)",6,9,13,4,0.72%
+"entity.AICommander.Escort.Escort(EnemyShip, int, int)",0,0,5,5,35.71%
+entity.AICommander.actionTime(),1,1,4,3,0.22%
+"entity.AICommander.aimSpeedX(int, int, int, int)",1,1,7,6,0.39%
+"entity.AICommander.alpha(Graphics2D, float)",0,0,4,4,0.22%
+entity.AICommander.areEscortsShielded(),1,1,4,3,0.22%
+entity.AICommander.art(int),0,0,8,8,0.45%
+entity.AICommander.barrageGapAfter(int),2,6,10,4,0.56%
+entity.AICommander.beamBounds(long),2,6,10,4,0.56%
+entity.AICommander.beamRects(long),1,1,15,14,0.84%
+entity.AICommander.beamTop(int),1,1,4,3,0.22%
+entity.AICommander.beamXs(),1,1,13,12,0.72%
+"entity.AICommander.bullet(int, int, int, int)",1,1,8,7,0.45%
+entity.AICommander.canStartHiddenAttack(long),5,5,15,10,0.84%
+entity.AICommander.clampBeamX(int),0,0,3,3,0.17%
+entity.AICommander.cycleEnd(),0,0,3,3,0.17%
+entity.AICommander.destroy(),1,0,11,11,0.61%
+"entity.AICommander.drawBanner(Graphics2D, DrawManager, float)",5,1,67,62,3.73%
+"entity.AICommander.drawBeam(Graphics2D, int, int, long)",4,0,41,37,2.29%
+entity.AICommander.drawBody(DrawManager),1,1,20,19,1.11%
+"entity.AICommander.drawChevrons(Graphics2D, int, int, boolean, float)",1,1,19,18,1.06%
+"entity.AICommander.drawDeath(Graphics2D, long)",1,1,39,38,2.17%
+"entity.AICommander.drawEscorts(Graphics2D, DrawManager, long)",3,0,49,47,2.73%
+"entity.AICommander.drawHalo(Graphics2D, long)",3,0,58,56,3.23%
+"entity.AICommander.drawImpactBurst(Graphics2D, int, int, long, float)",0,0,22,22,1.23%
+"entity.AICommander.drawLaser(Graphics2D, DrawManager, long)",4,0,45,42,2.51%
+"entity.AICommander.drawMissiles(Graphics2D, long)",0,0,40,40,2.23%
+"entity.AICommander.drawOrb(Graphics2D, int, int, double, float)",0,0,18,18,1.00%
+entity.AICommander.drawOverlay(DrawManager),1,1,24,23,1.34%
+"entity.AICommander.drawShatter(Graphics2D, long)",1,1,21,20,1.17%
+"entity.AICommander.drawShieldBroken(Graphics2D, DrawManager, long)",1,0,28,27,1.56%
+"entity.AICommander.drawSparks(Graphics2D, long)",0,0,20,20,1.11%
+"entity.AICommander.drawWarnTriangle(Graphics2D, int, int, int, float)",1,1,15,14,0.84%
+entity.AICommander.drawWarnings(DrawManager),1,1,26,25,1.45%
+"entity.AICommander.drawWeakPoint(Graphics2D, long, int)",3,1,32,29,1.78%
+entity.AICommander.easeIn(double),0,0,4,4,0.22%
+entity.AICommander.easeOut(double),0,0,4,4,0.22%
+entity.AICommander.enterPhase2(long),1,0,11,11,0.61%
+entity.AICommander.fadeEnd(),0,0,3,3,0.17%
+entity.AICommander.fireEnd(),0,0,3,3,0.17%
+entity.AICommander.getAction(),1,1,4,3,0.22%
+entity.AICommander.getHaloGapX(),1,1,4,3,0.22%
+entity.AICommander.getHp(),0,0,4,4,0.22%
+entity.AICommander.getLockX(),1,1,4,3,0.22%
+entity.AICommander.getMaxHp(),0,0,4,4,0.22%
+entity.AICommander.getMinions(),1,1,8,7,0.45%
+entity.AICommander.getShakeOffset(),1,1,22,21,1.23%
+entity.AICommander.getWarningText(),1,1,6,5,0.33%
+entity.AICommander.graphics(DrawManager),0,0,6,6,0.33%
+entity.AICommander.groundY(),1,1,4,3,0.22%
+entity.AICommander.growEnd(),0,0,3,3,0.17%
+entity.AICommander.haloFall(),0,0,3,3,0.17%
+entity.AICommander.haloGapWidth(),1,1,4,3,0.22%
+entity.AICommander.haloLength(),0,0,3,3,0.17%
+entity.AICommander.haloLengthPhase2(),1,1,4,3,0.22%
+entity.AICommander.haloTell(),0,0,3,3,0.17%
+"entity.AICommander.inGap(int, int)",1,1,5,4,0.28%
+entity.AICommander.isDestroyed(),0,0,4,4,0.22%
+entity.AICommander.isHidden(long),3,6,14,8,0.78%
+entity.AICommander.isHitBy(Bullet),4,4,21,17,1.17%
+entity.AICommander.isIntro(),1,1,4,3,0.22%
+entity.AICommander.isOnWeakPoint(Bullet),1,1,7,6,0.39%
+entity.AICommander.isPhase2(),1,1,4,3,0.22%
+entity.AICommander.isStarted(),1,1,4,3,0.22%
+entity.AICommander.isVisible(),1,1,10,9,0.56%
+"entity.AICommander.keyframes(double[], double)",1,1,6,5,0.33%
+entity.AICommander.laserLengthPhase2(),1,1,4,3,0.22%
+entity.AICommander.launchMissiles(),1,1,14,13,0.78%
+"entity.AICommander.lerp(int, int, double)",0,0,3,3,0.17%
+entity.AICommander.manageCollisionsBoss(Bullet),5,6,29,23,1.62%
+entity.AICommander.missileTargetX(int),1,1,5,4,0.28%
+"entity.AICommander.moveBoss(int, int, GameSettings)",6,5,42,36,2.34%
+entity.AICommander.now(),1,1,4,3,0.22%
+entity.AICommander.onPlayerHitBlocked(),0,0,6,6,0.33%
+entity.AICommander.paletteColor(char),0,0,20,20,1.11%
+entity.AICommander.phase2Loop(),1,1,4,3,0.22%
+entity.AICommander.pickGapX(),2,1,12,11,0.67%
+entity.AICommander.realTime(),1,1,4,3,0.22%
+entity.AICommander.resumeAfterPause(long),0,0,5,5,0.28%
+"entity.AICommander.setTarget(int, int)",0,0,5,5,0.28%
+"entity.AICommander.shoot(Set<Bullet>, GameSettings)",6,5,52,47,2.90%
+entity.AICommander.startBarrage(long),2,0,21,20,1.17%
+entity.AICommander.startFight(),0,0,11,11,0.61%
+entity.AICommander.startHalo(long),0,0,9,9,0.50%
+"entity.AICommander.startIdle(long, long)",0,0,5,5,0.28%
+entity.AICommander.startLaser(long),0,0,9,9,0.50%
+entity.AICommander.takePlayerHits(Entity),4,4,8,4,0.45%
+"entity.AICommander.takePlayerHits(Entity, Runnable)",1,1,26,25,1.45%
+entity.AICommander.toImage(String[]),0,0,11,11,0.61%
+entity.AICommander.update(),2,1,66,65,3.68%
+entity.AICommander.updateEscorts(long),2,1,30,29,1.67%
+"entity.AICommander.waveHits(Rectangle, long)",1,0,9,9,0.50%
+"entity.AICommander.waveY(int, long)",5,7,25,15,1.39%
+"entity.AICommander.withAlpha(Color, float)",0,0,4,4,0.22%
+"entity.AIWarship.AIWarship(int, int)",7,10,26,15,4.98%
+"entity.AIWarship.Drone.Drone(EnemyShip, int, long, int)",0,0,7,7,31.82%
+"entity.AIWarship.aimedBullet(int, int)",1,1,16,15,3.07%
+entity.AIWarship.callDrones(long),1,1,13,12,2.49%
+entity.AIWarship.destroy(),1,1,13,12,2.49%
+entity.AIWarship.drawWarnings(DrawManager),1,1,20,19,3.83%
+entity.AIWarship.droneSpotX(int),1,1,6,5,1.15%
+entity.AIWarship.getAliveDroneCount(),1,1,8,7,1.53%
+entity.AIWarship.getCenterX(),1,1,4,3,0.77%
+entity.AIWarship.getCenterY(),1,1,4,3,0.77%
+entity.AIWarship.getHp(),0,0,4,4,0.77%
+entity.AIWarship.getMaxHp(),0,0,4,4,0.77%
+entity.AIWarship.getMinions(),2,4,11,7,2.11%
+entity.AIWarship.getWarningText(),2,4,15,11,2.87%
+entity.AIWarship.isDestroyed(),0,0,4,4,0.77%
+entity.AIWarship.isIntro(),2,4,7,3,1.34%
+entity.AIWarship.isInvincible(),1,1,4,3,0.77%
+entity.AIWarship.isPhase2(),1,1,4,3,0.77%
+entity.AIWarship.isStarted(),1,1,4,3,0.77%
+entity.AIWarship.isVisible(),1,1,5,4,0.96%
+entity.AIWarship.makeEndless(int),5,7,14,7,2.68%
+entity.AIWarship.manageCollisionsBoss(Bullet),6,7,25,18,4.79%
+"entity.AIWarship.moveBoss(int, int, GameSettings)",5,4,34,29,6.51%
+"entity.AIWarship.moveDrone(Drone, int, long)",4,4,19,15,3.64%
+entity.AIWarship.resumeAfterPause(long),1,1,14,13,2.68%
+"entity.AIWarship.setTarget(int, int)",1,1,6,5,1.15%
+"entity.AIWarship.shoot(Set<Bullet>, GameSettings)",5,6,20,14,3.83%
+entity.AIWarship.startFight(),4,4,14,10,2.68%
+entity.AIWarship.update(),3,1,39,36,7.47%
+entity.Boss.destroy(),0,n/a,n/a,1,1.03%
+entity.Boss.drawBody(DrawManager),6,7,11,4,11.34%
+entity.Boss.drawOverlay(DrawManager),5,6,7,1,7.22%
+entity.Boss.drawWarnings(DrawManager),1,1,2,1,2.06%
+entity.Boss.getHp(),1,n/a,n/a,1,2.06%
+entity.Boss.getMaxHp(),1,n/a,n/a,1,2.06%
+entity.Boss.getMinions(),5,6,9,3,9.28%
+entity.Boss.getPositionX(),0,n/a,n/a,1,1.03%
+entity.Boss.getPositionY(),0,n/a,n/a,1,1.03%
+entity.Boss.getShakeOffset(),5,6,7,1,7.22%
+entity.Boss.getWarningText(),5,6,7,1,7.22%
+entity.Boss.isDestroyed(),0,n/a,n/a,1,1.03%
+entity.Boss.isHitBy(Bullet),6,8,9,1,9.28%
+entity.Boss.isVisible(),1,1,2,1,2.06%
+entity.Boss.manageCollisionsBoss(Bullet),0,n/a,n/a,1,1.03%
+"entity.Boss.moveBoss(int, int, GameSettings)",0,n/a,n/a,1,1.03%
+entity.Boss.onPlayerHitBlocked(),4,4,5,1,5.15%
+entity.Boss.resumeAfterPause(long),4,5,6,1,6.19%
+"entity.Boss.setTarget(int, int)",1,1,2,1,2.06%
+"entity.Boss.shoot(Set<Bullet>, GameSettings)",0,n/a,n/a,1,1.03%
+entity.Boss.startFight(),5,5,6,1,6.19%
+entity.Boss.takePlayerHits(Entity),6,8,9,1,9.28%
+entity.Boss.update(),0,n/a,n/a,1,1.03%
+entity.BossNerf.BossNerf(),1,1,3,2,3.70%
+entity.BossNerf.active(),1,1,4,3,4.94%
+entity.BossNerf.attackMillis(int),2,5,8,3,9.88%
+entity.BossNerf.bulletSpeed(int),2,5,8,3,9.88%
+entity.BossNerf.hp(int),2,5,8,3,9.88%
+entity.BossNerf.shieldDownMillis(int),2,5,8,3,9.88%
+entity.BossNerf.shieldUpMillis(int),2,5,8,3,9.88%
+"entity.Bullet.Bullet(int, int, int)",4,11,14,3,4.91%
+"entity.Bullet.Bullet(int, int, int, int, int)",4,14,19,5,6.67%
+entity.Bullet.getMaxY(),1,1,4,3,1.40%
+entity.Bullet.getPierce(),1,1,4,3,1.40%
+entity.Bullet.getRpgTarget(),0,0,1,1,0.35%
+entity.Bullet.getSpeed(),4,5,8,3,2.81%
+entity.Bullet.getSpeedX(),4,5,8,3,2.81%
+entity.Bullet.getVolley(),1,1,4,3,1.40%
+entity.Bullet.isChainEligible(),0,0,1,1,0.35%
+entity.Bullet.isChainTriggered(),0,0,1,1,0.35%
+entity.Bullet.isFreezing(),2,4,7,3,2.46%
+entity.Bullet.isPiercingCard(),1,1,2,1,0.70%
+entity.Bullet.isRpg(),0,0,1,1,0.35%
+entity.Bullet.isRpgTargetAlive(),0,0,3,3,1.05%
+entity.Bullet.isRpgTargetAlive(Entity),0,0,7,7,2.46%
+entity.Bullet.isVulnerable(),2,4,7,3,2.46%
+entity.Bullet.resetCardFlags(),1,1,16,15,5.61%
+entity.Bullet.setChainEligible(boolean),1,1,4,3,1.40%
+entity.Bullet.setChainTriggered(boolean),0,0,3,3,1.05%
+entity.Bullet.setFreezing(boolean),5,7,11,4,3.86%
+entity.Bullet.setMaxY(int),5,7,10,3,3.51%
+entity.Bullet.setPierce(int),1,1,4,3,1.40%
+entity.Bullet.setPiercingCard(boolean),1,1,5,4,1.75%
+entity.Bullet.setRpg(boolean),1,1,9,8,3.16%
+entity.Bullet.setRpgTarget(Entity),0,0,7,7,2.46%
+entity.Bullet.setSpeed(int),4,6,9,3,3.16%
+entity.Bullet.setSpeedX(int),4,6,9,3,3.16%
+entity.Bullet.setSprite(),3,3,9,6,3.16%
+entity.Bullet.setVolley(long),1,1,4,3,1.40%
+entity.Bullet.setVulnerable(boolean),5,7,11,4,3.86%
+entity.Bullet.update(),3,3,11,8,3.86%
+entity.Bullet.updateRpgMissile(),1,1,24,23,8.42%
+entity.BulletPool.BulletPool(),3,3,5,2,6.02%
+"entity.BulletPool.getBullet(int, int, int)",5,13,22,9,26.51%
+"entity.BulletPool.getCustomBullet(int, int, int, int, int)",1,1,10,9,12.05%
+"entity.BulletPool.prepare(Bullet, int, int, int)",2,1,15,14,18.07%
+entity.BulletPool.recycle(Set<Bullet>),4,6,9,3,10.84%
+"entity.BulletPool.takeRecycledBullet(int, int)",1,1,12,11,14.46%
+"entity.Coin.Coin(int, int)",5,9,12,3,16.44%
+"entity.Coin.Coin(int, int, int)",4,10,15,5,20.55%
+entity.Coin.getValue(),2,3,6,3,8.22%
+"entity.Coin.reset(int, int, int)",4,10,16,6,21.92%
+entity.Coin.update(),3,3,6,3,8.22%
+entity.CoinPool.CoinPool(),3,3,5,2,10.42%
+"entity.CoinPool.getCoin(int, int, int)",5,12,24,12,50.00%
+entity.CoinPool.recycle(Set<Coin>),4,6,9,3,18.75%
+"entity.DiamondDrop.DiamondDrop(int, int, int, float, int)",1,1,11,10,13.58%
+entity.DiamondDrop.catchIt(),1,1,7,6,8.64%
+entity.DiamondDrop.getAge(),1,1,4,3,4.94%
+entity.DiamondDrop.getCaughtElapsed(),1,1,6,5,7.41%
+entity.DiamondDrop.getValue(),1,1,4,3,4.94%
+entity.DiamondDrop.isCaught(),1,1,4,3,4.94%
+entity.DiamondDrop.isFinished(),1,1,4,3,4.94%
+entity.DiamondDrop.update(),2,1,20,18,24.69%
+entity.EnemyShip.EnemyShip(),4,4,10,6,2.87%
+"entity.EnemyShip.EnemyShip(int, int, EnemyType, int)",5,13,22,9,6.30%
+"entity.EnemyShip.EnemyShip(int, int, SpriteType)",4,10,60,50,17.19%
+"entity.EnemyShip.EnemyShip(int, int, SpriteType, int)",1,1,9,8,2.58%
+entity.EnemyShip.destroy(),3,3,12,9,3.44%
+entity.EnemyShip.getAlpha(),1,1,12,11,3.44%
+entity.EnemyShip.getBaseColor(),1,1,4,3,1.15%
+entity.EnemyShip.getHealth(),1,1,4,3,1.15%
+entity.EnemyShip.getPointValue(),4,5,8,3,2.29%
+entity.EnemyShip.getShield(),1,1,4,3,1.15%
+entity.EnemyShip.getType(),1,1,4,3,1.15%
+entity.EnemyShip.isDestroyed(),4,5,8,3,2.29%
+entity.EnemyShip.isFadeFinished(),1,1,5,4,1.43%
+"entity.EnemyShip.move(int, int)",4,8,12,4,3.44%
+entity.EnemyShip.refreshColor(),4,4,12,8,3.44%
+entity.EnemyShip.requireSpecial(EnemyType),1,1,7,6,2.01%
+entity.EnemyShip.setBaseColor(Color),5,7,11,4,3.15%
+entity.EnemyShip.takeDamage(int),5,4,17,12,4.87%
+entity.EnemyShip.update(),4,3,64,60,18.34%
+"entity.EnemyShipFormation.Dive.Dive(EnemyShip, int, int, boolean)",0,0,9,9,33.33%
+entity.EnemyShipFormation.EnemyShipFormation(GameSettings),4,6,9,3,0.86%
+"entity.EnemyShipFormation.EnemyShipFormation(GameSettings, boolean)",10,11,91,74,8.67%
+"entity.EnemyShipFormation.advanceDiagonal(boolean, boolean, boolean)",7,13,25,12,2.38%
+"entity.EnemyShipFormation.aimedBullet(int, int, int, int, int)",2,5,20,15,1.90%
+entity.EnemyShipFormation.attach(Screen),4,6,9,3,0.86%
+entity.EnemyShipFormation.cleanUp(),5,3,42,37,4.00%
+entity.EnemyShipFormation.destroy(EnemyShip),8,6,54,44,5.14%
+entity.EnemyShipFormation.detach(EnemyShip),4,4,21,17,2.00%
+entity.EnemyShipFormation.draw(),3,3,12,9,1.14%
+"entity.EnemyShipFormation.fireShot(EnemyShip, Set<Bullet>)",6,10,14,4,1.33%
+"entity.EnemyShipFormation.fireShot(EnemyShip, Set<Bullet>, int, int)",10,14,52,34,4.95%
+entity.EnemyShipFormation.getAdjacentEnemies(EnemyShip),5,5,40,35,3.81%
+entity.EnemyShipFormation.getNextShooter(List<EnemyShip>),4,7,17,10,1.62%
+"entity.EnemyShipFormation.isAdjacentFormationCell(int, int, int, int)",1,1,8,7,0.76%
+entity.EnemyShipFormation.isCometDiving(),1,1,7,6,0.67%
+entity.EnemyShipFormation.isDiving(EnemyShip),2,5,11,6,1.05%
+entity.EnemyShipFormation.isDropping(EnemyShip),2,6,12,6,1.14%
+entity.EnemyShipFormation.isEmpty(),4,5,8,3,0.76%
+entity.EnemyShipFormation.iterator(),4,5,15,10,1.43%
+entity.EnemyShipFormation.nextDiagonalStepY(boolean),7,10,26,16,2.48%
+entity.EnemyShipFormation.placeDive(Dive),1,1,7,6,0.67%
+"entity.EnemyShipFormation.reflectShot(Bullet, Set<Bullet>)",5,9,15,6,1.43%
+entity.EnemyShipFormation.removeBottomRow(),7,8,26,18,2.48%
+entity.EnemyShipFormation.removeDestroyed(),6,6,21,15,2.00%
+entity.EnemyShipFormation.removeFadeFinishedShips(),4,4,18,14,1.71%
+"entity.EnemyShipFormation.setTarget(int, int)",5,9,13,4,1.24%
+entity.EnemyShipFormation.shoot(Set<Bullet>),7,6,31,22,2.95%
+entity.EnemyShipFormation.splitGeode(EnemyShip),5,7,30,23,2.86%
+"entity.EnemyShipFormation.startDive(EnemyShip, Entity)",7,13,27,14,2.57%
+entity.EnemyShipFormation.startDrop(EnemyShip),5,5,14,9,1.33%
+entity.EnemyShipFormation.takeDetonations(),2,4,9,5,0.86%
+entity.EnemyShipFormation.takeDropHits(Entity),6,9,31,22,2.95%
+entity.EnemyShipFormation.takeMiteBooms(),0,0,5,5,0.48%
+entity.EnemyShipFormation.update(),3,3,6,3,0.57%
+entity.EnemyShipFormation.update(boolean),10,7,109,98,10.38%
+entity.EnemyShipFormation.updateDives(),8,6,39,31,3.71%
+"entity.EnemyType.EnemyType(SpriteType, SpriteType, Color, int, int)",0,0,8,8,3.24%
+entity.EnemyType.getColor(),1,1,4,3,1.62%
+entity.EnemyType.getFrameA(),1,1,4,3,1.62%
+entity.EnemyType.getFrameB(),1,1,4,3,1.62%
+entity.EnemyType.getPointValue(),1,1,4,3,1.62%
+entity.EnemyType.getShieldHits(),1,1,4,3,1.62%
+entity.EnemyType.hasAbility(),1,1,7,6,2.83%
+entity.EnemyType.hasOwnSprites(),1,1,4,3,1.62%
+entity.EnemyType.showsExtraHealth(),2,4,7,3,2.83%
+"entity.Entity.Entity(int, int, int, int, Color)",4,14,22,8,18.33%
+entity.Entity.getColor(),4,5,8,3,6.67%
+entity.Entity.getHeight(),4,5,8,3,6.67%
+entity.Entity.getPositionX(),4,5,8,3,6.67%
+entity.Entity.getPositionY(),4,5,8,3,6.67%
+entity.Entity.getSpriteType(),4,5,8,3,6.67%
+entity.Entity.getWidth(),4,5,8,3,6.67%
+entity.Entity.setColor(Color),7,9,12,3,10.00%
+entity.Entity.setPositionX(int),4,6,9,3,7.50%
+entity.Entity.setPositionY(int),4,6,9,3,7.50%
+"entity.FinalBoss.FinalBoss(int, int, SpriteType)",4,10,28,18,5.48%
+entity.FinalBoss.canStartRain(),4,5,9,4,1.76%
+entity.FinalBoss.destroy(),3,3,9,6,1.76%
+entity.FinalBoss.drawWarnings(DrawManager),4,5,20,15,3.91%
+entity.FinalBoss.dropPendingRain(Set<Bullet>),4,6,17,11,3.33%
+entity.FinalBoss.finishTeleport(),3,3,10,7,1.96%
+entity.FinalBoss.fireSpecialAttack(Set<Bullet>),5,6,26,20,5.09%
+entity.FinalBoss.getHp(),4,5,8,3,1.57%
+entity.FinalBoss.getMaxHp(),4,5,8,3,1.57%
+entity.FinalBoss.getPointValue(),4,5,8,3,1.57%
+entity.FinalBoss.isDestroyed(),4,5,8,3,1.57%
+entity.FinalBoss.isVisible(),4,5,10,5,1.96%
+entity.FinalBoss.manageCollisionsBoss(Bullet),4,7,21,14,4.11%
+"entity.FinalBoss.move(int, int)",4,8,12,4,2.35%
+"entity.FinalBoss.moveBoss(int, int, GameSettings)",6,8,49,40,9.59%
+entity.FinalBoss.resetBurstCounter(),4,4,9,5,1.76%
+entity.FinalBoss.restartTeleportTimer(),4,4,11,7,2.15%
+entity.FinalBoss.resumeAfterPause(long),1,1,11,10,2.15%
+"entity.FinalBoss.setTarget(int, int)",4,6,12,6,2.35%
+"entity.FinalBoss.shoot(Set<Bullet>, GameSettings)",6,8,43,34,8.41%
+entity.FinalBoss.shoot3Burst(Set<Bullet>),4,5,12,7,2.35%
+entity.FinalBoss.shootAimed(Set<Bullet>),5,5,23,17,4.50%
+entity.FinalBoss.startBulletRain(),4,4,12,8,2.35%
+"entity.FinalBoss.startTeleport(int, int)",5,7,22,15,4.31%
+entity.FinalBoss.takeDamage(),4,4,10,6,1.96%
+entity.FinalBoss.update(),4,3,19,15,3.72%
+"entity.Meteor.Meteor(boolean, int, int, int, double, double, int, ...)",2,1,23,21,15.75%
+entity.Meteor.burst(),2,1,14,12,9.59%
+entity.Meteor.getBurstElapsed(),1,1,6,5,4.11%
+entity.Meteor.getDiamondValue(),1,1,4,3,2.74%
+entity.Meteor.getDirection(),1,1,4,3,2.74%
+entity.Meteor.getFallSlope(),1,1,4,3,2.74%
+entity.Meteor.getRotation(),1,1,4,3,2.74%
+entity.Meteor.getSparkCount(),1,1,4,3,2.74%
+entity.Meteor.getSparkSpeedX(int),1,1,4,3,2.74%
+entity.Meteor.getSparkSpeedY(int),1,1,4,3,2.74%
+entity.Meteor.getSpeedX(),1,1,4,3,2.74%
+"entity.Meteor.getTotalDrop(int, double, double)",2,1,6,4,4.11%
+entity.Meteor.isBurstFinished(),1,1,4,3,2.74%
+entity.Meteor.isBursting(),1,1,4,3,2.74%
+entity.Meteor.isOffScreen(int),1,1,7,6,4.79%
+entity.Meteor.update(),2,1,17,15,11.64%
+"entity.MidBoss.MidBoss(int, int, SpriteType)",0,0,6,6,6.25%
+entity.MidBoss.destroy(),0,0,4,4,4.17%
+entity.MidBoss.getHp(),0,0,1,1,1.04%
+entity.MidBoss.getMaxHp(),0,0,1,1,1.04%
+entity.MidBoss.getPointValue(),0,0,1,1,1.04%
+entity.MidBoss.isDestroyed(),0,0,1,1,1.04%
+entity.MidBoss.manageCollisionsBoss(Bullet),1,1,7,6,7.29%
+"entity.MidBoss.moveBoss(int, int, GameSettings)",1,1,26,25,27.08%
+"entity.MidBoss.shoot(Set<Bullet>, GameSettings)",0,0,19,19,19.79%
+entity.MidBoss.takeDamage(),0,0,4,4,4.17%
+entity.MidBoss.update(),0,0,7,7,7.29%
+"entity.Particle.Particle(float, float, Color)",2,0,12,12,26.67%
+entity.Particle.getAlpha(),1,1,6,5,13.33%
+entity.Particle.getColor(),0,0,1,1,2.22%
+entity.Particle.getSize(),0,0,1,1,2.22%
+entity.Particle.getX(),0,0,1,1,2.22%
+entity.Particle.getY(),0,0,1,1,2.22%
+entity.Particle.isDead(),0,0,1,1,2.22%
+"entity.Particle.isInside(int, int, int, int)",1,1,6,5,13.33%
+entity.Particle.update(),1,1,7,6,15.56%
+"entity.RingDreadnought.RingDreadnought(int, int)",7,10,30,19,5.40%
+entity.RingDreadnought.advanceSwoop(long),2,1,47,45,8.45%
+entity.RingDreadnought.bobY(long),1,1,6,5,1.08%
+"entity.RingDreadnought.bullet(int, int, int, int, int)",1,1,8,7,1.44%
+entity.RingDreadnought.destroy(),1,1,12,11,2.16%
+entity.RingDreadnought.drawWarnings(DrawManager),1,1,16,15,2.88%
+"entity.RingDreadnought.ease(int, int, long, int)",1,1,9,8,1.62%
+entity.RingDreadnought.fireBurst(Set<Bullet>),1,1,7,6,1.26%
+entity.RingDreadnought.fireFans(Set<Bullet>),4,4,13,9,2.34%
+entity.RingDreadnought.fireShotgun(Set<Bullet>),1,1,8,7,1.44%
+entity.RingDreadnought.getHp(),0,0,4,4,0.72%
+entity.RingDreadnought.getMaxHp(),0,0,4,4,0.72%
+entity.RingDreadnought.getWarningText(),1,1,6,5,1.08%
+entity.RingDreadnought.isDestroyed(),0,0,4,4,0.72%
+entity.RingDreadnought.isIntro(),1,1,4,3,0.72%
+entity.RingDreadnought.isPhase2(),1,1,4,3,0.72%
+entity.RingDreadnought.isShotgunWarning(),1,1,4,3,0.72%
+entity.RingDreadnought.isStarted(),1,1,4,3,0.72%
+entity.RingDreadnought.isSwooping(),1,1,4,3,0.72%
+entity.RingDreadnought.isVisible(),1,1,5,4,0.90%
+entity.RingDreadnought.makeEndless(int),7,9,19,10,3.42%
+entity.RingDreadnought.manageCollisionsBoss(Bullet),6,7,24,17,4.32%
+"entity.RingDreadnought.moveBoss(int, int, GameSettings)",5,5,26,21,4.68%
+entity.RingDreadnought.moveSideways(int),1,1,13,12,2.34%
+entity.RingDreadnought.resumeAfterPause(long),1,1,12,11,2.16%
+"entity.RingDreadnought.setTarget(int, int)",1,1,5,4,0.90%
+"entity.RingDreadnought.shoot(Set<Bullet>, GameSettings)",5,6,33,27,5.94%
+entity.RingDreadnought.startFight(),4,4,16,12,2.88%
+entity.RingDreadnought.update(),1,1,25,24,4.50%
+"entity.ShardSpaceBoss.Decoy.Decoy(int, int)",0,0,5,5,41.67%
+"entity.ShardSpaceBoss.Drone.Drone(EnemyShip, int, long)",0,0,5,5,41.67%
+"entity.ShardSpaceBoss.ShardSpaceBoss(Mode, int, int)",6,11,25,14,2.03%
+"entity.ShardSpaceBoss.aimSpeedX(int, int, int)",0,0,5,5,0.41%
+"entity.ShardSpaceBoss.alpha(Graphics2D, float)",0,0,4,4,0.32%
+"entity.ShardSpaceBoss.bullet(int, int, int, int)",2,1,8,7,0.65%
+entity.ShardSpaceBoss.cageWalls(long),1,1,16,15,1.30%
+entity.ShardSpaceBoss.destroy(),1,0,12,12,0.97%
+"entity.ShardSpaceBoss.diamond(double, double, double, double)",0,0,10,10,0.81%
+entity.ShardSpaceBoss.drawBody(DrawManager),3,1,40,37,3.25%
+"entity.ShardSpaceBoss.drawCage(Graphics2D, long)",2,0,38,36,3.09%
+"entity.ShardSpaceBoss.drawDeath(Graphics2D, long)",0,0,14,14,1.14%
+"entity.ShardSpaceBoss.drawDecoys(Graphics2D, long)",0,0,16,16,1.30%
+"entity.ShardSpaceBoss.drawDrones(Graphics2D, long)",0,0,14,14,1.14%
+"entity.ShardSpaceBoss.drawGlint(Graphics2D, int, int)",0,0,8,8,0.65%
+"entity.ShardSpaceBoss.drawRain(Graphics2D, long)",1,0,20,19,1.62%
+"entity.ShardSpaceBoss.drawRicochet(Graphics2D, long)",1,0,27,26,2.19%
+"entity.ShardSpaceBoss.drawShatter(Graphics2D, int, int, float, int, int)",1,1,14,13,1.14%
+entity.ShardSpaceBoss.drawWarnings(DrawManager),1,1,33,32,2.68%
+"entity.ShardSpaceBoss.drawWarp(Graphics2D, long)",2,0,27,25,2.19%
+entity.ShardSpaceBoss.droneX(int),1,1,5,4,0.41%
+entity.ShardSpaceBoss.edgeMargin(),1,1,5,4,0.41%
+entity.ShardSpaceBoss.endUnique(long),1,0,11,10,0.89%
+entity.ShardSpaceBoss.enterPhase2(long),0,0,18,18,1.46%
+entity.ShardSpaceBoss.getHp(),0,0,4,4,0.32%
+entity.ShardSpaceBoss.getMaxHp(),0,0,4,4,0.32%
+entity.ShardSpaceBoss.getMinions(),1,1,9,8,0.73%
+entity.ShardSpaceBoss.getMode(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.getRainXs(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.getRunning(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.getUnique(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.getWarningText(),0,0,7,7,0.57%
+entity.ShardSpaceBoss.getWarpTargetX(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.graphics(DrawManager),0,0,8,8,0.65%
+entity.ShardSpaceBoss.groundY(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.hasPhase2(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.isDestroyed(),0,0,4,4,0.32%
+entity.ShardSpaceBoss.isGlinting(),1,1,5,4,0.41%
+entity.ShardSpaceBoss.isHitBy(Bullet),4,4,21,17,1.71%
+entity.ShardSpaceBoss.isIntro(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.isPhase2(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.isStarted(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.isVisible(),0,0,6,6,0.49%
+entity.ShardSpaceBoss.isWarping(),1,1,5,4,0.41%
+"entity.ShardSpaceBoss.lift(Color, double)",0,0,5,5,0.41%
+entity.ShardSpaceBoss.manageCollisionsBoss(Bullet),1,1,17,16,1.38%
+"entity.ShardSpaceBoss.moveBoss(int, int, GameSettings)",1,1,23,22,1.87%
+entity.ShardSpaceBoss.now(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.realTime(),0,0,3,3,0.24%
+entity.ShardSpaceBoss.resumeAfterPause(long),0,0,5,5,0.41%
+entity.ShardSpaceBoss.ricochetBounds(long),1,1,16,15,1.30%
+"entity.ShardSpaceBoss.setTarget(int, int)",0,0,5,5,0.41%
+"entity.ShardSpaceBoss.shade(Color, double)",0,0,4,4,0.32%
+"entity.ShardSpaceBoss.shoot(Set<Bullet>, GameSettings)",5,4,40,36,3.25%
+entity.ShardSpaceBoss.startClones(),0,0,18,18,1.46%
+entity.ShardSpaceBoss.startFight(),0,0,11,11,0.89%
+entity.ShardSpaceBoss.startUnique(long),0,0,35,35,2.84%
+entity.ShardSpaceBoss.startWarp(),0,0,17,17,1.38%
+entity.ShardSpaceBoss.takePlayerHits(Entity),1,1,38,37,3.09%
+"entity.ShardSpaceBoss.tint(String[], Color, double)",1,1,40,39,3.25%
+entity.ShardSpaceBoss.uniqueEvery(),0,0,4,4,0.32%
+entity.ShardSpaceBoss.uniqueLength(Unique),1,1,19,18,1.54%
+entity.ShardSpaceBoss.uniqueTime(),0,0,3,3,0.24%
+entity.ShardSpaceBoss.update(),1,0,30,30,2.44%
+entity.ShardSpaceBoss.updateClones(long),0,0,13,13,1.06%
+entity.ShardSpaceBoss.updateDecoys(long),1,1,13,12,1.06%
+entity.ShardSpaceBoss.updateDrones(long),0,0,15,15,1.22%
+"entity.ShardSpaceBoss.volley(Set<Bullet>, int)",2,1,17,15,1.38%
+entity.ShardSpaceBoss.volleyEvery(),0,0,4,4,0.32%
+entity.ShardSpaceBoss.volleySize(),1,1,4,3,0.32%
+entity.ShardSpaceBoss.warpPoint(double),2,6,12,6,0.97%
+entity.ShardSpaceBoss.warpShards(long),1,1,17,16,1.38%
+"entity.Ship.Ship(int, int)",4,8,11,3,1.91%
+"entity.Ship.Ship(int, int, ShipType)",7,13,24,11,4.17%
+"entity.Ship.ShipType.ShipType(int, int, SpriteType)",4,10,16,6,27.12%
+entity.Ship.ShipType.getBulletsPerShot(),1,1,4,3,6.78%
+entity.Ship.ShipType.getIdleSprite(),1,1,4,3,6.78%
+entity.Ship.ShipType.getShootingInterval(),1,1,4,3,6.78%
+entity.Ship.ShipType.getSpeed(),5,6,9,3,15.25%
+"entity.Ship.addPiercingBullets(Set<Bullet>, int, long)",6,5,25,19,4.34%
+entity.Ship.clearHaloSlow(),0,0,1,1,0.17%
+"entity.Ship.createNormalBullet(int, int)",1,1,9,8,1.56%
+entity.Ship.destroy(),3,3,6,3,1.04%
+entity.Ship.endlessCardLevel(String),1,1,5,4,0.87%
+entity.Ship.exactSpeed(),1,1,12,11,2.08%
+entity.Ship.freeze(),6,7,13,6,2.26%
+entity.Ship.getBaseFireRate(),4,5,8,3,1.39%
+entity.Ship.getBaseSpeed(),4,5,8,3,1.39%
+entity.Ship.getIdleSprite(),1,1,4,3,0.69%
+entity.Ship.getLastShot(),1,1,5,4,0.87%
+entity.Ship.getMovementStep(),4,4,7,3,1.22%
+entity.Ship.getShootingIntervalMillis(),2,4,7,3,1.22%
+entity.Ship.getSpeed(),4,6,9,3,1.56%
+entity.Ship.getType(),4,5,8,3,1.39%
+entity.Ship.isDestroyed(),4,5,8,3,1.39%
+entity.Ship.isFrozen(),1,1,4,3,0.69%
+entity.Ship.isHaloSlowedAt(long),0,0,3,3,0.52%
+entity.Ship.moveLeft(),4,4,7,3,1.22%
+entity.Ship.moveRight(),4,4,7,3,1.22%
+entity.Ship.nextStep(),2,5,11,6,1.91%
+entity.Ship.resumeAfterPause(long),5,7,14,7,2.43%
+entity.Ship.setBlinking(boolean),6,8,16,8,2.78%
+"entity.Ship.setItemBonuses(double, double)",6,10,14,4,2.43%
+"entity.Ship.setItemBonuses(double, double, double)",6,12,23,11,3.99%
+entity.Ship.setShapeSprite(SpriteType),5,8,13,5,2.26%
+"entity.Ship.setSkillBonuses(double, double, double, double)",5,13,34,21,5.90%
+entity.Ship.setSkinColor(Color),8,9,14,5,2.43%
+entity.Ship.shoot(Set<Bullet>),10,9,57,44,9.90%
+entity.Ship.slowFromHalo(),1,1,4,3,0.69%
+entity.Ship.update(),9,8,26,17,4.51%
+entity.Ship.update(boolean),6,7,13,6,2.26%
+entity.Ship.updateShootingInterval(),4,4,10,6,1.74%
+entity.Superweapon.Superweapon(),0,0,1,1,0.29%
+entity.Superweapon.clamp(float),0,0,1,1,0.29%
+"entity.Superweapon.clippedRect(Graphics2D, int, int, int, int, Color)",0,0,6,6,1.73%
+"entity.Superweapon.containsPixel(int, int, double, double)",1,1,10,9,2.88%
+entity.Superweapon.createIdleFrames(),3,1,28,25,8.07%
+entity.Superweapon.createImage(),1,0,14,13,4.03%
+entity.Superweapon.createOverlay(boolean),0,0,12,12,3.46%
+"entity.Superweapon.draw(Graphics2D, int, int)",1,1,15,14,4.32%
+"entity.Superweapon.drawAnimated(Graphics2D, int, int, int, boolean, int[], int[], ...)",3,1,35,32,10.09%
+"entity.Superweapon.drawIdleGun(Graphics2D, int, int, int, int, boolean)",2,0,10,8,2.88%
+"entity.Superweapon.drawMechanism(Graphics2D, int, int, float, float, int, boolean)",3,0,40,37,11.53%
+"entity.Superweapon.drawOverlay(Graphics2D, int, int, boolean, float)",1,1,12,11,3.46%
+"entity.Superweapon.drawReactor(Graphics2D, int, boolean, float)",1,0,11,10,3.17%
+"entity.Superweapon.drawSlipstream(Graphics2D, int, boolean)",1,0,16,15,4.61%
+"entity.Superweapon.light(int, double)",0,0,6,6,1.73%
+entity.Superweapon.palette(char),0,0,19,19,5.48%
+"entity.SuperweaponFight.Ally.Ally(double, double, double, double, int, int)",0,0,6,6,40.00%
+entity.SuperweaponFight.Ally.getLives(),0,0,1,1,6.67%
+entity.SuperweaponFight.Ally.isArriving(),0,0,1,1,6.67%
+"entity.SuperweaponFight.Beam.Beam(int, int, boolean)",0,0,5,5,55.56%
+"entity.SuperweaponFight.Blast.Blast(double, double, int, boolean)",0,0,1,1,25.00%
+"entity.SuperweaponFight.Bomb.Bomb(double, double, double)",0,0,1,1,20.00%
+"entity.SuperweaponFight.Drone.Drone(double, double, double, double, Kind, int)",0,0,3,3,30.00%
+"entity.SuperweaponFight.Pickup.Pickup(PowerUp, double, double)",0,0,1,1,14.29%
+"entity.SuperweaponFight.PlayerShot.PlayerShot(double, double, double, double, int, int, boolean, ...)",0,0,6,6,35.29%
+"entity.SuperweaponFight.PowerUp.PowerUp(int, Color)",0,0,1,1,14.29%
+"entity.SuperweaponFight.Shot.Shot(double, double, double, double, Kind)",0,0,3,3,37.50%
+"entity.SuperweaponFight.SlowWave.SlowWave(int, int, double, double, double, double)",0,0,4,4,36.36%
+"entity.SuperweaponFight.SuperweaponFight(int, int, boolean, long)",0,0,5,5,0.48%
+entity.SuperweaponFight.activatePower(PowerUp),2,0,10,8,0.97%
+"entity.SuperweaponFight.addAimed(double, double, double, double, double, Kind)",0,0,4,4,0.39%
+entity.SuperweaponFight.addLife(),0,0,1,1,0.10%
+entity.SuperweaponFight.addPlayerProjectile(Bullet),1,1,11,10,1.06%
+"entity.SuperweaponFight.addPlayerProjectile(double, double, double, double, int, int)",1,1,4,3,0.39%
+"entity.SuperweaponFight.alpha(Color, int)",0,0,1,1,0.10%
+"entity.SuperweaponFight.angleDiff(double, double)",0,0,3,3,0.29%
+"entity.SuperweaponFight.applyBossDamage(double, boolean)",0,0,6,6,0.58%
+entity.SuperweaponFight.beamBottom(Beam),0,0,5,5,0.48%
+entity.SuperweaponFight.beamTop(Beam),0,0,1,1,0.10%
+entity.SuperweaponFight.beginPhaseTwo(),0,0,4,4,0.39%
+entity.SuperweaponFight.chooseAttack(),1,0,21,20,2.03%
+entity.SuperweaponFight.clearPowerups(),0,0,1,1,0.10%
+"entity.SuperweaponFight.configureCombatSkills(SkillShots, boolean, boolean, Runnable, IntUnaryOperator)",1,1,8,7,0.77%
+"entity.SuperweaponFight.configurePickupEquipment(boolean, long)",2,1,6,4,0.58%
+"entity.SuperweaponFight.damageAlly(Ally, Iterator<Ally>)",2,2,9,7,0.87%
+entity.SuperweaponFight.damagePlayer(),0,0,6,6,0.58%
+entity.SuperweaponFight.defeatForDeveloper(),1,1,5,4,0.48%
+entity.SuperweaponFight.draw(Graphics2D),1,1,23,22,2.22%
+entity.SuperweaponFight.drawAnimatedBoss(Graphics2D),0,0,14,14,1.35%
+"entity.SuperweaponFight.drawBeam(Graphics2D, Beam)",2,1,38,36,3.68%
+"entity.SuperweaponFight.drawBlast(Graphics2D, Blast)",0,0,7,7,0.68%
+"entity.SuperweaponFight.drawBomb(Graphics2D, Bomb)",0,0,7,7,0.68%
+"entity.SuperweaponFight.drawBossBar(Graphics2D, Font)",0,0,3,3,0.29%
+"entity.SuperweaponFight.drawBossBarFeedback(Graphics2D, Font)",1,1,5,4,0.48%
+"entity.SuperweaponFight.drawDrone(Graphics2D, Drone)",0,0,4,4,0.39%
+"entity.SuperweaponFight.drawGuideRay(Graphics2D, SlowWave, double, int)",0,0,8,8,0.77%
+entity.SuperweaponFight.drawHud(Graphics2D),0,0,1,1,0.10%
+"entity.SuperweaponFight.drawHud(Graphics2D, Font)",0,0,14,14,1.35%
+"entity.SuperweaponFight.drawImpact(Graphics2D, int, int, int)",0,0,7,7,0.68%
+"entity.SuperweaponFight.drawMask(Graphics2D, String[], int, int, Color, int)",0,0,5,5,0.48%
+"entity.SuperweaponFight.drawOrb(Graphics2D, int, int, double)",0,0,8,8,0.77%
+"entity.SuperweaponFight.drawPlayerShot(Graphics2D, PlayerShot)",1,0,13,12,1.26%
+"entity.SuperweaponFight.drawPowerIcon(Graphics2D, PowerUp, int, int, int)",0,0,6,6,0.58%
+entity.SuperweaponFight.drawPowerups(Graphics2D),3,0,39,36,3.77%
+"entity.SuperweaponFight.drawShot(Graphics2D, Shot)",0,0,7,7,0.68%
+"entity.SuperweaponFight.drawStoryStatus(Graphics2D, Font)",0,0,6,6,0.58%
+"entity.SuperweaponFight.drawWave(Graphics2D, SlowWave)",1,1,10,9,0.97%
+"entity.SuperweaponFight.drawWaveRing(Graphics2D, SlowWave, double, Color, int, double)",0,0,21,21,2.03%
+"entity.SuperweaponFight.drawWaveWarning(Graphics2D, SlowWave)",0,0,14,14,1.35%
+"entity.SuperweaponFight.dropForDeveloper(PowerUp, int)",1,1,6,5,0.58%
+"entity.SuperweaponFight.emit(double, double, Kind)",0,0,5,5,0.48%
+entity.SuperweaponFight.ended(),0,0,1,1,0.10%
+entity.SuperweaponFight.fireTestBullet(Kind),1,1,5,4,0.48%
+entity.SuperweaponFight.getAcceptedHits(),0,0,1,1,0.10%
+entity.SuperweaponFight.getAllies(),0,0,1,1,0.10%
+entity.SuperweaponFight.getBeams(),0,0,1,1,0.10%
+entity.SuperweaponFight.getBombs(),0,0,1,1,0.10%
+entity.SuperweaponFight.getBombsDisarmed(),0,0,1,1,0.10%
+entity.SuperweaponFight.getBossBottom(),0,0,1,1,0.10%
+entity.SuperweaponFight.getDefeatedDrones(),0,0,1,1,0.10%
+entity.SuperweaponFight.getDrones(),0,0,1,1,0.10%
+entity.SuperweaponFight.getExactHull(),0,0,1,1,0.10%
+entity.SuperweaponFight.getExactShield(),0,0,1,1,0.10%
+entity.SuperweaponFight.getFrame(),0,0,1,1,0.10%
+entity.SuperweaponFight.getHits(),0,0,1,1,0.10%
+entity.SuperweaponFight.getHostileShots(),0,0,1,1,0.10%
+entity.SuperweaponFight.getHull(),0,0,1,1,0.10%
+entity.SuperweaponFight.getLives(),0,0,1,1,0.10%
+entity.SuperweaponFight.getPickup(),0,0,1,1,0.10%
+entity.SuperweaponFight.getPlayerX(),0,0,1,1,0.10%
+entity.SuperweaponFight.getPlayerY(),0,0,1,1,0.10%
+entity.SuperweaponFight.getPortX(int),0,0,1,1,0.10%
+entity.SuperweaponFight.getPortY(int),0,0,1,1,0.10%
+entity.SuperweaponFight.getPowerFramesRemaining(PowerUp),0,0,1,1,0.10%
+entity.SuperweaponFight.getRealLives(),0,0,1,1,0.10%
+entity.SuperweaponFight.getReflectionCount(),0,0,1,1,0.10%
+entity.SuperweaponFight.getShield(),2,0,3,1,0.29%
+entity.SuperweaponFight.getSkillBonusScore(),0,0,1,1,0.10%
+entity.SuperweaponFight.getSlowFramesRemaining(),0,0,1,1,0.10%
+entity.SuperweaponFight.getSlowWave(),0,0,1,1,0.10%
+entity.SuperweaponFight.getWaveGapWidth(),0,0,1,1,0.10%
+"entity.SuperweaponFight.hitAlly(double, double, double, double)",0,0,8,8,0.77%
+"entity.SuperweaponFight.hitBoss(double, double)",1,1,4,3,0.39%
+"entity.SuperweaponFight.hitBoss(double, double, double, boolean, boolean)",1,0,20,19,1.93%
+"entity.SuperweaponFight.initializeStoryPlayer(int, int)",1,1,5,4,0.48%
+entity.SuperweaponFight.isAutomatic(),0,0,1,1,0.10%
+entity.SuperweaponFight.isFrozen(),0,0,1,1,0.10%
+entity.SuperweaponFight.isInvincible(),0,0,1,1,0.10%
+entity.SuperweaponFight.isLost(),0,0,1,1,0.10%
+entity.SuperweaponFight.isMegaLocked(),1,1,5,4,0.48%
+entity.SuperweaponFight.isPhaseTwo(),0,0,1,1,0.10%
+entity.SuperweaponFight.isPowerActive(PowerUp),0,0,1,1,0.10%
+entity.SuperweaponFight.isRecovering(),0,0,1,1,0.10%
+entity.SuperweaponFight.isReflecting(),0,0,1,1,0.10%
+entity.SuperweaponFight.isSlowed(),0,0,1,1,0.10%
+entity.SuperweaponFight.isVulnerable(),0,0,1,1,0.10%
+entity.SuperweaponFight.isWon(),0,0,1,1,0.10%
+"entity.SuperweaponFight.overlapsPlayer(double, double, double, double)",0,0,3,3,0.29%
+entity.SuperweaponFight.phaseTwoOnly(Attack),0,0,1,1,0.10%
+entity.SuperweaponFight.playerCenter(),0,0,1,1,0.10%
+"entity.SuperweaponFight.playerShotHitsHull(PlayerShot, double)",1,0,7,6,0.68%
+entity.SuperweaponFight.powerDuration(PowerUp),0,0,3,3,0.29%
+entity.SuperweaponFight.randomBullet(),1,1,9,8,0.87%
+"entity.SuperweaponFight.recoil(int, int)",1,1,4,3,0.39%
+entity.SuperweaponFight.registerDroneKill(Drone),0,0,4,4,0.39%
+"entity.SuperweaponFight.schedule(int, int, boolean)",0,0,1,1,0.10%
+entity.SuperweaponFight.setAutomatic(boolean),0,0,1,1,0.10%
+entity.SuperweaponFight.setAutomaticPickups(boolean),1,1,2,1,0.19%
+entity.SuperweaponFight.setCometTrailEnabled(boolean),1,1,2,1,0.19%
+entity.SuperweaponFight.setDroneDestroyedListener(Consumer<Drone>),0,0,3,3,0.29%
+entity.SuperweaponFight.setEnemiesFrozen(boolean),0,0,1,1,0.10%
+entity.SuperweaponFight.setHitBlocker(BooleanSupplier),0,0,1,1,0.10%
+entity.SuperweaponFight.setMovementSpeed(double),0,0,1,1,0.10%
+"entity.SuperweaponFight.setPlayerBossHitListener(BiConsumer<Double, Double>)",1,1,4,3,0.39%
+entity.SuperweaponFight.setPlayerX(int),0,0,1,1,0.10%
+entity.SuperweaponFight.shotColor(Kind),0,0,3,3,0.29%
+entity.SuperweaponFight.skipShield(),1,1,2,1,0.19%
+"entity.SuperweaponFight.tick(int, boolean)",1,1,33,32,3.19%
+entity.SuperweaponFight.trigger(Attack),4,1,66,62,6.38%
+entity.SuperweaponFight.updateAllies(),1,0,19,18,1.84%
+entity.SuperweaponFight.updateBeams(),0,0,13,13,1.26%
+entity.SuperweaponFight.updateBombs(),2,0,20,18,1.93%
+entity.SuperweaponFight.updateDrones(),0,0,10,10,0.97%
+entity.SuperweaponFight.updateHostile(),2,0,35,33,3.38%
+entity.SuperweaponFight.updateMega(),1,0,9,8,0.87%
+entity.SuperweaponFight.updatePickup(),1,0,23,22,2.22%
+entity.SuperweaponFight.updatePlayerShots(),1,0,44,43,4.26%
+entity.SuperweaponFight.updateWave(),1,1,19,18,1.84%
+entity.SuperweaponFight.volley(),0,0,6,6,0.58%
+"entity.TempestQueen.Mob.Mob(EnemyShip, int, long)",0,0,5,5,35.71%
+"entity.TempestQueen.TempestQueen(int, int)",8,10,33,21,7.02%
+entity.TempestQueen.destroy(),2,1,10,8,2.13%
+entity.TempestQueen.drawWarnings(DrawManager),1,1,13,12,2.77%
+entity.TempestQueen.getAliveMobCount(),1,1,8,7,1.70%
+entity.TempestQueen.getHp(),0,0,4,4,0.85%
+entity.TempestQueen.getMaxHp(),0,0,4,4,0.85%
+entity.TempestQueen.getMinions(),2,4,11,7,2.34%
+entity.TempestQueen.getWarningText(),2,4,9,5,1.91%
+entity.TempestQueen.isDestroyed(),0,0,4,4,0.85%
+entity.TempestQueen.isIntro(),2,4,7,3,1.49%
+entity.TempestQueen.isPhase2(),1,1,4,3,0.85%
+entity.TempestQueen.isShieldOpen(),1,1,4,3,0.85%
+entity.TempestQueen.isStarted(),1,1,4,3,0.85%
+entity.TempestQueen.isVisible(),1,1,5,4,1.06%
+entity.TempestQueen.makeEndless(int),5,7,15,8,3.19%
+entity.TempestQueen.manageCollisionsBoss(Bullet),8,7,31,22,6.60%
+"entity.TempestQueen.moveBoss(int, int, GameSettings)",2,1,21,19,4.47%
+entity.TempestQueen.nextMobShotDelay(),1,1,5,4,1.06%
+entity.TempestQueen.placeMob(Mob),1,1,12,11,2.55%
+entity.TempestQueen.resumeAfterPause(long),1,1,11,10,2.34%
+"entity.TempestQueen.shoot(Set<Bullet>, GameSettings)",6,7,28,21,5.96%
+entity.TempestQueen.shotInterval(),1,1,4,3,0.85%
+entity.TempestQueen.spawnMob(),1,1,17,16,3.62%
+entity.TempestQueen.startFight(),4,4,15,11,3.19%
+entity.TempestQueen.update(),4,1,38,34,8.09%
+"item.ItemAPI.Bounds.Bounds(double, double, double, double)",0,0,5,5,55.56%
+"item.ItemAPI.DropRule.DropRule(double, Map<String, Double>)",0,0,3,3,8.11%
+"item.ItemAPI.DropRule.DropRule(double, Map<String, Double>, Map<String, Double>)",0,0,23,23,62.16%
+"item.ItemAPI.DropRule.weightFor(String, double, int)",1,1,5,4,13.51%
+"item.ItemAPI.DropView.DropView(long, ItemInfo, Bounds, boolean)",0,0,5,5,45.45%
+"item.ItemAPI.EffectView.EffectView(long, ItemInfo, Long, Integer)",0,0,1,1,5.88%
+"item.ItemAPI.EffectView.EffectView(long, ItemInfo, Long, Integer, Integer)",0,0,8,8,47.06%
+"item.ItemAPI.GrantCheck.GrantCheck(GrantCheckStatus, GrantFailure, GrantResult)",0,0,3,3,20.00%
+item.ItemAPI.GrantCheck.eligible(),0,0,1,1,6.67%
+item.ItemAPI.GrantCheck.processed(GrantResult),0,0,3,3,20.00%
+item.ItemAPI.GrantCheck.rejected(GrantFailure),0,0,3,3,20.00%
+"item.ItemAPI.GrantRequest.GrantRequest(String, String, GrantSource, GrantTiming)",0,0,4,4,30.77%
+item.ItemAPI.GrantRequest.sameContent(GrantRequest),0,0,4,4,30.77%
+"item.ItemAPI.GrantResult.GrantResult(GrantRequest, GrantStatus, GrantFailure, Integer, Long, Long, String)",0,0,6,6,20.00%
+"item.ItemAPI.GrantResult.applied(GrantRequest, Long, String)",0,0,4,4,13.33%
+item.ItemAPI.GrantResult.isSuccess(),0,0,1,1,3.33%
+"item.ItemAPI.GrantResult.queued(GrantRequest, long, String)",0,0,4,4,13.33%
+"item.ItemAPI.GrantResult.rejected(GrantRequest, GrantFailure, String)",0,0,3,3,10.00%
+"item.ItemAPI.GrantResult.stored(GrantRequest, int, String)",0,0,4,4,13.33%
+item.ItemAPI.ItemAPI(ItemManager),1,1,4,3,1.02%
+"item.ItemAPI.ItemEvent.ItemEvent(long, EventType, String, String, Long, Long, Integer, ...)",0,0,9,9,45.00%
+"item.ItemAPI.ItemInfo.ItemInfo(String, String, String, String, ActivationMode, EffectKind, DurationKind, ...)",1,0,20,19,43.48%
+"item.ItemAPI.LevelRules.LevelRules(String, double, double, double, double, double, double, ...)",0,0,19,19,76.00%
+item.ItemAPI.LifePort.canAddLife(),1,n/a,n/a,1,33.33%
+item.ItemAPI.LifePort.tryAddLife(),1,n/a,n/a,1,33.33%
+"item.ItemAPI.Modifiers.Modifiers(double, double, boolean)",0,0,3,3,6.38%
+"item.ItemAPI.Modifiers.Modifiers(double, double, boolean, double, double, double)",0,0,10,10,21.28%
+item.ItemAPI.Modifiers.fireRateBonus(double),1,1,6,5,12.77%
+item.ItemAPI.Modifiers.movementSpeedBonus(double),1,1,4,3,8.51%
+item.ItemAPI.Modifiers.neutral(),0,0,1,1,2.13%
+item.ItemAPI.Modifiers.scoreBonus(int),1,1,6,5,12.77%
+"item.ItemAPI.Modifiers.temporaryBonus(double, double, String)",0,0,6,6,12.77%
+"item.ItemAPI.PendingGrantView.PendingGrantView(long, GrantRequest, ItemInfo)",0,0,4,4,44.44%
+"item.ItemAPI.PlayerSnapshot.PlayerSnapshot(Bounds, boolean, boolean)",0,0,4,4,50.00%
+"item.ItemAPI.View.View(List<DropView>, List<ItemInfo>, List<EffectView>, List<PendingGrantView>)",0,0,5,5,41.67%
+item.ItemAPI.checkGrant(GrantRequest),0,0,1,1,0.26%
+item.ItemAPI.drainEvents(),0,0,1,1,0.26%
+"item.ItemAPI.finite(double, String)",0,0,3,3,0.77%
+"item.ItemAPI.frozen(List<T>, boolean)",0,0,6,6,1.53%
+item.ItemAPI.getItemInfo(String),0,0,1,1,0.26%
+item.ItemAPI.getItemInfos(),0,0,1,1,0.26%
+item.ItemAPI.getModifiers(),0,0,1,1,0.26%
+item.ItemAPI.getView(),0,0,1,1,0.26%
+"item.ItemAPI.nonNegative(double, String)",0,0,4,4,1.02%
+"item.ItemAPI.onEnemyDefeated(DropSource, double, double)",0,0,3,3,0.77%
+"item.ItemAPI.positive(double, String)",0,0,4,4,1.02%
+"item.ItemAPI.required(T, String)",1,0,5,4,1.28%
+"item.ItemAPI.text(String, String)",0,0,5,5,1.28%
+item.ItemAPI.tryBlockHit(),0,0,1,1,0.26%
+item.ItemAPI.tryGrant(GrantRequest),0,0,1,1,0.26%
+item.ItemAPI.useSlot(int),0,0,1,1,0.26%
+item.ItemBalance.ItemBalance(Properties),0,0,41,41,23.03%
+item.ItemBalance.defaults(),1,1,2,1,1.12%
+"item.ItemBalance.integer(Properties, String, long)",0,0,9,9,5.06%
+"item.ItemBalance.invalid(String, Object, String)",0,0,3,3,1.69%
+item.ItemBalance.load(),1,1,23,22,12.92%
+"item.ItemBalance.multiplier(Properties, String, double)",0,0,5,5,2.81%
+"item.ItemBalance.nonNegativeInt(Properties, String, int)",0,0,5,5,2.81%
+"item.ItemBalance.number(Properties, String, double)",0,0,11,11,6.18%
+"item.ItemBalance.positiveDouble(Properties, String, double)",0,0,5,5,2.81%
+"item.ItemBalance.positiveInt(Properties, String, int)",0,0,5,5,2.81%
+"item.ItemBalance.positiveLong(Properties, String, long)",0,0,5,5,2.81%
+"item.ItemBalance.probability(Properties, String, double)",0,0,5,5,2.81%
+"item.ItemBalance.raw(Properties, String)",0,0,4,4,2.25%
+"item.ItemBalance.weight(Properties, String)",0,0,3,3,1.69%
+"item.ItemBalance.weight(Properties, String, double)",0,0,5,5,2.81%
+"item.ItemBalance.withBonuses(double, long, int)",4,4,15,11,8.43%
+item.ItemDefinitions.ItemDefinitions(),1,1,2,1,0.65%
+item.ItemDefinitions.ItemDefinitions(ItemBalance),0,0,166,166,53.90%
+item.ItemDefinitions.all(),1,1,2,1,0.65%
+item.ItemDefinitions.find(String),9,9,10,1,3.25%
+item.ItemDefinitions.isEquipped(ItemInfo),1,1,8,7,2.60%
+item.ItemDefinitions.isRunStack(ItemInfo),0,0,8,8,2.60%
+item.ItemDefinitions.percent(double),1,1,5,4,1.62%
+"item.ItemDefinitions.requireDefinition(ItemInfo, boolean)",0,0,3,3,0.97%
+"item.ItemDefinitions.requireValid(boolean, String)",0,0,3,3,0.97%
+item.ItemDefinitions.seconds(long),0,0,3,3,0.97%
+item.ItemDefinitions.validate(LevelRules),10,10,32,22,10.39%
+item.ItemDefinitions.validateDefinitions(),0,0,57,57,18.51%
+"item.ItemDropSystem.DroppedItem.DroppedItem(long, ItemInfo, double, double, LevelRules)",0,0,8,8,42.11%
+item.ItemDropSystem.DroppedItem.view(LevelRules),0,0,4,4,21.05%
+"item.ItemDropSystem.Frame.Frame(List<DropView>, List<DropView>)",0,0,4,4,50.00%
+"item.ItemDropSystem.ItemDropSystem(ItemDefinitions, Random)",0,0,4,4,1.98%
+"item.ItemDropSystem.advance(long, PlayerSnapshot)",10,10,11,1,5.45%
+"item.ItemDropSystem.advance(long, PlayerSnapshot, boolean)",5,4,46,41,22.77%
+item.ItemDropSystem.beginLevel(LevelRules),1,1,5,4,2.48%
+item.ItemDropSystem.clear(),1,1,5,4,2.48%
+item.ItemDropSystem.completePickup(long),4,4,8,4,3.96%
+"item.ItemDropSystem.effectiveWeight(DropRule, String, double, Map<String, Integer>)",0,0,8,8,3.96%
+"item.ItemDropSystem.registerDrop(ItemInfo, double, double)",0,0,10,10,4.95%
+item.ItemDropSystem.requireActive(),0,0,3,3,1.49%
+item.ItemDropSystem.snapshot(),1,1,6,5,2.97%
+"item.ItemDropSystem.spawn(DropSource, double, double, Map<String, Integer>)",10,9,47,38,23.27%
+"item.ItemDropSystem.spawnFinalBossLife(boolean, double, double)",2,1,9,8,4.46%
+"item.ItemEffectSystem.Applied.Applied(GrantFailure, EffectView)",0,0,1,1,9.09%
+item.ItemEffectSystem.Applied.failed(GrantFailure),0,0,5,5,45.45%
+item.ItemEffectSystem.Applied.ok(EffectView),0,0,1,1,9.09%
+"item.ItemEffectSystem.Ended.Ended(String, long, EffectEndReason)",0,0,5,5,50.00%
+"item.ItemEffectSystem.Hit.Hit(EffectView, boolean)",0,0,3,3,42.86%
+item.ItemEffectSystem.ItemEffectSystem(),0,0,1,1,0.38%
+"item.ItemEffectSystem.RunningEffect.RunningEffect(long, ItemInfo, long)",0,0,5,5,15.15%
+item.ItemEffectSystem.RunningEffect.equipped(),0,0,1,1,3.03%
+item.ItemEffectSystem.RunningEffect.refresh(long),1,1,5,4,15.15%
+item.ItemEffectSystem.RunningEffect.refreshable(),1,1,5,4,15.15%
+item.ItemEffectSystem.RunningEffect.stackable(),0,0,1,1,3.03%
+item.ItemEffectSystem.RunningEffect.timed(),0,0,1,1,3.03%
+item.ItemEffectSystem.RunningEffect.view(),0,0,4,4,12.12%
+item.ItemEffectSystem.activeExtraMillis(ItemInfo),1,1,6,5,2.27%
+item.ItemEffectSystem.advance(long),5,5,21,16,7.95%
+"item.ItemEffectSystem.apply(ItemInfo, LifePort)",14,11,33,22,12.50%
+"item.ItemEffectSystem.check(ItemInfo, LifePort)",6,6,16,10,6.06%
+item.ItemEffectSystem.clear(),2,1,12,11,4.55%
+"item.ItemEffectSystem.expect(ItemInfo, DurationKind, boolean)",0,0,4,4,1.52%
+item.ItemEffectSystem.findByKind(EffectKind),0,0,4,4,1.52%
+item.ItemEffectSystem.modifiers(),6,5,35,30,13.26%
+item.ItemEffectSystem.snapshot(),1,1,6,5,2.27%
+item.ItemEffectSystem.stackedBonus(RunningEffect),0,0,3,3,1.14%
+item.ItemEffectSystem.stacksByItemId(),1,1,7,6,2.65%
+item.ItemEffectSystem.tryBlockHit(),6,6,14,8,5.30%
+item.ItemEffectSystem.validateDefinition(ItemInfo),1,1,28,27,10.61%
+item.ItemIcons.ItemIcons(),1,1,3,2,6.98%
+item.ItemIcons.load(String),0,0,12,12,27.91%
+item.ItemIcons.of(String),2,6,13,7,30.23%
+item.ItemInventory.ItemInventory(int),0,0,5,5,8.62%
+item.ItemInventory.at(int),1,1,5,4,8.62%
+item.ItemInventory.capacity(),0,0,1,1,1.72%
+item.ItemInventory.checkRange(int),0,0,4,4,6.90%
+item.ItemInventory.consume(int),1,1,7,6,12.07%
+item.ItemInventory.firstEmptySlot(),1,1,7,6,12.07%
+item.ItemInventory.snapshot(),1,1,4,3,6.90%
+"item.ItemInventory.store(int, ItemInfo)",4,4,13,9,22.41%
+"item.ItemManager.Acquisition.Acquisition(GrantFailure, Integer, EffectView)",0,0,3,3,37.50%
+"item.ItemManager.ItemManager(ItemDefinitions, ItemDropSystem, ItemInventory, ItemEffectSystem)",1,1,8,7,2.78%
+"item.ItemManager.ItemManager(int, ItemBalance, Random)",1,1,8,7,2.78%
+"item.ItemManager.ItemManager(int, Random)",1,1,4,3,1.39%
+item.ItemManager.acquire(ItemInfo),1,1,11,10,3.82%
+"item.ItemManager.beginLevel(LevelRules, LifePort)",3,1,24,22,8.33%
+item.ItemManager.checkGrant(GrantRequest),0,0,10,10,3.47%
+item.ItemManager.checkNewGrant(GrantRequest),3,0,18,16,6.25%
+item.ItemManager.drainEvents(),0,0,5,5,1.74%
+item.ItemManager.effectId(EffectView),0,0,1,1,0.35%
+"item.ItemManager.emit(EventType, String, Long, Long, Integer, Long, GrantRequest, ...)",0,0,8,8,2.78%
+item.ItemManager.emitEnded(Ended),0,0,4,4,1.39%
+item.ItemManager.emitSpawned(DropView),0,0,5,5,1.74%
+"item.ItemManager.emitStarted(EffectView, GrantRequest)",0,0,5,5,1.74%
+item.ItemManager.endLevel(),3,1,9,7,3.12%
+item.ItemManager.equip(ItemInfo),2,1,10,9,3.47%
+item.ItemManager.getItemInfo(String),0,0,1,1,0.35%
+item.ItemManager.getItemInfos(),0,0,1,1,0.35%
+item.ItemManager.getModifiers(),0,0,1,1,0.35%
+item.ItemManager.getView(),0,0,5,5,1.74%
+item.ItemManager.hasMagnet(),1,1,2,1,0.69%
+item.ItemManager.isLevelActive(),1,1,2,1,0.69%
+item.ItemManager.levelId(),0,0,1,1,0.35%
+"item.ItemManager.onEnemyDefeated(DropSource, double, double)",0,0,5,5,1.74%
+"item.ItemManager.onFinalBossHit(boolean, double, double)",0,0,4,4,1.39%
+item.ItemManager.remember(GrantResult),0,0,4,4,1.39%
+item.ItemManager.requireActive(),0,0,1,1,0.35%
+item.ItemManager.setEventListener(Consumer<ItemEvent>),1,1,2,1,0.69%
+item.ItemManager.supportsNextLevel(ItemInfo),0,0,6,6,2.08%
+item.ItemManager.tryBlockHit(),0,0,11,11,3.82%
+item.ItemManager.tryGrant(GrantRequest),1,0,31,30,10.76%
+"item.ItemManager.update(long, PlayerSnapshot)",5,1,31,26,10.76%
+item.ItemManager.useSlot(int),1,0,16,16,5.56%
+item.ItemSystem.GameHooks.addLife(),0,n/a,n/a,1,16.67%
+item.ItemSystem.GameHooks.addScore(int),0,n/a,n/a,1,16.67%
+item.ItemSystem.GameHooks.getLives(),0,n/a,n/a,1,16.67%
+item.ItemSystem.ItemSystem(Random),3,0,22,21,4.47%
+item.ItemSystem.api(),1,1,2,1,0.41%
+"item.ItemSystem.beginLevel(int, int, Entity, GameHooks)",4,4,17,13,3.46%
+item.ItemSystem.bulletSpeedBonus(),1,1,2,1,0.41%
+item.ItemSystem.catalog(),0,0,4,4,0.81%
+item.ItemSystem.clearProfileCache(),1,1,8,7,1.63%
+item.ItemSystem.colorOf(EffectKind),1,1,13,12,2.64%
+item.ItemSystem.current(),1,1,2,1,0.41%
+item.ItemSystem.drainEvents(),1,1,2,1,0.41%
+item.ItemSystem.drawDrops(Graphics),4,1,25,21,5.08%
+item.ItemSystem.dropRules(),0,0,10,10,2.03%
+item.ItemSystem.endLevel(),1,1,6,5,1.22%
+item.ItemSystem.enemiesFrozen(),1,1,2,1,0.41%
+item.ItemSystem.equip(String),1,1,13,12,2.64%
+item.ItemSystem.equipment(String),0,0,5,5,1.02%
+item.ItemSystem.equipmentFile(),1,1,8,7,1.63%
+item.ItemSystem.equipmentItems(),1,1,7,6,1.42%
+item.ItemSystem.equippedItem(),1,1,5,4,1.02%
+item.ItemSystem.equippedThisRun(),1,1,6,5,1.22%
+item.ItemSystem.fireRateBonus(),1,1,2,1,0.41%
+item.ItemSystem.fireRateBonus(double),1,1,4,3,0.81%
+item.ItemSystem.forLevel(int),1,1,5,4,1.02%
+item.ItemSystem.freezeTimers(),1,1,4,3,0.81%
+item.ItemSystem.getLevelNumber(),0,0,1,1,0.20%
+item.ItemSystem.getNotice(),1,1,4,3,0.81%
+item.ItemSystem.grantEquipment(String),5,5,18,13,3.66%
+item.ItemSystem.hasMagnet(),1,1,2,1,0.41%
+item.ItemSystem.isLevelActive(),0,0,1,1,0.20%
+item.ItemSystem.isOwned(String),0,0,4,4,0.81%
+item.ItemSystem.loadEquipment(),1,1,21,20,4.27%
+item.ItemSystem.movementSpeedBonus(double),1,1,4,3,0.81%
+item.ItemSystem.multiplier(double),1,1,4,3,0.81%
+"item.ItemSystem.onEnemyDefeated(Entity, boolean)",1,1,7,6,1.42%
+item.ItemSystem.onEvent(ItemEvent),3,1,53,52,10.77%
+"item.ItemSystem.onFinalBossHit(boolean, double, double)",1,1,4,3,0.81%
+item.ItemSystem.position(Bounds),0,0,3,3,0.61%
+item.ItemSystem.resetRun(),1,1,2,1,0.41%
+item.ItemSystem.runEquipmentItems(),1,1,15,14,3.05%
+item.ItemSystem.saveEquipment(),5,5,26,21,5.28%
+item.ItemSystem.scoreBonus(int),1,1,2,1,0.41%
+item.ItemSystem.scoreFor(int),1,1,2,1,0.41%
+"item.ItemSystem.setRunBonuses(double, long, int)",1,1,6,5,1.22%
+item.ItemSystem.setRunEquipment(List<String>),7,6,10,4,2.03%
+item.ItemSystem.shield(),1,1,7,6,1.42%
+item.ItemSystem.showNotice(String),0,0,4,4,0.81%
+item.ItemSystem.stacksOf(Long),0,0,6,6,1.22%
+item.ItemSystem.tryBlockHit(),1,1,2,1,0.41%
+item.ItemSystem.unequip(),1,1,9,8,1.83%
+"item.ItemSystem.update(Entity, boolean)",2,1,13,12,2.64%
+item.ItemSystem.useSlot(int),1,1,17,16,3.46%
+"onLevelCleared(GameState, int)",0,0,15,15,88.24%
+"screen.AchievementsScreen.AchievementsScreen(int, int, int)",7,7,26,18,6.57%
+screen.AchievementsScreen.draw(),5,4,37,32,9.34%
+"screen.AchievementsScreen.drawAchievement(Achievement, int, boolean)",4,0,47,43,11.87%
+screen.AchievementsScreen.drawProgress(),4,4,23,19,5.81%
+screen.AchievementsScreen.getRowCount(),2,4,11,7,2.78%
+screen.AchievementsScreen.handleMouse(),4,4,29,25,7.32%
+"screen.AchievementsScreen.moreBelowAt(int, int, int, int)",2,12,17,5,4.29%
+"screen.AchievementsScreen.pageStepAt(int, int, int)",2,10,17,7,4.29%
+"screen.AchievementsScreen.rowAreas(int, int)",2,7,14,7,3.54%
+screen.AchievementsScreen.run(),4,5,10,5,2.53%
+screen.AchievementsScreen.update(),3,3,56,53,14.14%
+"screen.BlackHoleScene.BlackHoleScene(int, int, long)",4,10,16,6,9.36%
+screen.BlackHoleScene.elapsed(long),1,1,4,3,2.34%
+screen.BlackHoleScene.fadeStart(),1,1,4,3,2.34%
+screen.BlackHoleScene.getCenterX(),1,1,4,3,2.34%
+screen.BlackHoleScene.getCenterY(),1,1,4,3,2.34%
+screen.BlackHoleScene.getFadeAlpha(long),2,5,9,4,5.26%
+screen.BlackHoleScene.getPullProgress(long),2,5,9,4,5.26%
+screen.BlackHoleScene.getRadius(long),2,5,13,8,7.60%
+screen.BlackHoleScene.getShipScale(long),2,5,8,3,4.68%
+screen.BlackHoleScene.getSpin(long),2,5,8,3,4.68%
+screen.BlackHoleScene.isFinished(long),2,5,8,3,4.68%
+screen.BlackHoleScene.isPulling(long),2,5,8,3,4.68%
+"screen.BlackHoleScene.pull(Entity, long)",5,9,23,14,13.45%
+screen.BlackHoleScene.pullStart(),1,1,4,3,2.34%
+screen.BlackHoleScene.resumeAfterPause(long),4,6,9,3,5.26%
+"screen.BossWarningAlarm.BossWarningAlarm(Runnable, Runnable)",0,0,4,4,25.00%
+screen.BossWarningAlarm.setActive(boolean),0,0,6,6,37.50%
+screen.BossWarningOverlay.BossWarningOverlay(),0,0,1,1,0.76%
+screen.BossWarningOverlay.bossName(int),0,0,9,9,6.82%
+"screen.BossWarningOverlay.centered(Graphics2D, Font, String, int, int, int, int, ...)",0,0,12,12,9.09%
+"screen.BossWarningOverlay.draw(Graphics2D, Font, int, int, int, long)",1,1,7,6,5.30%
+"screen.BossWarningOverlay.drawBoss(Graphics2D, Font, int, int, String, long)",4,4,9,5,6.82%
+"screen.BossWarningOverlay.drawPanel(Graphics2D, Font, int, int, String, boolean, long)",4,0,56,52,42.42%
+"screen.BossWarningOverlay.isEndlessWarning(boolean, boolean, long)",2,6,11,5,8.33%
+"screen.BossWarningOverlay.isIncoming(boolean, int, String)",0,0,5,5,3.79%
+"screen.BossWarningOverlay.rail(Graphics2D, int, int, int, long, Color)",0,0,10,10,7.58%
+"screen.CashOutScreen.CashOutScreen(int, int, int, GameState)",4,14,25,11,16.56%
+screen.CashOutScreen.diamondsIfNextLevelCleared(),5,6,10,4,6.62%
+screen.CashOutScreen.didCashOut(),2,4,7,3,4.64%
+screen.CashOutScreen.draw(),5,3,23,18,15.23%
+screen.CashOutScreen.drawRiskPreview(int),7,9,20,11,13.25%
+screen.CashOutScreen.run(),4,5,9,4,5.96%
+screen.CashOutScreen.update(),5,3,29,24,19.21%
+"screen.ChallengeMenuScreen.ChallengeMenuScreen(int, int, int)",2,8,20,12,8.55%
+"screen.ChallengeMenuScreen.Option.Option(String, boolean)",0,0,4,4,23.53%
+screen.ChallengeMenuScreen.choose(),1,1,10,9,4.27%
+screen.ChallengeMenuScreen.draw(),4,1,42,38,17.95%
+"screen.ChallengeMenuScreen.drawReward(boolean, int)",6,10,28,17,11.97%
+screen.ChallengeMenuScreen.move(int),4,6,11,5,4.70%
+"screen.ChallengeMenuScreen.optionAreas(int, int)",2,7,14,7,5.98%
+screen.ChallengeMenuScreen.run(),4,6,10,4,4.27%
+screen.ChallengeMenuScreen.select(Option),1,1,6,5,2.56%
+screen.ChallengeMenuScreen.update(),2,1,38,36,16.24%
+"screen.ChallengeResultScreen.ChallengeResultScreen(int, int, int, String, String, boolean, int, ...)",4,26,33,7,17.10%
+"screen.ChallengeResultScreen.ChallengeResultScreen(int, int, int, boolean, String, String, boolean, ...)",0,0,19,19,9.84%
+"screen.ChallengeResultScreen.ChallengeResultScreen(int, int, int, boolean, boolean, int, int, ...)",2,20,27,7,13.99%
+screen.ChallengeResultScreen.draw(),3,1,39,36,20.21%
+screen.ChallengeResultScreen.run(),4,5,9,4,4.66%
+screen.ChallengeResultScreen.setBackground(BufferedImage),5,7,10,3,5.18%
+screen.ChallengeResultScreen.setRewardShards(int[]),5,7,10,3,5.18%
+screen.ChallengeResultScreen.update(),1,1,13,12,6.74%
+"screen.ConverterScreen.ConverterScreen(int, int, int)",2,8,16,8,3.70%
+screen.ConverterScreen.buttonArea(int),1,0,13,13,3.01%
+screen.ConverterScreen.canAfford(),1,1,4,3,0.93%
+screen.ConverterScreen.convert(),1,1,19,18,4.40%
+screen.ConverterScreen.draw(),0,0,14,14,3.24%
+screen.ConverterScreen.drawAmountRow(),2,1,30,28,6.94%
+screen.ConverterScreen.drawMessage(),0,0,15,15,3.47%
+screen.ConverterScreen.drawPreview(),1,1,36,35,8.33%
+"screen.ConverterScreen.drawRow(String, int, ShardType, boolean, ShardType)",7,15,62,45,14.35%
+screen.ConverterScreen.getPerConversion(),1,1,4,3,0.93%
+screen.ConverterScreen.givePerConversion(),1,1,4,3,0.93%
+screen.ConverterScreen.handleKeys(),0,0,26,26,6.02%
+screen.ConverterScreen.handleMouse(),0,0,25,25,5.79%
+screen.ConverterScreen.maxAmount(),1,1,5,4,1.16%
+screen.ConverterScreen.moveSideways(int),1,0,15,14,3.47%
+screen.ConverterScreen.pickGet(ShardType),0,0,7,7,1.62%
+screen.ConverterScreen.pickGive(ShardType),1,0,11,10,2.55%
+screen.ConverterScreen.press(int),2,1,22,20,5.09%
+screen.ConverterScreen.run(),4,5,9,4,2.08%
+screen.ConverterScreen.steps(),1,1,4,3,0.93%
+"screen.ConverterScreen.tileArea(int, ShardType)",0,0,6,6,1.39%
+screen.ConverterScreen.update(),1,1,11,10,2.55%
+"screen.EndlessCardSelectionScreen.CardPose.CardPose(double, double, int, float)",0,0,7,7,53.85%
+"screen.EndlessCardSelectionScreen.EndlessCardSelectionScreen(int, int, int, EndlessCardManager, List<EndlessCard>)",1,0,26,25,4.61%
+"screen.EndlessCardSelectionScreen.cardAt(int, int)",0,0,34,34,6.03%
+"screen.EndlessCardSelectionScreen.cardPose(int, double, int)",11,5,36,25,6.38%
+screen.EndlessCardSelectionScreen.carouselCardWidth(),0,0,6,6,1.06%
+screen.EndlessCardSelectionScreen.carouselCenterY(),0,0,3,3,0.53%
+screen.EndlessCardSelectionScreen.chooseIndex(int),0,0,8,8,1.42%
+screen.EndlessCardSelectionScreen.draw(),0,0,22,22,3.90%
+"screen.EndlessCardSelectionScreen.drawArrow(Graphics2D, int, int, boolean)",0,0,13,13,2.30%
+"screen.EndlessCardSelectionScreen.drawCarousel(Graphics2D, long)",5,1,78,73,13.83%
+"screen.EndlessCardSelectionScreen.drawCentered(Graphics2D, String, int, int)",0,0,5,5,0.89%
+"screen.EndlessCardSelectionScreen.drawCentralSpin(Graphics2D, long)",3,1,17,14,3.01%
+"screen.EndlessCardSelectionScreen.drawPlaceholder(Graphics2D, EndlessCard, int, int, int, int, boolean)",3,0,29,26,5.14%
+screen.EndlessCardSelectionScreen.drawSelectionBackground(Graphics2D),3,1,17,14,3.01%
+"screen.EndlessCardSelectionScreen.drawSpinningCard(Graphics2D, BufferedImage, int, int, int, int, double, ...)",1,1,23,22,4.08%
+"screen.EndlessCardSelectionScreen.drawWrappedCentered(Graphics2D, String, int, int, int, int)",6,4,51,45,9.04%
+screen.EndlessCardSelectionScreen.elapsed(),0,0,3,3,0.53%
+screen.EndlessCardSelectionScreen.isConfirmDown(),0,0,4,4,0.71%
+screen.EndlessCardSelectionScreen.isLeftDown(),0,0,4,4,0.71%
+screen.EndlessCardSelectionScreen.isRightDown(),0,0,4,4,0.71%
+screen.EndlessCardSelectionScreen.isSelectionReady(),0,0,4,4,0.71%
+screen.EndlessCardSelectionScreen.loadSelectionBackground(),1,0,20,19,3.55%
+"screen.EndlessCardSelectionScreen.rememberInput(boolean, boolean, boolean, boolean, boolean, boolean, boolean)",0,0,12,12,2.13%
+screen.EndlessCardSelectionScreen.run(),0,0,5,5,0.89%
+screen.EndlessCardSelectionScreen.setSelectedIndex(int),2,0,18,16,3.19%
+screen.EndlessCardSelectionScreen.slideProgress(long),1,0,6,5,1.06%
+screen.EndlessCardSelectionScreen.square(int),0,0,3,3,0.53%
+screen.EndlessCardSelectionScreen.update(),2,0,66,64,11.70%
+"screen.EndlessSummaryScreen.EndlessSummaryScreen(int, int, int, EndlessRunSummary, int, boolean, int, ...)",3,18,34,15,21.52%
+screen.EndlessSummaryScreen.draw(),4,1,53,49,33.54%
+screen.EndlessSummaryScreen.run(),4,5,9,4,5.70%
+"screen.EndlessSummaryScreen.stat(String, int, int)",4,11,16,5,10.13%
+screen.EndlessSummaryScreen.update(),1,1,14,13,8.86%
+"screen.GameScreen.GameScreen(GameState, GameSettings, boolean, int, int, int)",13,16,71,46,2.16%
+screen.GameScreen.PauseOption.PauseOption(String),0,0,3,3,8.33%
+screen.GameScreen.PauseOption.getLabel(),2,3,6,3,16.67%
+screen.GameScreen.PauseOption.next(),2,3,7,4,19.44%
+screen.GameScreen.PauseOption.previous(),2,3,7,4,19.44%
+screen.GameScreen.activateEndlessBarrierAfterCleanHit(),1,1,19,18,0.58%
+screen.GameScreen.addMiddleBullet(),4,4,14,10,0.43%
+screen.GameScreen.aliveEnemyCenters(),2,4,12,8,0.36%
+screen.GameScreen.beginSuperweapon(),4,0,51,48,1.55%
+"screen.GameScreen.blinkDash(boolean, boolean)",5,9,22,13,0.67%
+screen.GameScreen.canSkipBossVictory(),1,1,5,4,0.15%
+"screen.GameScreen.checkCollision(Entity, Entity)",7,9,23,11,0.70%
+screen.GameScreen.cleanBullets(),4,3,18,15,0.55%
+screen.GameScreen.collectRemainingCoins(),4,4,19,15,0.58%
+screen.GameScreen.confirmPauseSelection(),8,3,34,26,1.03%
+screen.GameScreen.currencyFloorY(),1,1,4,3,0.12%
+screen.GameScreen.didClearLevel(),1,1,4,3,0.12%
+screen.GameScreen.didQuitToMenu(),1,1,4,3,0.12%
+screen.GameScreen.draw(),53,3,261,216,7.93%
+screen.GameScreen.drawBossVictoryScene(),1,1,23,22,0.70%
+screen.GameScreen.drawCardCombatEffects(),1,1,39,38,1.18%
+screen.GameScreen.drawFreezeEnemyEffects(),1,1,13,12,0.39%
+"screen.GameScreen.drawFreezeEnemyFormation(EnemyShipFormation, DrawManager, long)",5,5,13,8,0.39%
+screen.GameScreen.drawGameOverSequence(),6,6,26,20,0.79%
+screen.GameScreen.drawLevelIndicator(),4,4,16,12,0.49%
+"screen.GameScreen.drawRpgMissile(Graphics2D, Bullet)",1,1,43,42,1.31%
+screen.GameScreen.drawShrinkingEnemies(),5,5,14,9,0.43%
+screen.GameScreen.drawSuperweaponScene(),3,0,97,95,2.95%
+"screen.GameScreen.dropCoin(EnemyShip, int)",6,9,16,7,0.49%
+screen.GameScreen.endVulnerable(),6,5,15,9,0.46%
+screen.GameScreen.explodeRpg(Bullet),4,4,69,65,2.10%
+"screen.GameScreen.findVulnerableBulletHit(Bullet, Set<Bullet>)",4,9,18,9,0.55%
+screen.GameScreen.finishLevelIfReady(boolean),17,1,101,85,3.07%
+screen.GameScreen.getGameOverFadeStart(),6,7,12,5,0.36%
+screen.GameScreen.getGameState(),4,5,10,5,0.30%
+screen.GameScreen.getRpgTargets(),1,1,18,17,0.55%
+screen.GameScreen.handleCometBlasts(),9,5,40,35,1.21%
+screen.GameScreen.handleFighterDrops(),8,4,34,30,1.03%
+screen.GameScreen.handleItemEvents(),5,4,13,9,0.39%
+screen.GameScreen.handleMiteBooms(),6,6,39,33,1.18%
+screen.GameScreen.hasBossVictoryScene(),0,0,3,3,0.09%
+screen.GameScreen.hasCompletedVictory(),1,1,4,3,0.12%
+screen.GameScreen.hasSuperweaponVictory(),1,1,5,4,0.15%
+screen.GameScreen.hitBossMinion(Bullet),6,9,27,18,0.82%
+screen.GameScreen.initialize(),42,3,190,155,5.77%
+"screen.GameScreen.insideBlast(Entity, int, int)",0,0,5,5,0.15%
+screen.GameScreen.isStoryAttempt(),1,1,5,4,0.15%
+screen.GameScreen.isStoryFinalBoss(),1,1,5,4,0.15%
+screen.GameScreen.manageBossAttackHits(),8,4,40,36,1.21%
+screen.GameScreen.manageCollisions(),40,3,206,182,6.26%
+screen.GameScreen.manageFreeRoamCrashes(),15,9,58,47,1.76%
+screen.GameScreen.markNormalCardProjectiles(),1,1,8,7,0.24%
+screen.GameScreen.maybeDropCoin(EnemyShip),6,8,12,4,0.36%
+screen.GameScreen.moveFreeRoam(),4,4,17,13,0.52%
+"screen.GameScreen.pauseOptionAt(int, int)",2,7,14,7,0.43%
+screen.GameScreen.playHealthCue(Change),1,1,8,7,0.24%
+"screen.GameScreen.queueScoreBoostPopup(EnemyShip, boolean)",7,11,23,12,0.70%
+screen.GameScreen.quitToMenu(),8,8,24,16,0.73%
+screen.GameScreen.rammedBoss(),2,4,15,11,0.46%
+screen.GameScreen.realLives(),2,5,10,5,0.30%
+screen.GameScreen.refreshRpgMissileTargets(),1,1,17,16,0.52%
+screen.GameScreen.refundCoinsCollectedThisLevel(),9,6,23,14,0.70%
+screen.GameScreen.resetGameOverState(),1,1,10,9,0.30%
+screen.GameScreen.restartLabel(),0,0,4,4,0.12%
+screen.GameScreen.restartLevel(),9,1,45,38,1.37%
+screen.GameScreen.resumeGameplay(),8,1,54,46,1.64%
+screen.GameScreen.rewardKill(EnemyShip),7,8,24,16,0.73%
+screen.GameScreen.rpgTouchesEnemy(Bullet),1,1,17,16,0.52%
+screen.GameScreen.run(),7,5,30,23,0.91%
+screen.GameScreen.shakeX(),1,1,6,5,0.18%
+screen.GameScreen.shakeY(),1,1,6,5,0.18%
+screen.GameScreen.shockwave(EnemyShip),5,7,24,17,0.73%
+screen.GameScreen.shouldBlockEndlessHit(),4,4,17,13,0.52%
+screen.GameScreen.showScoreBoostPopups(),1,1,17,16,0.52%
+screen.GameScreen.showUnlockedAchievement(Achievement),4,5,9,4,0.27%
+screen.GameScreen.showUnlockedAchievements(List<Achievement>),1,1,5,4,0.15%
+screen.GameScreen.spawnSparkles(EnemyShip),0,0,9,9,0.27%
+screen.GameScreen.startGameOverSequence(),11,6,33,23,1.00%
+screen.GameScreen.startNextAchievementPopup(),1,1,7,6,0.21%
+screen.GameScreen.startVulnerable(),6,6,18,12,0.55%
+"screen.GameScreen.triggerCardChainLightning(Entity, Bullet)",7,5,53,46,1.61%
+screen.GameScreen.tryDeflectEndlessBullet(Bullet),1,1,11,10,0.33%
+screen.GameScreen.update(),46,3,252,219,7.65%
+screen.GameScreen.updateAchievementPopup(),1,1,12,11,0.36%
+screen.GameScreen.updateCoins(),3,3,26,23,0.79%
+screen.GameScreen.updateDefensiveCardAudio(),1,1,14,13,0.43%
+screen.GameScreen.updateEndlessCardPickup(),1,1,20,19,0.61%
+screen.GameScreen.updateExplosiveRpgCard(),1,1,30,29,0.91%
+screen.GameScreen.updateGameOverSequence(),12,7,55,43,1.67%
+screen.GameScreen.updateLowHealthEffect(),5,5,12,7,0.36%
+screen.GameScreen.updateParticles(),7,7,14,7,0.43%
+screen.GameScreen.updatePauseMenu(),4,3,34,30,1.03%
+screen.GameScreen.updateSuperweapon(),7,1,119,112,3.61%
+screen.GameScreen.updateVulnerable(),1,1,6,5,0.18%
+screen.GameScreen.useItemSlots(),4,4,14,10,0.43%
+"screen.HighScoreScreen.HighScoreScreen(int, int, int)",4,10,20,10,14.93%
+screen.HighScoreScreen.draw(),3,3,11,8,8.21%
+screen.HighScoreScreen.drawBoard(),4,4,35,31,26.12%
+"screen.HighScoreScreen.row(int, List<Score>)",2,8,15,7,11.19%
+screen.HighScoreScreen.run(),4,5,9,4,6.72%
+screen.HighScoreScreen.update(),4,3,15,11,11.19%
+"screen.ItemsScreen.ItemsScreen(int, int, int)",2,8,17,9,4.49%
+screen.ItemsScreen.clearTarget(),0,0,6,6,1.58%
+screen.ItemsScreen.draw(),1,0,16,15,4.22%
+screen.ItemsScreen.drawItems(),1,1,39,38,10.29%
+"screen.ItemsScreen.drawPanel(Mode, int, boolean)",1,1,17,16,4.49%
+"screen.ItemsScreen.drawSlot(Mode, int)",1,0,24,23,6.33%
+screen.ItemsScreen.drawStatus(),0,0,19,19,5.01%
+screen.ItemsScreen.equipSelected(),4,4,23,19,6.07%
+screen.ItemsScreen.handleKeys(),0,0,32,32,8.44%
+screen.ItemsScreen.handleMouse(),0,0,20,20,5.28%
+screen.ItemsScreen.itemArea(int),0,0,6,6,1.58%
+screen.ItemsScreen.itemById(String),0,0,6,6,1.58%
+screen.ItemsScreen.moveFocus(int),0,0,11,11,2.90%
+screen.ItemsScreen.moveSideways(int),0,0,10,10,2.64%
+screen.ItemsScreen.run(),4,5,9,4,2.37%
+"screen.ItemsScreen.selectSlot(Mode, int)",0,0,5,5,1.32%
+"screen.ItemsScreen.slotArea(Mode, int)",0,0,5,5,1.32%
+screen.ItemsScreen.slotWidth(),0,0,3,3,0.79%
+screen.ItemsScreen.update(),1,1,11,10,2.90%
+"screen.ItemsScreen.wrap(String, int)",4,9,26,17,6.86%
+"screen.KeyPresses.KeyPresses(InputManager, int...)",2,6,10,4,9.17%
+screen.KeyPresses.clicked(),1,1,4,3,3.67%
+screen.KeyPresses.endFrame(),4,4,13,9,11.93%
+"screen.KeyPresses.indexAt(Rectangle[], int, int)",2,10,16,6,14.68%
+screen.KeyPresses.mouseX(),1,1,4,3,3.67%
+screen.KeyPresses.mouseY(),1,1,4,3,3.67%
+screen.KeyPresses.moved(),1,1,4,3,3.67%
+screen.KeyPresses.pressed(int),2,5,11,6,10.09%
+screen.KeyPresses.startFrame(),5,1,17,12,15.60%
+"screen.LevelRewardScreen.LevelRewardScreen(int, int, int, int, Reward)",2,12,21,9,23.33%
+screen.LevelRewardScreen.draw(),1,1,27,26,30.00%
+screen.LevelRewardScreen.run(),4,5,9,4,10.00%
+screen.LevelRewardScreen.update(),1,1,13,12,14.44%
+screen.MenuBackground.MenuBackground(),1,1,3,2,2.88%
+screen.MenuBackground.art(String),4,8,13,5,12.50%
+"screen.MenuBackground.drawImage(DrawManager, Screen, BufferedImage)",5,11,15,4,14.42%
+"screen.MenuBackground.drawImage(DrawManager, Screen, BufferedImage, int)",6,14,23,9,22.12%
+"screen.MenuBackground.drawStars(DrawManager, Screen)",4,8,16,8,15.38%
+screen.MenuBackground.load(String),0,0,12,12,11.54%
+"screen.MenuItem.MenuItem(String, int, boolean)",0,0,3,3,12.00%
+screen.MenuItem.first(),0,0,1,1,4.00%
+screen.MenuItem.getCode(),0,0,1,1,4.00%
+screen.MenuItem.getTitle(),0,0,1,1,4.00%
+screen.MenuItem.isEnabled(),0,0,1,1,4.00%
+screen.MenuItem.next(),0,0,1,1,4.00%
+screen.MenuItem.previous(),0,0,1,1,4.00%
+screen.MenuItem.step(int),0,0,4,4,16.00%
+"screen.Planet.Planet(BufferedImage, int, int, int, int, long, int, ...)",0,0,14,14,14.14%
+screen.Planet.getFrame(),1,1,10,9,10.10%
+screen.Planet.getX(),1,1,4,3,4.04%
+screen.Planet.getY(),1,1,4,3,4.04%
+"screen.Planet.load(String, int, int, int, int, long, int, ...)",4,21,45,24,45.45%
+"screen.PlayScreen.Mode.Mode(String, String, String, int)",0,0,7,7,20.59%
+screen.PlayScreen.Mode.getCode(),1,1,4,3,11.76%
+"screen.PlayScreen.PlayScreen(int, int, int)",2,8,31,23,10.03%
+screen.PlayScreen.bestScoreStatus(List<Score>),2,5,13,8,4.21%
+screen.PlayScreen.cardAreas(int),2,5,13,8,4.21%
+"screen.PlayScreen.challengeStatus(boolean, boolean)",2,7,12,5,3.88%
+screen.PlayScreen.choose(),3,1,15,12,4.85%
+screen.PlayScreen.draw(),1,1,38,37,12.30%
+screen.PlayScreen.handleMouse(),4,5,21,16,6.80%
+screen.PlayScreen.loadScores(),1,1,9,8,2.91%
+screen.PlayScreen.run(),4,5,9,4,2.91%
+"screen.PlayScreen.shardStatus(int, int)",2,7,12,5,3.88%
+"screen.PlayScreen.storyStatus(boolean, boolean, int)",2,9,17,8,5.50%
+screen.PlayScreen.update(),1,1,30,29,9.71%
+"screen.ProfileMenuPanel.Choice.Choice(boolean, Slot)",0,0,4,4,40.00%
+screen.ProfileMenuPanel.Choice.load(Slot),0,0,1,1,10.00%
+screen.ProfileMenuPanel.Choice.newGame(),0,0,1,1,10.00%
+screen.ProfileMenuPanel.ProfileMenuPanel(Consumer<Choice>),0,0,19,19,4.55%
+screen.ProfileMenuPanel.back(),0,0,5,5,1.20%
+"screen.ProfileMenuPanel.bind(String, String, Runnable)",0,0,8,8,1.91%
+"screen.ProfileMenuPanel.center(Graphics2D, String, int)",0,0,4,4,0.96%
+screen.ProfileMenuPanel.clearConfirmationInput(),1,0,6,5,1.44%
+screen.ProfileMenuPanel.closeDeletion(),0,0,6,6,1.44%
+screen.ProfileMenuPanel.confirm(),0,0,21,21,5.02%
+screen.ProfileMenuPanel.confirmDeletion(Slot),1,1,7,6,1.67%
+"screen.ProfileMenuPanel.drawConfirmationButton(Graphics2D, Rectangle, String, int, Color)",0,0,13,13,3.11%
+screen.ProfileMenuPanel.drawDeleteConfirmation(Graphics2D),0,0,32,32,7.66%
+screen.ProfileMenuPanel.drawHeading(Graphics2D),0,0,11,11,2.63%
+screen.ProfileMenuPanel.drawHome(Graphics2D),0,0,5,5,1.20%
+screen.ProfileMenuPanel.drawSaves(Graphics2D),0,0,22,22,5.26%
+screen.ProfileMenuPanel.drawStarfield(Graphics2D),0,0,20,20,4.78%
+screen.ProfileMenuPanel.finish(Choice),0,0,6,6,1.44%
+screen.ProfileMenuPanel.mouseRow(MouseEvent),1,0,21,20,5.02%
+screen.ProfileMenuPanel.move(int),0,0,15,15,3.59%
+screen.ProfileMenuPanel.paintComponent(Graphics),0,0,20,20,4.78%
+screen.ProfileMenuPanel.removeNotify(),0,0,4,4,0.96%
+screen.ProfileMenuPanel.resolveDeletion(),1,0,14,14,3.35%
+"screen.ProfileMenuPanel.row(Graphics2D, String, int, boolean)",0,0,9,9,2.15%
+screen.ProfileMenuPanel.selectConfirmation(int),0,0,6,6,1.44%
+screen.ProfileMenuPanel.selectMouse(int),0,0,11,11,2.63%
+screen.ProfileMenuPanel.setupKeyboard(),0,0,25,25,5.98%
+screen.ProfileMenuPanel.setupMouse(),0,0,31,31,7.42%
+screen.ProfileMenuPanel.showHome(),0,0,13,13,3.11%
+screen.ProfileMenuPanel.showSaves(boolean),1,0,21,21,5.02%
+"screen.RewardBoxes.Box.Box(ShardType, String)",2,6,10,4,40.00%
+screen.RewardBoxes.Box.getAmount(),1,1,4,3,16.00%
+screen.RewardBoxes.Box.getType(),1,1,4,3,16.00%
+screen.RewardBoxes.RewardBoxes(),1,1,3,2,2.19%
+"screen.RewardBoxes.draw(DrawManager, Screen, List<Box>, int, boolean, boolean)",5,17,51,33,37.23%
+"screen.RewardBoxes.left(int, int, int)",2,9,13,4,9.49%
+screen.RewardBoxes.of(int[]),2,5,12,7,8.76%
+"screen.RewardBoxes.ranges(int[], int[])",2,7,18,11,13.14%
+"screen.ScoreScreen.ScoreScreen(int, int, int, GameState)",4,4,11,7,7.10%
+"screen.ScoreScreen.ScoreScreen(int, int, int, GameState, boolean)",8,6,48,38,30.97%
+screen.ScoreScreen.draw(),4,3,31,27,20.00%
+screen.ScoreScreen.run(),0,0,5,5,3.23%
+screen.ScoreScreen.saveScore(),3,3,24,21,15.48%
+screen.ScoreScreen.update(),2,0,18,16,11.61%
+"screen.Screen.Screen(int, int, int)",4,10,21,11,21.43%
+screen.Screen.getHeight(),4,5,8,3,8.16%
+screen.Screen.getWidth(),4,5,8,3,8.16%
+screen.Screen.initialize(),3,3,5,2,5.10%
+screen.Screen.run(),4,5,21,16,21.43%
+screen.Screen.update(),3,3,5,2,5.10%
+"screen.SettingsScreen.SettingsScreen(int, int, int)",4,10,17,7,6.54%
+screen.SettingsScreen.adjustSelectedVolume(int),1,1,9,8,3.46%
+screen.SettingsScreen.bindingY(int),4,7,10,3,3.85%
+screen.SettingsScreen.draw(),4,3,32,28,12.31%
+"screen.SettingsScreen.drawVolumeSlider(int, String, Category)",9,10,41,26,15.77%
+screen.SettingsScreen.getVolumePercent(Category),1,1,4,3,1.54%
+screen.SettingsScreen.run(),4,5,9,4,3.46%
+screen.SettingsScreen.sliderLeft(),4,5,8,3,3.08%
+screen.SettingsScreen.sliderWidth(),4,5,8,3,3.08%
+screen.SettingsScreen.sliderY(int),4,7,10,3,3.85%
+screen.SettingsScreen.update(),4,3,34,30,13.08%
+screen.SettingsScreen.updateMouseVolume(boolean),6,6,49,41,18.85%
+screen.ShardBar.ShardBar(),0,0,2,2,2.17%
+"screen.ShardBar.animatedIcon(DrawManager, ShardType, int, int, int)",5,15,23,8,25.00%
+screen.ShardBar.count(ShardType),2,5,8,3,8.70%
+"screen.ShardBar.draw(DrawManager, int, int)",4,10,21,11,22.83%
+"screen.ShardBar.icon(DrawManager, ShardType, int, int, int)",4,14,21,7,22.83%
+"screen.ShardSpaceScreen.ShardSpaceScreen(int, int, int, ShardSpace)",3,10,23,12,10.85%
+screen.ShardSpaceScreen.choose(),3,3,16,13,7.55%
+screen.ShardSpaceScreen.draw(),3,1,46,43,21.70%
+"screen.ShardSpaceScreen.drawDetails(Mode, int)",6,5,23,16,10.85%
+screen.ShardSpaceScreen.getChosenMode(),1,1,4,3,1.89%
+"screen.ShardSpaceScreen.rowAreas(int, int)",2,7,15,8,7.08%
+screen.ShardSpaceScreen.run(),4,5,9,4,4.25%
+screen.ShardSpaceScreen.update(),2,1,41,39,19.34%
+screen.ShipSelectScreen.Section.Section(String),0,0,3,3,13.04%
+screen.ShipSelectScreen.Section.getLabel(),1,1,4,3,17.39%
+"screen.ShipSelectScreen.ShipSelectScreen(int, int, int)",6,10,21,10,1.87%
+screen.ShipSelectScreen.arrowArea(int),1,1,8,7,0.71%
+screen.ShipSelectScreen.barArea(),1,1,5,4,0.45%
+screen.ShipSelectScreen.browsableShapes(),1,1,4,3,0.36%
+screen.ShipSelectScreen.browsedShip(),0,0,3,3,0.27%
+screen.ShipSelectScreen.centreCardArea(),1,1,5,4,0.45%
+screen.ShipSelectScreen.changeShip(int),6,7,19,11,1.69%
+screen.ShipSelectScreen.confirm(),1,1,20,19,1.78%
+screen.ShipSelectScreen.draw(),3,3,24,21,2.14%
+screen.ShipSelectScreen.drawArrow(int),0,0,12,12,1.07%
+screen.ShipSelectScreen.drawBar(),1,1,15,14,1.34%
+"screen.ShipSelectScreen.drawBolt(int, int, int, int)",1,1,21,20,1.87%
+"screen.ShipSelectScreen.drawBullet(int, int, int, boolean)",1,1,27,26,2.40%
+screen.ShipSelectScreen.drawCentreCard(),1,1,31,30,2.76%
+"screen.ShipSelectScreen.drawEffectPreview(SpriteType, Skin, boolean, int, int, int, int, ...)",8,28,51,23,4.54%
+screen.ShipSelectScreen.drawEffects(),5,4,30,25,2.67%
+screen.ShipSelectScreen.drawGrid(),1,1,21,20,1.87%
+screen.ShipSelectScreen.drawItemsSummary(),1,1,10,9,0.89%
+"screen.ShipSelectScreen.drawLoadoutTile(int, Mode, String)",0,0,20,20,1.78%
+"screen.ShipSelectScreen.drawPanel(Rectangle, boolean, Color)",1,1,7,6,0.62%
+"screen.ShipSelectScreen.drawShot(long, int, int, int, int, boolean, boolean, ...)",1,1,44,43,3.92%
+screen.ShipSelectScreen.drawSideCard(int),3,1,27,24,2.40%
+"screen.ShipSelectScreen.drawSpriteCentred(SpriteType, int, int, int, Color)",1,1,7,6,0.62%
+"screen.ShipSelectScreen.drawStat(Rectangle, String, double, String, int)",1,1,14,13,1.25%
+screen.ShipSelectScreen.drawStatus(),3,1,55,52,4.90%
+screen.ShipSelectScreen.drawTab(Section),0,0,11,11,0.98%
+screen.ShipSelectScreen.drawTile(int),1,0,47,46,4.19%
+screen.ShipSelectScreen.enterGrid(),1,1,9,8,0.80%
+screen.ShipSelectScreen.equippedTile(),1,1,13,12,1.16%
+screen.ShipSelectScreen.handleKeys(),0,0,24,24,2.14%
+screen.ShipSelectScreen.handleMouse(),2,1,45,43,4.01%
+screen.ShipSelectScreen.hint(),1,1,17,16,1.51%
+screen.ShipSelectScreen.isTileInUse(int),1,1,10,9,0.89%
+screen.ShipSelectScreen.isTileUnlocked(int),2,1,18,16,1.60%
+screen.ShipSelectScreen.loadoutTileCount(),1,1,7,6,0.62%
+screen.ShipSelectScreen.lockedText(ShopItem),1,1,8,7,0.71%
+screen.ShipSelectScreen.lookAt(int),1,1,6,5,0.53%
+screen.ShipSelectScreen.maxFireRate(),0,0,7,7,0.62%
+screen.ShipSelectScreen.maxSpeed(),0,0,6,6,0.53%
+"screen.ShipSelectScreen.moveInGrid(int, int, int, int)",4,13,26,13,2.32%
+screen.ShipSelectScreen.moveSideways(int),0,0,18,18,1.60%
+screen.ShipSelectScreen.moveVertically(int),0,0,19,19,1.69%
+screen.ShipSelectScreen.openItems(),1,1,6,5,0.53%
+screen.ShipSelectScreen.openSection(Section),0,0,5,5,0.45%
+screen.ShipSelectScreen.openSkillTree(),3,3,8,5,0.71%
+screen.ShipSelectScreen.priceText(ShopItem),2,6,19,13,1.69%
+screen.ShipSelectScreen.run(),4,5,9,4,0.80%
+"screen.ShipSelectScreen.shipColor(Skin, long, boolean)",1,1,6,5,0.53%
+"screen.ShipSelectScreen.shipLeft(int, int, long, boolean)",1,1,11,10,0.98%
+screen.ShipSelectScreen.sideCardArea(int),1,1,7,6,0.62%
+screen.ShipSelectScreen.skinColor(boolean),1,1,5,4,0.45%
+"screen.ShipSelectScreen.tabArea(int, Section)",1,1,8,7,0.71%
+"screen.ShipSelectScreen.tileArea(int, int)",1,1,8,7,0.71%
+screen.ShipSelectScreen.tileCount(),1,1,13,12,1.16%
+screen.ShipSelectScreen.tileEntry(int),1,1,15,14,1.34%
+screen.ShipSelectScreen.tileName(int),1,1,12,11,1.07%
+screen.ShipSelectScreen.update(),3,3,13,10,1.16%
+screen.ShipSelectScreen.useTile(int),5,4,27,22,2.40%
+screen.ShipSelectScreen.wornSprite(ShipType),1,1,5,4,0.45%
+screen.ShopIcons.ShopIcons(),1,1,3,2,5.56%
+screen.ShopIcons.forRef(String),2,5,12,7,22.22%
+screen.ShopIcons.load(String),0,0,12,12,22.22%
+screen.ShopIcons.of(ShopItem),2,6,12,6,22.22%
+"screen.ShopScreen.Entry.Entry(ShopItem, boolean)",0,0,4,4,19.05%
+screen.ShopScreen.Entry.price(Currency),2,6,10,4,47.62%
+"screen.ShopScreen.ShopScreen(int, int, int)",4,10,15,5,1.47%
+"screen.ShopScreen.Tab.Tab(String, Color)",0,0,4,4,17.39%
+"screen.ShopScreen.addAll(List<Entry>, List<ShopItem>)",0,0,5,5,0.49%
+screen.ShopScreen.afterBuying(ShopItem),2,5,12,7,1.17%
+screen.ShopScreen.balanceBaseline(),0,0,3,3,0.29%
+screen.ShopScreen.bodyBottom(),0,0,3,3,0.29%
+screen.ShopScreen.bodyTop(),0,0,3,3,0.29%
+screen.ShopScreen.buildEntries(Tab),2,5,30,25,2.94%
+"screen.ShopScreen.buyArea(ShopItem, Currency)",5,10,22,12,2.15%
+screen.ShopScreen.buyRow(),1,1,6,5,0.59%
+screen.ShopScreen.buySelected(Currency),5,7,52,44,5.09%
+screen.ShopScreen.detailArea(),0,0,5,5,0.49%
+screen.ShopScreen.draw(),3,3,17,14,1.66%
+"screen.ShopScreen.drawArrow(Rectangle, String)",0,0,4,4,0.39%
+screen.ShopScreen.drawBalances(),1,1,17,16,1.66%
+"screen.ShopScreen.drawCentered(String, int, int, Color)",0,0,6,6,0.59%
+"screen.ShopScreen.drawCometTrailPreview(int, int)",9,9,42,29,4.11%
+screen.ShopScreen.drawDetail(),3,1,86,83,8.41%
+"screen.ShopScreen.drawEffectPreview(ShopItem, int, int)",0,0,26,26,2.54%
+"screen.ShopScreen.drawLightningChainPreview(int, int)",8,10,35,23,3.42%
+screen.ShopScreen.drawList(),2,0,73,71,7.14%
+screen.ShopScreen.drawMessage(),0,0,7,7,0.68%
+"screen.ShopScreen.drawPixelBolt(int, int, int, int, Color)",1,1,22,21,2.15%
+"screen.ShopScreen.drawPreview(ShopItem, int, int)",9,11,72,57,7.05%
+"screen.ShopScreen.drawPreviewEnemy(int, int, boolean)",1,1,9,8,0.88%
+"screen.ShopScreen.drawPrice(Entry, Currency, int, int)",5,14,28,14,2.74%
+screen.ShopScreen.drawTabs(),0,0,17,17,1.66%
+screen.ShopScreen.extraLines(ShopItem),5,8,53,45,5.19%
+screen.ShopScreen.handleKeys(),1,1,24,23,2.35%
+screen.ShopScreen.handleMouse(),1,1,37,36,3.62%
+screen.ShopScreen.itemColor(ShopItem),3,6,17,10,1.66%
+screen.ShopScreen.pressed(int),2,5,12,7,1.17%
+screen.ShopScreen.rowArea(int),0,0,4,4,0.39%
+screen.ShopScreen.run(),4,5,9,4,0.88%
+screen.ShopScreen.scrollDownArea(),0,0,5,5,0.49%
+screen.ShopScreen.scrollUpArea(),0,0,4,4,0.39%
+screen.ShopScreen.select(int),4,6,15,9,1.47%
+screen.ShopScreen.selectedShipSprite(),1,1,7,6,0.68%
+"screen.ShopScreen.showMessage(String, Color)",0,0,5,5,0.49%
+screen.ShopScreen.showTab(Tab),4,6,12,6,1.17%
+screen.ShopScreen.tabArea(Tab),0,0,6,6,0.59%
+screen.ShopScreen.tabTop(),0,0,3,3,0.29%
+screen.ShopScreen.tint(Color),2,5,9,4,0.88%
+screen.ShopScreen.update(),4,3,18,14,1.76%
+screen.ShopScreen.visibleRows(),0,0,3,3,0.29%
+"screen.ShopScreen.wrap(String, int)",4,9,27,18,2.64%
+"screen.SkillTreeScreen.SkillTreeScreen(int, int, int)",2,8,18,10,4.21%
+screen.SkillTreeScreen.changeColumn(int),1,0,9,8,2.10%
+screen.SkillTreeScreen.changeShip(int),0,0,6,6,1.40%
+screen.SkillTreeScreen.columnLeft(SkillBranch),0,0,10,10,2.34%
+screen.SkillTreeScreen.columnWidth(SkillBranch),0,0,5,5,1.17%
+screen.SkillTreeScreen.convertArea(),0,0,4,4,0.93%
+screen.SkillTreeScreen.draw(),0,0,11,11,2.57%
+screen.SkillTreeScreen.drawColumns(),2,1,21,19,4.91%
+screen.SkillTreeScreen.drawDetail(),2,1,47,45,10.98%
+"screen.SkillTreeScreen.drawNode(SkillNode, Rectangle, boolean)",0,0,24,24,5.61%
+screen.SkillTreeScreen.drawShardBar(),1,1,10,9,2.34%
+screen.SkillTreeScreen.drawShipRow(),1,1,21,20,4.91%
+screen.SkillTreeScreen.handleKeys(),2,0,27,25,6.31%
+screen.SkillTreeScreen.handleMouse(),0,0,27,27,6.31%
+screen.SkillTreeScreen.nextShipArea(),0,0,3,3,0.70%
+"screen.SkillTreeScreen.nodeArea(SkillBranch, int)",0,0,8,8,1.87%
+screen.SkillTreeScreen.nodes(SkillBranch),0,0,3,3,0.70%
+screen.SkillTreeScreen.openConverter(),1,1,5,4,1.17%
+screen.SkillTreeScreen.openOn(ShipType),5,7,11,4,2.57%
+screen.SkillTreeScreen.prevShipArea(),0,0,3,3,0.70%
+screen.SkillTreeScreen.role(ShipType),2,5,19,14,4.44%
+screen.SkillTreeScreen.run(),4,5,9,4,2.10%
+"screen.SkillTreeScreen.selectNode(SkillBranch, int)",0,0,5,5,1.17%
+screen.SkillTreeScreen.selected(),0,0,3,3,0.70%
+screen.SkillTreeScreen.ship(),0,0,3,3,0.70%
+screen.SkillTreeScreen.state(SkillNode),0,0,3,3,0.70%
+screen.SkillTreeScreen.tryUnlock(),1,1,29,28,6.78%
+screen.SkillTreeScreen.unlockedCount(),0,0,3,3,0.70%
+screen.SkillTreeScreen.update(),1,1,11,10,2.57%
+"screen.Starfield.Starfield(int, int)",8,8,46,34,25.41%
+screen.Starfield.getArm(int),6,9,16,7,8.84%
+screen.Starfield.getColor(int),2,5,8,3,4.42%
+screen.Starfield.getCount(),1,1,4,3,2.21%
+screen.Starfield.getNebula(),1,1,4,3,2.21%
+screen.Starfield.getNebulaPixel(),1,1,4,3,2.21%
+screen.Starfield.getPlanets(),1,1,4,3,2.21%
+screen.Starfield.getStarPixel(),1,1,4,3,2.21%
+screen.Starfield.getX(int),2,5,8,3,4.42%
+screen.Starfield.getY(int),2,5,8,3,4.42%
+"screen.Starfield.paintNebula(int, int, Random)",3,1,28,25,15.47%
+screen.Starfield.update(),3,3,6,3,3.31%
+screen.StoryBossEntrance.StoryBossEntrance(),0,0,1,1,0.90%
+screen.StoryBossEntrance.clamp(double),0,0,3,3,2.70%
+"screen.StoryBossEntrance.commanderField(Graphics2D, long, int, int, int, int, int)",3,1,37,34,33.33%
+"screen.StoryBossEntrance.draw(Graphics2D, int, long, int, int, int, int, ...)",3,1,29,26,26.13%
+"screen.StoryBossEntrance.isActive(boolean, int, String)",0,0,4,4,3.60%
+"screen.StoryBossEntrance.offsetY(int, long, int, int)",2,1,15,13,13.51%
+"screen.StoryBossEntrance.shake(int, long, int, int)",0,0,6,6,5.41%
+"screen.StoryBossEntrance.shakeX(int, long)",1,1,4,3,3.60%
+"screen.StoryBossEntrance.shakeY(int, long)",0,0,3,3,2.70%
+"screen.StoryBossVictory.StoryBossVictory(int, int, int, int, int, double, double, ...)",1,0,9,8,5.03%
+screen.StoryBossVictory.clamp(double),0,0,1,1,0.56%
+"screen.StoryBossVictory.draw(DrawManager, Ship, Color, long)",0,0,18,18,10.06%
+"screen.StoryBossVictory.drawBlackHole(DrawManager, BlackHoleScene, Ship, Color, long)",2,1,31,29,17.32%
+screen.StoryBossVictory.elapsed(long),0,0,1,1,0.56%
+"screen.StoryBossVictory.enemy(int, long)",3,1,20,17,11.17%
+"screen.StoryBossVictory.exhaust(Graphics2D, double, double, int, long)",0,0,11,11,6.15%
+"screen.StoryBossVictory.explosion(Graphics2D, int, int, long, int)",1,1,26,25,14.53%
+screen.StoryBossVictory.fade(long),0,0,4,4,2.23%
+screen.StoryBossVictory.isFinished(long),0,0,1,1,0.56%
+"screen.StoryBossVictory.mix(double, double, double)",0,0,1,1,0.56%
+screen.StoryBossVictory.player(long),0,0,16,16,8.94%
+"screen.StoryBossVictory.progress(long, int, int)",0,0,1,1,0.56%
+screen.StoryBossVictory.resumeAfterPause(long),0,0,1,1,0.56%
+screen.StoryBossVictory.smooth(double),0,0,1,1,0.56%
+"screen.StoryBossVictory.sprite(DrawManager, SpriteType, Color, double, double, double, double)",0,0,11,11,6.15%
+"screen.StoryBossVictory.wreck(Graphics2D, int, int, long)",1,1,15,14,8.38%
+"screen.StoryLevelCompleteScreen.Results.Results(int, int, int, int, int, int, int, ...)",0,0,6,6,25.00%
+screen.StoryLevelCompleteScreen.Results.accent(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.boss(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.checkpoint(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.destination(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.finalLevel(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.hasBonus(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.note(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.primary(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.replayDone(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.secondary(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.title(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.totalCoins(),0,0,1,1,4.17%
+screen.StoryLevelCompleteScreen.Results.totalDiamonds(),0,0,1,1,4.17%
+"screen.StoryLevelCompleteScreen.StoryLevelCompleteScreen(int, int, int, Results)",0,0,6,6,2.68%
+"screen.StoryLevelCompleteScreen.StoryLevelCompleteScreen(int, int, int, int, int, int, Reward, ...)",0,0,8,8,3.57%
+"screen.StoryLevelCompleteScreen.button(Graphics2D, Font, Rectangle, String, boolean)",0,0,12,12,5.36%
+"screen.StoryLevelCompleteScreen.buttonAt(int, int, int, int)",1,1,6,5,2.68%
+screen.StoryLevelCompleteScreen.choose(boolean),0,0,1,1,0.45%
+"screen.StoryLevelCompleteScreen.coin(Graphics2D, int, int)",0,0,8,8,3.57%
+"screen.StoryLevelCompleteScreen.corners(Graphics2D, int, int, int, int, Color)",0,0,9,9,4.02%
+"screen.StoryLevelCompleteScreen.diamond(Graphics2D, int, int)",0,0,6,6,2.68%
+screen.StoryLevelCompleteScreen.didExit(),0,0,1,1,0.45%
+screen.StoryLevelCompleteScreen.draw(),0,0,6,6,2.68%
+"screen.StoryLevelCompleteScreen.forReplay(int, int, int, int, int)",0,0,5,5,2.23%
+"screen.StoryLevelCompleteScreen.fraction(long, int, int)",0,0,3,3,1.34%
+"screen.StoryLevelCompleteScreen.progressWidth(int, long)",0,0,4,4,1.79%
+"screen.StoryLevelCompleteScreen.render(Graphics2D, int, int, Font, BufferedImage, Results, boolean, ...)",5,1,69,64,30.80%
+screen.StoryLevelCompleteScreen.run(),0,0,5,5,2.23%
+"screen.StoryLevelCompleteScreen.shownAmount(long, long)",0,0,3,3,1.34%
+"screen.StoryLevelCompleteScreen.text(Graphics2D, Font, String, int, int, int, Color, ...)",0,0,6,6,2.68%
+screen.StoryLevelCompleteScreen.update(),0,0,25,25,11.16%
+screen.StoryLevelIntro.StoryLevelIntro(),0,0,1,1,0.80%
+"screen.StoryLevelIntro.centered(Graphics2D, String, int, int)",0,0,4,4,3.20%
+screen.StoryLevelIntro.combatReady(long),0,0,3,3,2.40%
+"screen.StoryLevelIntro.draw(Graphics2D, Font, int, int, int, long)",2,0,42,40,33.60%
+"screen.StoryLevelIntro.drawBoss(Graphics2D, Font, int, int, int, String, long)",3,1,51,48,40.80%
+screen.StoryLevelIntro.fadeAlpha(long),0,0,3,3,2.40%
+screen.StoryLevelIntro.isEnabled(boolean),0,0,3,3,2.40%
+screen.StoryLevelIntro.isVisible(long),0,0,3,3,2.40%
+"screen.StoryLevelIntro.isVisible(long, boolean)",1,1,4,3,3.20%
+screen.StoryLevelIntro.label(long),0,0,5,5,4.00%
+"screen.StoryMenuPanel.Choice.Choice(boolean, Slot)",0,0,5,5,33.33%
+screen.StoryMenuPanel.Choice.load(Slot),0,0,3,3,20.00%
+screen.StoryMenuPanel.Choice.newGame(),0,0,3,3,20.00%
+screen.StoryMenuPanel.StoryMenuPanel(Consumer<Choice>),2,0,25,23,4.13%
+"screen.StoryMenuPanel.bindKey(String, String, Runnable)",0,0,22,22,3.63%
+screen.StoryMenuPanel.confirm(),1,0,32,31,5.28%
+screen.StoryMenuPanel.drawBackground(Graphics2D),2,0,61,59,10.07%
+"screen.StoryMenuPanel.drawCentered(Graphics2D, String, int)",0,0,10,10,1.65%
+screen.StoryMenuPanel.drawHeading(Graphics2D),0,0,25,25,4.13%
+screen.StoryMenuPanel.drawHints(Graphics2D),0,0,14,14,2.31%
+screen.StoryMenuPanel.drawHomeMenu(Graphics2D),0,0,12,12,1.98%
+"screen.StoryMenuPanel.drawMenuRow(Graphics2D, String, int, boolean)",5,5,36,31,5.94%
+screen.StoryMenuPanel.drawSaveMenu(Graphics2D),0,0,56,56,9.24%
+screen.StoryMenuPanel.finish(Choice),2,0,15,13,2.48%
+"screen.StoryMenuPanel.fitText(Graphics2D, String, int)",0,0,22,22,3.63%
+screen.StoryMenuPanel.goBack(),0,0,7,7,1.16%
+screen.StoryMenuPanel.keepSelectionVisible(),0,0,24,24,3.96%
+screen.StoryMenuPanel.move(int),0,0,12,12,1.98%
+screen.StoryMenuPanel.paintComponent(Graphics),0,0,32,32,5.28%
+screen.StoryMenuPanel.removeNotify(),0,0,5,5,0.83%
+"screen.StoryMenuPanel.selectFromMouse(int, boolean)",0,0,43,43,7.10%
+screen.StoryMenuPanel.setupKeyboard(),0,0,12,12,1.98%
+screen.StoryMenuPanel.setupMouse(),0,0,39,39,6.44%
+screen.StoryMenuPanel.showHome(),0,0,10,10,1.65%
+screen.StoryMenuPanel.showSaves(),0,0,26,26,4.29%
+screen.StoryOptionsPanel.Choice.Choice(int),0,0,1,1,16.67%
+screen.StoryOptionsPanel.Choice.replay(int),0,0,1,1,16.67%
+"screen.StoryOptionsPanel.StoryOptionsPanel(Slot, Consumer<Choice>)",0,0,4,4,1.35%
+"screen.StoryOptionsPanel.StoryOptionsPanel(boolean, int, boolean, boolean, Consumer<Choice>, boolean)",1,0,48,47,16.16%
+screen.StoryOptionsPanel.back(),0,0,7,7,2.36%
+"screen.StoryOptionsPanel.bind(String, String, Runnable)",0,0,8,8,2.69%
+screen.StoryOptionsPanel.canContinue(),0,0,2,2,0.67%
+"screen.StoryOptionsPanel.centered(Graphics2D, String, int, int, Color)",0,0,5,5,1.68%
+screen.StoryOptionsPanel.changeSelection(int),0,0,7,7,2.36%
+screen.StoryOptionsPanel.clearedLevels(),0,0,2,2,0.67%
+screen.StoryOptionsPanel.confirm(),0,0,19,19,6.40%
+screen.StoryOptionsPanel.drawBackground(Graphics2D),1,0,15,14,5.05%
+screen.StoryOptionsPanel.drawLevels(Graphics2D),0,0,17,17,5.72%
+screen.StoryOptionsPanel.enabled(int),0,0,3,3,1.01%
+screen.StoryOptionsPanel.finish(Choice),0,0,7,7,2.36%
+screen.StoryOptionsPanel.getPage(),0,0,1,1,0.34%
+screen.StoryOptionsPanel.getSelected(),0,0,1,1,0.34%
+"screen.StoryOptionsPanel.mouse(MouseEvent, boolean)",0,0,30,30,10.10%
+screen.StoryOptionsPanel.move(int),0,0,9,9,3.03%
+"screen.StoryOptionsPanel.moveLevel(int, int)",0,0,7,7,2.36%
+screen.StoryOptionsPanel.paintComponent(Graphics),0,0,38,38,12.79%
+screen.StoryOptionsPanel.removeNotify(),0,0,1,1,0.34%
+"screen.StoryOptionsPanel.row(Graphics2D, String, int, int)",0,0,5,5,1.68%
+"screen.StoryOptionsPanel.showIn(Frame, Slot)",1,1,36,35,12.12%
+"screen.StoryTutorialScreen.Drone.Drone(int, int, int)",0,0,5,5,13.89%
+screen.StoryTutorialScreen.Drone.animate(),0,0,7,7,19.44%
+screen.StoryTutorialScreen.Drone.explode(),0,0,5,5,13.89%
+screen.StoryTutorialScreen.Drone.flyIn(),0,0,3,3,8.33%
+screen.StoryTutorialScreen.Drone.hasArrived(),0,0,3,3,8.33%
+screen.StoryTutorialScreen.Drone.isExploded(),0,0,3,3,8.33%
+screen.StoryTutorialScreen.Drone.isExplosionFinished(),0,0,3,3,8.33%
+"screen.StoryTutorialScreen.Pickup.Pickup(int, int)",0,0,4,4,57.14%
+"screen.StoryTutorialScreen.StoryTutorialScreen(int, int, int)",4,7,10,3,1.41%
+"screen.StoryTutorialScreen.cellSpawnX(int, int)",5,8,11,3,1.56%
+screen.StoryTutorialScreen.draw(),1,0,33,32,4.67%
+screen.StoryTutorialScreen.drawExitFlight(),1,1,12,11,1.70%
+"screen.StoryTutorialScreen.drawFlame(int, int, int, int)",1,1,11,10,1.56%
+screen.StoryTutorialScreen.drawHangar(boolean),5,4,27,22,3.82%
+screen.StoryTutorialScreen.drawInstructions(),0,0,29,29,4.10%
+screen.StoryTutorialScreen.drawIntro(),10,5,53,43,7.50%
+screen.StoryTutorialScreen.drawLaunchCloseUp(float),4,1,25,21,3.54%
+screen.StoryTutorialScreen.dronesLeft(),0,0,9,9,1.27%
+screen.StoryTutorialScreen.elapsed(),1,1,4,3,0.57%
+screen.StoryTutorialScreen.fireFromRandomDrone(),0,0,16,16,2.26%
+screen.StoryTutorialScreen.flash(float),1,1,7,6,0.99%
+"screen.StoryTutorialScreen.hint(String, int)",0,0,3,3,0.42%
+screen.StoryTutorialScreen.initialize(),0,0,21,21,2.97%
+screen.StoryTutorialScreen.isCompleted(),1,1,4,3,0.57%
+"screen.StoryTutorialScreen.launchCloseUpY(float, int, int)",5,9,13,4,1.84%
+"screen.StoryTutorialScreen.nextFormationDirection(int, int, int, int)",5,10,20,10,2.83%
+"screen.StoryTutorialScreen.overlaps(Entity, Entity)",1,1,7,6,0.99%
+screen.StoryTutorialScreen.run(),1,0,14,13,1.98%
+screen.StoryTutorialScreen.showNotice(String),0,0,4,4,0.57%
+screen.StoryTutorialScreen.startCollectStep(),1,1,5,4,0.71%
+screen.StoryTutorialScreen.startDefeatStep(),1,1,10,9,1.41%
+screen.StoryTutorialScreen.startStep(Step),0,0,4,4,0.57%
+"screen.StoryTutorialScreen.text(String, int)",0,0,3,3,0.42%
+screen.StoryTutorialScreen.update(),3,0,46,43,6.51%
+screen.StoryTutorialScreen.updateBullets(),1,0,40,39,5.66%
+screen.StoryTutorialScreen.updateCell(),1,0,14,13,1.98%
+screen.StoryTutorialScreen.updateDrones(),4,0,51,48,7.21%
+screen.StoryTutorialScreen.updatePlay(),0,0,18,18,2.55%
+screen.StoryTutorialScreen.updateShipMovement(),0,0,19,19,2.69%
+screen.SuperweaponInterference.SuperweaponInterference(),0,0,1,1,1.35%
+"screen.SuperweaponInterference.burstFrames(boolean, boolean)",0,0,3,3,4.05%
+"screen.SuperweaponInterference.draw(Graphics2D, int, int, int, boolean, boolean)",5,1,59,54,79.73%
+"screen.SuperweaponInterference.isBurst(int, boolean, boolean)",0,0,4,4,5.41%
+"screen.SuperweaponInterference.period(boolean, boolean)",1,0,4,3,5.41%
+"screen.SuperweaponPreview.SuperweaponPreview(int, int, int)",0,0,3,3,1.70%
+screen.SuperweaponPreview.draw(),0,0,10,10,5.68%
+screen.SuperweaponPreview.drawHintOverlay(Graphics2D),0,0,19,19,10.80%
+screen.SuperweaponPreview.drawShip(Graphics2D),0,0,6,6,3.41%
+screen.SuperweaponPreview.handleFightDebugAndControls(),0,0,39,39,22.16%
+screen.SuperweaponPreview.initialize(),0,0,11,11,6.25%
+screen.SuperweaponPreview.main(String[]),0,0,12,12,6.82%
+screen.SuperweaponPreview.pressed(int),0,0,6,6,3.41%
+screen.SuperweaponPreview.reset(),0,0,8,8,4.55%
+screen.SuperweaponPreview.update(),1,0,35,35,19.89%
+screen.SuperweaponPreview.updateShipVisual(),0,0,8,8,4.55%
+"screen.SuperweaponSequence.SuperweaponSequence(int, int, boolean, long)",0,0,3,3,1.21%
+"screen.SuperweaponSequence.SuperweaponSequence(int, int, boolean, long, int, int, int, ...)",1,1,17,16,6.85%
+"screen.SuperweaponSequence.animated(Graphics2D, int, boolean)",0,0,3,3,1.21%
+"screen.SuperweaponSequence.banner(Graphics2D, Font, String)",0,0,1,1,0.40%
+screen.SuperweaponSequence.clamp(double),0,0,1,1,0.40%
+screen.SuperweaponSequence.commanderImage(),1,0,49,48,19.76%
+"screen.SuperweaponSequence.draw(Graphics2D, Font)",0,0,6,6,2.42%
+"screen.SuperweaponSequence.drawAssembly(Graphics2D, int)",1,0,29,28,11.69%
+"screen.SuperweaponSequence.drawDisassembly(Graphics2D, int)",0,0,15,15,6.05%
+screen.SuperweaponSequence.drawOutro(Graphics2D),0,0,21,21,8.47%
+screen.SuperweaponSequence.drawWorld(Graphics2D),1,1,17,16,6.85%
+screen.SuperweaponSequence.enter(Phase),0,0,1,1,0.40%
+screen.SuperweaponSequence.getCinematicLabel(),0,0,9,9,3.63%
+screen.SuperweaponSequence.getFight(),0,0,1,1,0.40%
+screen.SuperweaponSequence.getFrame(),0,0,1,1,0.40%
+screen.SuperweaponSequence.getPhase(),0,0,1,1,0.40%
+screen.SuperweaponSequence.getPhaseFrame(),0,0,1,1,0.40%
+screen.SuperweaponSequence.isFightActive(),0,0,1,1,0.40%
+screen.SuperweaponSequence.isFinished(),0,0,1,1,0.40%
+screen.SuperweaponSequence.isWaitingForConfirmation(),0,0,1,1,0.40%
+"screen.SuperweaponSequence.piece(Graphics2D, Tile, double, double, double, float)",0,0,4,4,1.61%
+screen.SuperweaponSequence.requireConfirmationRelease(),1,1,2,1,0.81%
+screen.SuperweaponSequence.scatteredX(Tile),0,0,4,4,1.61%
+screen.SuperweaponSequence.scatteredY(Tile),0,0,4,4,1.61%
+screen.SuperweaponSequence.skipIntro(),1,1,2,1,0.81%
+screen.SuperweaponSequence.skipOutro(),0,0,1,1,0.40%
+"screen.SuperweaponSequence.split(BufferedImage, int, int, int, List<Tile>, Random)",0,0,9,9,3.63%
+"screen.SuperweaponSequence.tick(int, boolean)",0,0,1,1,0.40%
+"screen.SuperweaponSequence.tick(int, boolean, boolean)",2,1,17,16,6.85%
+"screen.SuperweaponSequence.trail(Graphics2D, double, double, double, double, boolean)",0,0,6,6,2.42%
+"screen.TitleScreen.TitleScreen(int, int, int)",4,10,13,3,2.78%
+"screen.TitleScreen.TitleScreen(int, int, int, boolean)",7,1,28,21,6.00%
+screen.TitleScreen.answerExitConfirm(),4,4,11,7,2.36%
+screen.TitleScreen.cancelStaminaRefill(),0,0,4,4,0.86%
+screen.TitleScreen.closeExitConfirm(),3,3,8,5,1.71%
+screen.TitleScreen.confirm(),8,7,19,11,4.07%
+screen.TitleScreen.confirmStaminaRefill(),1,1,14,13,3.00%
+screen.TitleScreen.draw(),4,3,34,30,7.28%
+screen.TitleScreen.formatStaminaCountdown(long),1,1,8,7,1.71%
+screen.TitleScreen.keyHints(),4,5,16,11,3.43%
+screen.TitleScreen.openExitConfirm(),3,3,8,5,1.71%
+screen.TitleScreen.openStaminaRefillConfirm(),1,1,11,10,2.36%
+screen.TitleScreen.playKeyMoveSound(),1,1,7,6,1.50%
+"screen.TitleScreen.profileBackAt(int, int)",0,0,4,4,0.86%
+screen.TitleScreen.run(),4,5,9,4,1.93%
+"screen.TitleScreen.shouldCloseStaminaInfo(boolean, boolean, boolean)",4,4,8,4,1.71%
+screen.TitleScreen.showStaminaNotice(String),0,0,4,4,0.86%
+screen.TitleScreen.update(),5,3,93,88,19.91%
+screen.TitleScreen.updateExitConfirm(boolean),10,7,34,24,7.28%
+"screen.TitleScreen.updateMenu(boolean, boolean)",4,3,55,51,11.78%
+screen.TitleScreen.updateStaminaRefillConfirm(boolean),1,1,34,33,7.28%
+"screen.TutorialScreen.TutorialScreen(int, int, int)",0,0,3,3,1.89%
+screen.TutorialScreen.draw(),0,0,42,42,26.42%
+screen.TutorialScreen.initialize(),0,0,10,10,6.29%
+"screen.TutorialScreen.overlaps(Entity, Entity)",0,0,6,6,3.77%
+screen.TutorialScreen.run(),0,0,10,10,6.29%
+screen.TutorialScreen.update(),3,0,31,28,19.50%
+screen.TutorialScreen.updatePractice(),1,0,47,46,29.56%
+shop.Currency.Currency(String),2,4,7,3,26.92%
+shop.Currency.getLabel(),2,3,6,3,23.08%
+shop.NightMarket.NightMarket(),3,3,5,2,8.47%
+shop.NightMarket.discounted(int),2,5,8,3,13.56%
+shop.NightMarket.getListings(),1,1,4,3,6.78%
+shop.NightMarket.getListings(LocalDate),5,7,17,9,28.81%
+shop.NightMarket.isListedToday(ShopItem),2,5,8,3,13.56%
+"shop.ShapeSkin.ShapeSkin(String, ShipType, SpriteType, String)",0,0,7,7,7.53%
+shop.ShapeSkin.forShip(ShipType),2,6,13,7,13.98%
+shop.ShapeSkin.getDescription(),1,1,4,3,4.30%
+shop.ShapeSkin.getDisplayName(),1,1,4,3,4.30%
+shop.ShapeSkin.getShipType(),1,1,4,3,4.30%
+shop.ShapeSkin.getSprite(),1,1,4,3,4.30%
+shop.ShopCatalog.ShopCatalog(),3,3,5,2,1.88%
+"shop.ShopCatalog.effect(String, String, String, int, int)",4,15,20,5,7.52%
+shop.ShopCatalog.findById(String),2,5,11,6,4.14%
+"shop.ShopCatalog.findByRef(ShopCategory, String)",2,8,15,7,5.64%
+shop.ShopCatalog.getAll(),1,1,4,3,1.50%
+shop.ShopCatalog.getByCategory(ShopCategory),2,5,12,7,4.51%
+"shop.ShopCatalog.isOnSale(ShopItem, LocalDate)",5,10,15,5,5.64%
+shop.ShopCatalog.limitedSkin(ShopItem),2,5,11,6,4.14%
+shop.ShopCatalog.shape(ShapeSkin),0,0,6,6,2.26%
+"shop.ShopCatalog.ship(ShipType, String, int)",0,0,6,6,2.26%
+shop.ShopCatalog.shipName(ShipType),4,7,23,16,8.65%
+shop.ShopCatalog.shopName(ShapeSkin),2,5,9,4,3.38%
+shop.ShopCatalog.skin(Skin),0,0,9,9,3.38%
+"shop.ShopCatalog.upgrade(String, String, String, int, int)",1,0,6,5,2.26%
+shop.ShopCategory.ShopCategory(String),2,4,7,3,15.56%
+shop.ShopCategory.getLabel(),1,1,4,3,8.89%
+"shop.ShopItem.ShopItem(String, String, String, ShopCategory, int, int, int, ...)",4,24,51,27,34.46%
+shop.ShopItem.accepts(Currency),2,5,9,4,6.08%
+shop.ShopItem.getCategory(),1,1,4,3,2.70%
+shop.ShopItem.getDescription(),1,1,4,3,2.70%
+shop.ShopItem.getId(),1,1,4,3,2.70%
+shop.ShopItem.getMaxLevel(),1,1,4,3,2.70%
+shop.ShopItem.getName(),1,1,4,3,2.70%
+"shop.ShopItem.getPrice(Currency, int)",4,9,19,10,12.84%
+shop.ShopItem.getRef(),1,1,4,3,2.70%
+shop.ShopItem.isRepeatable(),1,1,4,3,2.70%
+"shop.ShopListener.onPurchased(ShopItem, int)",4,10,12,2,27.27%
+shop.ShopListener.onSkinChanged(Skin),4,6,8,2,18.18%
+"shop.ShopListener.onUpgradeChanged(String, int)",5,10,12,2,27.27%
+"shop.Skin.Skin(String, Color)",4,8,11,3,7.05%
+"shop.Skin.Skin(String, Color, Effect, LocalDate)",2,10,17,7,10.90%
+shop.Skin.colorAt(long),5,8,30,22,19.23%
+shop.Skin.daysLeft(LocalDate),2,6,12,6,7.69%
+shop.Skin.getAvailableUntil(),1,1,4,3,2.56%
+shop.Skin.getColor(),1,1,4,3,2.56%
+shop.Skin.getDisplayName(),1,1,4,3,2.56%
+shop.Skin.isLimited(),1,1,4,3,2.56%
+shop.Skin.isOnSale(LocalDate),2,5,9,4,5.77%
+skilltree.SaveFile.SaveFile(),0,0,2,2,2.17%
+"skilltree.SaveFile.count(Properties, String)",2,7,15,8,16.30%
+skilltree.SaveFile.locate(String),2,5,18,13,19.57%
+skilltree.SaveFile.read(File),2,5,17,12,18.48%
+"skilltree.SaveFile.write(File, Properties, String)",2,9,29,20,31.52%
+skilltree.ShardConverter.ShardConverter(),0,0,2,2,2.06%
+"skilltree.ShardConverter.convert(ShardWallet, ShardType, ShardType, int)",6,15,32,15,32.99%
+"skilltree.ShardConverter.getPerConversion(ShardType, ShardType)",2,7,12,5,12.37%
+"skilltree.ShardConverter.givePerConversion(ShardType, ShardType)",2,7,12,5,12.37%
+"skilltree.ShardConverter.maxConversions(ShardWallet, ShardType, ShardType)",2,9,15,6,15.46%
+"skilltree.ShardConverter.power(int, int)",0,0,6,6,6.19%
+"skilltree.ShardConverter.steps(ShardType, ShardType)",1,1,4,3,4.12%
+"skilltree.ShardType.ShardType(String, Color, String)",0,0,6,6,6.00%
+skilltree.ShardType.getColor(),1,1,4,3,4.00%
+skilltree.ShardType.getDisplayName(),1,1,4,3,4.00%
+skilltree.ShardType.getFrame(long),2,6,13,7,13.00%
+skilltree.ShardType.getImage(),2,4,8,4,8.00%
+skilltree.ShardType.load(),2,1,18,16,18.00%
+skilltree.ShardType.read(String),2,5,13,8,13.00%
+skilltree.ShardWallet.ShardWallet(File),0,0,9,9,4.74%
+"skilltree.ShardWallet.add(ShardType, int)",4,9,16,7,8.42%
+skilltree.ShardWallet.apply(int[]),5,10,13,3,6.84%
+"skilltree.ShardWallet.applyWithMark(int[], String, String)",8,16,46,29,24.21%
+skilltree.ShardWallet.canAfford(int[]),2,5,11,6,5.79%
+skilltree.ShardWallet.clearProfileCache(),0,0,3,3,1.58%
+skilltree.ShardWallet.forFile(File),4,7,10,3,5.26%
+skilltree.ShardWallet.get(ShardType),2,5,8,3,4.21%
+skilltree.ShardWallet.getInstance(),1,1,6,5,3.16%
+skilltree.ShardWallet.getMark(String),2,5,8,3,4.21%
+skilltree.ShardWallet.key(ShardType),0,0,3,3,1.58%
+skilltree.ShardWallet.save(),0,0,8,8,4.21%
+skilltree.ShardWallet.spend(int[]),4,8,16,8,8.42%
+"skilltree.SkillArmor.SkillArmor(SkillEffects, boolean)",2,6,10,4,8.00%
+skilltree.SkillArmor.isInvincible(long),2,5,8,3,6.40%
+"skilltree.SkillArmor.onLifeLost(int, long)",4,8,18,10,14.40%
+skilltree.SkillArmor.resumeAfterPause(long),8,8,18,8,14.40%
+skilltree.SkillArmor.shieldActive(long),2,5,8,3,6.40%
+skilltree.SkillArmor.startLevel(long),4,6,10,4,8.00%
+skilltree.SkillArmor.tryBlockHit(long),4,8,19,11,15.20%
+"skilltree.SkillBranch.SkillBranch(String, boolean, int)",0,0,6,6,16.22%
+skilltree.SkillBranch.getDisplayName(),1,1,4,3,10.81%
+skilltree.SkillBranch.isShared(),1,1,4,3,10.81%
+skilltree.SkillBranch.size(),1,1,4,3,10.81%
+"skilltree.SkillCapstones.SkillCapstones(SkillEffects, long)",2,6,11,5,6.08%
+skilltree.SkillCapstones.addsMiddleBullet(),4,5,11,6,6.08%
+skilltree.SkillCapstones.dashInvincible(long),2,5,8,3,4.42%
+skilltree.SkillCapstones.fireRateFactor(long),4,7,15,8,8.29%
+skilltree.SkillCapstones.hasShockwave(),1,1,4,3,2.21%
+"skilltree.SkillCapstones.isNextTo(int, int, Entity)",4,14,21,7,11.60%
+"skilltree.SkillCapstones.onDirectionPressed(int, long)",5,9,23,14,12.71%
+"skilltree.SkillCapstones.onShot(List<Bullet>, long)",4,8,21,13,11.60%
+skilltree.SkillCapstones.resumeAfterPause(long),6,8,19,11,10.50%
+skilltree.SkillEffects.SkillEffects(),0,0,4,4,5.26%
+skilltree.SkillEffects.forShip(ShipType),2,5,8,3,10.53%
+skilltree.SkillEffects.has(String),2,5,8,3,10.53%
+skilltree.SkillEffects.multiplier(SkillStat),2,5,8,3,10.53%
+skilltree.SkillEffects.none(),1,1,4,3,5.26%
+"skilltree.SkillEffects.of(ShipType, SkillTreeProgress)",2,7,22,15,28.95%
+skilltree.SkillEffects.percent(SkillStat),2,5,8,3,10.53%
+"skilltree.SkillNode.SkillNode(SkillBranch, int, String, String, String, int[], SkillStat, ...)",2,19,34,15,32.69%
+skilltree.SkillNode.getBranch(),1,1,4,3,3.85%
+skilltree.SkillNode.getCost(ShardType),2,5,8,3,7.69%
+skilltree.SkillNode.getCostArray(),1,1,4,3,3.85%
+skilltree.SkillNode.getDescription(),1,1,4,3,3.85%
+skilltree.SkillNode.getId(),1,1,4,3,3.85%
+skilltree.SkillNode.getIndex(),1,1,4,3,3.85%
+skilltree.SkillNode.getName(),1,1,4,3,3.85%
+skilltree.SkillNode.getStat(),1,1,4,3,3.85%
+skilltree.SkillNode.getStatPercent(),1,1,4,3,3.85%
+skilltree.SkillNode.isCapstone(),1,1,5,4,4.81%
+skilltree.SkillSalvage.SkillSalvage(),0,0,2,2,3.08%
+skilltree.SkillSalvage.coinChanceBonus(SkillEffects),2,5,9,4,13.85%
+skilltree.SkillSalvage.groundTimeBonus(SkillEffects),2,5,8,3,12.31%
+skilltree.SkillSalvage.itemChanceBonus(SkillEffects),2,5,9,4,13.85%
+skilltree.SkillSalvage.rapidFireExtraStacks(SkillEffects),4,7,10,3,15.38%
+skilltree.SkillSalvage.shardRewardFactor(SkillEffects),4,7,11,4,16.92%
+skilltree.SkillShots.SkillShots(SkillEffects),2,4,7,3,3.83%
+"skilltree.SkillShots.crossfireBonus(Bullet, int)",5,10,13,3,7.10%
+"skilltree.SkillShots.crossfireBonus(long, int)",2,1,13,12,7.10%
+skilltree.SkillShots.fireRateFactor(long),2,5,8,3,4.37%
+skilltree.SkillShots.heavyImpact(),4,5,11,6,6.01%
+"skilltree.SkillShots.nearMiss(Bullet, Entity)",4,10,23,13,12.57%
+skilltree.SkillShots.onItemCollected(long),4,6,10,4,5.46%
+"skilltree.SkillShots.onShot(List<Bullet>, boolean)",4,8,28,20,15.30%
+skilltree.SkillShots.passThrough(Bullet),4,8,14,6,7.65%
+skilltree.SkillShots.resumeAfterPause(long),5,7,11,4,6.01%
+"skilltree.SkillShots.withinNearMissMargin(double, double, double)",1,1,5,4,2.73%
+"skilltree.SkillTreeCatalog.Draft.Draft(String, String, String, SkillStat, int)",0,0,8,8,50.00%
+skilltree.SkillTreeCatalog.SkillTreeCatalog(),0,0,2,2,0.86%
+"skilltree.SkillTreeCatalog.branch(SkillBranch, Draft...)",0,0,14,14,6.03%
+"skilltree.SkillTreeCatalog.node(String, String, String)",0,0,4,4,1.72%
+"skilltree.SkillTreeCatalog.nodes(ShipType, SkillBranch)",2,7,18,11,7.76%
+"skilltree.SkillTreeCatalog.stat(String, String, String, SkillStat, int)",0,0,5,5,2.16%
+"skilltree.SkillTreeProgress.SkillTreeProgress(File, ShardWallet)",0,0,14,14,3.37%
+skilltree.SkillTreeProgress.branchOf(String),0,0,7,7,1.68%
+skilltree.SkillTreeProgress.clearProfileCache(),0,0,3,3,0.72%
+skilltree.SkillTreeProgress.clearRefundIntent(),1,1,8,7,1.92%
+skilltree.SkillTreeProgress.costFromNote(String),1,1,17,16,4.09%
+"skilltree.SkillTreeProgress.forFile(File, ShardWallet)",5,10,14,4,3.37%
+skilltree.SkillTreeProgress.getInstance(),1,1,7,6,1.68%
+"skilltree.SkillTreeProgress.has(ShipType, String)",2,8,17,9,4.09%
+skilltree.SkillTreeProgress.hasPendingRefund(),2,3,6,3,1.44%
+"skilltree.SkillTreeProgress.key(ShipType, SkillBranch)",1,1,11,10,2.64%
+"skilltree.SkillTreeProgress.note(String, int, int[])",1,1,8,7,1.92%
+"skilltree.SkillTreeProgress.owned(ShipType, SkillBranch)",2,7,17,10,4.09%
+skilltree.SkillTreeProgress.ownedByKey(String),1,1,7,6,1.68%
+skilltree.SkillTreeProgress.ownedCount(ShipType),2,5,11,6,2.64%
+skilltree.SkillTreeProgress.recoverPendingRefund(),8,6,39,31,9.38%
+skilltree.SkillTreeProgress.recoverPendingUnlock(),10,8,53,42,12.74%
+skilltree.SkillTreeProgress.save(),0,0,12,12,2.88%
+"skilltree.SkillTreeProgress.setOwned(ShipType, SkillBranch, int)",0,0,14,14,3.37%
+"skilltree.SkillTreeProgress.setOwnedByKey(String, int)",0,0,3,3,0.72%
+skilltree.SkillTreeProgress.shipOf(String),0,0,9,9,2.16%
+skilltree.SkillTreeProgress.size(String),1,1,5,4,1.20%
+"skilltree.SkillTreeProgress.state(ShipType, SkillNode)",2,7,13,6,3.12%
+"skilltree.SkillTreeProgress.unlock(ShipType, SkillNode)",13,11,54,36,12.98%
+skilltree.SkillTreeProgress.writeRefundIntent(String),1,1,7,6,1.68%
+"story.Dialogue.Dialogue(String, String, DialogueType)",1,0,4,3,8.70%
+"story.Dialogue.Dialogue(String, String, DialogueType, String, String)",0,0,16,16,34.78%
+story.Dialogue.getEmotion(),0,0,3,3,6.52%
+story.Dialogue.getPortraitCharacter(),0,0,3,3,6.52%
+story.Dialogue.getSpeaker(),0,0,3,3,6.52%
+story.Dialogue.getText(),0,0,3,3,6.52%
+story.Dialogue.getType(),0,0,3,3,6.52%
+story.DialogueManager.DialogueManager(List<Dialogue>),0,0,7,7,19.44%
+story.DialogueManager.advanceDialogue(),1,0,6,5,16.67%
+story.DialogueManager.getCurrentDialogue(),1,0,7,6,19.44%
+story.DialogueManager.hasNext(),1,0,4,3,11.11%
+story.DialogueManager.isFinished(),1,0,4,3,11.11%
+story.DialogueManager.reset(),1,0,4,3,11.11%
+story.NameEntryPanel.NameEntryPanel(Consumer<String>),0,0,3,3,1.18%
+"story.NameEntryPanel.NameEntryPanel(Consumer<String>, boolean)",2,0,56,54,22.05%
+"story.NameEntryPanel.NameLimitFilter.insertString(FilterBypass, int, String, AttributeSet)",0,0,6,6,42.86%
+"story.NameEntryPanel.NameLimitFilter.replace(FilterBypass, int, int, String, AttributeSet)",0,0,6,6,42.86%
+"story.NameEntryPanel.bind(JComponent, int, String, String, Runnable)",0,0,8,8,3.15%
+"story.NameEntryPanel.center(Graphics2D, String, int)",0,0,4,4,1.57%
+story.NameEntryPanel.clearConfirmation(),0,0,4,4,1.57%
+story.NameEntryPanel.confirmName(),0,0,6,6,2.36%
+story.NameEntryPanel.doLayout(),0,0,7,7,2.76%
+story.NameEntryPanel.drawBackground(Graphics2D),0,0,20,20,7.87%
+story.NameEntryPanel.finish(String),0,0,6,6,2.36%
+story.NameEntryPanel.overContinue(MouseEvent),0,0,5,5,1.97%
+story.NameEntryPanel.paintComponent(Graphics),0,0,35,35,13.78%
+story.NameEntryPanel.removeNotify(),0,0,4,4,1.57%
+story.NameEntryPanel.selectContinue(),0,0,7,7,2.76%
+story.NameEntryPanel.selectName(),0,0,7,7,2.76%
+story.NameEntryPanel.setupKeyboard(),2,0,23,21,9.06%
+story.NameEntryPanel.setupMouse(),0,0,15,15,5.91%
+story.NameEntryPanel.toggleSelection(),0,0,4,4,1.57%
+story.StoryData.getFileName(int),0,0,20,20,24.10%
+story.StoryData.loadPanel(int),2,0,59,57,71.08%
+story.StoryEmotions.StoryEmotions(),0,0,1,1,1.49%
+"story.StoryEmotions.getEmotion(int, int)",0,0,6,6,8.96%
+"story.StoryEmotions.set(int, int, String)",0,0,6,6,8.96%
+story.StoryFont.StoryFont(),1,0,3,2,7.69%
+story.StoryFont.bold(float),0,0,4,4,10.26%
+story.StoryFont.getBaseFont(),0,0,19,19,48.72%
+story.StoryFont.regular(float),0,0,4,4,10.26%
+"story.StoryMusic.Playback.Playback(String, int)",0,0,4,4,2.80%
+story.StoryMusic.Playback.choosePlaybackFormat(AudioFormat),0,0,20,20,13.99%
+story.StoryMusic.Playback.run(),2,0,77,75,53.85%
+"story.StoryMusic.Playback.skipSeconds(AudioInputStream, AudioFormat, int)",0,0,25,25,17.48%
+"story.StoryMusic.Playback.updateVolume(SourceDataLine, float)",0,0,10,10,6.99%
+story.StoryMusic.StoryMusic(),0,0,1,1,0.30%
+"story.StoryMusic.play(String, int)",1,1,16,15,4.82%
+story.StoryMusic.playCue(String),0,0,7,7,2.11%
+story.StoryMusic.playForLevel(int),4,4,7,3,2.11%
+"story.StoryMusic.playForPanel(int, int)",0,0,3,3,0.90%
+story.StoryMusic.playForSuperweapon(),1,1,4,3,1.20%
+"story.StoryMusic.shouldContinueAfterLevel(int, boolean, boolean)",4,4,8,4,2.41%
+story.StoryMusic.startSecondsForLevel(int),1,1,4,3,1.20%
+"story.StoryMusic.startSecondsForPanel(int, int)",1,1,4,3,1.20%
+story.StoryMusic.startSecondsForTrack(String),1,1,10,9,3.01%
+story.StoryMusic.stop(),2,1,21,19,6.33%
+story.StoryMusic.superweaponTrack(File),2,1,6,5,1.81%
+story.StoryMusic.trackForLevel(int),5,6,36,30,10.84%
+"story.StoryMusic.trackForPanel(int, int)",3,1,40,37,12.05%
+story.StoryPanel.StoryPanel(),0,0,3,3,0.36%
+"story.StoryPanel.StoryPanel(int, int, Runnable)",0,0,37,37,4.42%
+story.StoryPanel.advance(),22,0,67,45,8.00%
+"story.StoryPanel.bindKey(String, String, Runnable)",0,0,20,20,2.39%
+story.StoryPanel.close(),1,0,11,10,1.31%
+story.StoryPanel.drawBackground(Graphics2D),0,0,4,4,0.48%
+story.StoryPanel.drawDialogueBox(Graphics2D),16,0,138,122,16.47%
+story.StoryPanel.drawHeader(Graphics2D),0,0,18,18,2.15%
+story.StoryPanel.drawScene(Graphics2D),6,0,63,57,7.52%
+story.StoryPanel.drawSkipButton(Graphics2D),1,0,31,30,3.70%
+"story.StoryPanel.drawWrappedText(Graphics2D, String, int, int, int)",0,0,43,43,5.13%
+story.StoryPanel.finishCutscene(),0,0,10,10,1.19%
+story.StoryPanel.loadPanel(int),2,0,13,11,1.55%
+story.StoryPanel.loadPanel32GoodbyeBackground(),0,0,31,31,3.70%
+story.StoryPanel.loadSceneImage(int),2,0,41,39,4.89%
+story.StoryPanel.main(String[]),0,0,32,32,3.82%
+story.StoryPanel.paintComponent(Graphics),1,0,29,28,3.46%
+story.StoryPanel.playSound(),0,0,5,5,0.60%
+story.StoryPanel.playWrenchDrop(),1,1,6,5,0.72%
+story.StoryPanel.removeNotify(),0,0,5,5,0.60%
+story.StoryPanel.setupControls(),0,0,37,37,4.42%
+story.StoryPanel.skipCutscene(),0,0,12,12,1.43%
+story.StoryPanel.startTyping(),0,0,11,11,1.31%
+story.StoryPanel.stopSound(),0,0,3,3,0.36%
+story.StoryPanel.toLogicalPoint(MouseEvent),0,0,10,10,1.19%
+story.StoryPanel.updateTyping(),0,0,30,30,3.58%
+story.StoryPortraits.StoryPortraits(),0,0,2,2,0.70%
+"story.StoryPortraits.draw(Graphics2D, Dialogue, int, int)",16,0,92,76,32.06%
+"story.StoryPortraits.getExpression(String, String)",1,0,74,73,25.78%
+story.StoryPortraits.getFolder(String),2,0,20,18,6.97%
+story.StoryPortraits.getReferenceSize(),4,0,26,22,9.06%
+story.StoryPortraits.hasPortrait(Dialogue),0,0,10,10,3.48%
+story.StoryPortraits.loadImage(String),0,0,23,23,8.01%
+tryAddLife(),0,0,13,13,81.25%
+
+Class,CLOC,JLOC,LOC
+endless.CircularCarouselMath,2,2,30
+endless.DefensiveCardMechanics,1,1,28
+endless.EndlessCard,2,2,35
+endless.EndlessCard.Category,0,0,1
+endless.EndlessCardManager,24,24,145
+endless.EndlessCardSelection,30,30,134
+endless.EndlessCardVisuals,22,22,123
+endless.EndlessDefensiveState,13,13,60
+endless.OffensiveCardMechanics,9,9,59
+engine.Achievement,40,40,111
+engine.Achievement.Requirement,4,4,10
+engine.AchievementManager,253,242,974
+engine.AchievementRewards,44,39,114
+engine.AchievementRewards.Tier,9,9,27
+engine.BulletTrail,24,21,75
+engine.ChallengeRewards,78,78,194
+engine.CoinDropManager,53,53,81
+engine.CombatHealthHud,5,4,197
+engine.CombatHealthHud.Change,0,0,1
+engine.CombatHealthHud.Pulse,2,2,43
+engine.Cooldown,35,35,69
+engine.Core,123,45,"1,124"
+engine.Core.PendingStoryResult,0,0,1
+engine.CurrencyManager,120,118,230
+engine.DailyChallenge,143,142,262
+engine.DailyChallenge.Stage,18,18,48
+engine.DamageDimEffect,58,58,151
+engine.DeveloperGame,4,1,57
+engine.DiamondManager,146,137,335
+engine.DiamondManager.BankResult,3,3,7
+engine.DrawManager,965,903,"2,565"
+engine.DrawManager.SpriteType,72,72,176
+engine.EconomyConfig,59,57,160
+engine.EndlessBackground,28,28,67
+engine.EndlessBestWave,13,13,25
+engine.EndlessBosses,84,84,162
+engine.EndlessBosses.Kind,7,7,12
+engine.EndlessEnemies,53,51,122
+engine.EndlessHighScores,17,17,44
+engine.EndlessMode,114,111,188
+engine.EndlessRunSummary,83,83,167
+engine.EndlessSectors,74,73,208
+engine.EndlessSectors.Layer,4,4,14
+engine.FileManager,374,354,"1,181"
+engine.FormationTactics,19,18,90
+engine.FormationTactics.MovementRhythm,0,0,3
+engine.FormationTactics.VolleyPattern,0,0,3
+engine.Frame,61,51,115
+engine.GameEvents,34,34,56
+engine.GameEvents.Type,2,2,5
+engine.GameSettings,75,75,151
+engine.GameState,87,87,143
+engine.GhostTrail,122,118,249
+engine.GlitchEffect,61,58,165
+engine.InputManager,116,116,209
+engine.ItemLoadout,86,85,240
+engine.ItemLoadout.Mode,7,7,23
+engine.LevelRewards,69,64,200
+engine.LevelRewards.Reward,7,7,26
+engine.LightningChain,71,69,336
+engine.LightningChain.Spark,7,7,15
+engine.LightningChain.Strike,4,4,14
+engine.MeteorManager,42,24,290
+engine.MeteorSpawner,34,19,112
+engine.MinimalFormatter,8,8,22
+engine.PlayerProfile,63,63,155
+engine.PlayerSounds,2,0,17
+engine.PointsEffect,152,135,442
+engine.PointsEffect.Popup,21,21,48
+engine.ProfileSession,10,6,67
+engine.PurchaseManager,341,317,833
+engine.PurchaseManager.PurchaseResult,16,16,26
+engine.Score,34,34,54
+engine.ScreenShake,30,30,80
+engine.ShardReward,79,79,131
+engine.ShardSpace,147,147,291
+engine.ShardSpace.Mode,17,17,65
+engine.ShardSpaceBackgrounds,32,32,68
+engine.ShardSpaceBosses,16,16,25
+engine.ShardSpaceEnemies,37,37,72
+engine.StaminaManager,81,81,231
+engine.StaminaTester,17,16,69
+engine.StoryBackgroundEffects,46,38,249
+engine.StoryBackgrounds,38,38,85
+engine.StoryDifficulty,38,6,60
+engine.StoryDifficulty.Stage,0,0,12
+engine.StoryLevelRewards,14,10,28
+engine.StoryMode,173,66,532
+engine.StoryReplay,4,4,31
+engine.StoryRun,4,4,24
+engine.StorySaveManager,18,8,209
+engine.StorySaveManager.Slot,1,1,23
+engine.WarpIn,98,90,421
+engine.WeeklyChallenge,58,58,107
+engine.soundEngine.ItemSounds,18,18,49
+engine.soundEngine.JavaSoundBackend,48,48,207
+engine.soundEngine.MenuSounds,7,7,20
+engine.soundEngine.SilentBackend,9,9,33
+engine.soundEngine.Sound,81,81,147
+engine.soundEngine.Sound.Category,5,5,9
+engine.soundEngine.SoundManager,101,99,241
+entity.AICommander,324,256,"1,769"
+entity.AICommander.Action,5,5,11
+entity.AICommander.Escort,4,4,14
+entity.AIWarship,153,149,500
+entity.AIWarship.Drone,7,7,22
+entity.BossNerf,53,53,81
+entity.Bullet,120,120,285
+entity.BulletPool,33,32,83
+entity.Coin,46,46,73
+entity.CoinPool,28,28,48
+entity.DiamondDrop,18,13,81
+entity.EnemyShip,110,107,349
+entity.EnemyShipFormation,311,286,"1,014"
+entity.EnemyShipFormation.Direction,4,4,9
+entity.EnemyShipFormation.Dive,10,10,27
+entity.EnemyType,140,131,247
+entity.Entity,77,77,120
+entity.FinalBoss,169,144,509
+entity.FinalBoss.SpecialAttack,1,1,2
+entity.Meteor,34,21,146
+entity.MidBoss,4,4,96
+entity.Particle,11,4,45
+entity.RingDreadnought,168,166,554
+entity.RingDreadnought.Swoop,1,1,2
+entity.ShardSpaceBoss,209,157,"1,194"
+entity.ShardSpaceBoss.Decoy,3,3,12
+entity.ShardSpaceBoss.Drone,1,1,12
+entity.ShardSpaceBoss.Unique,6,6,13
+entity.Ship,236,230,517
+entity.Ship.ShipType,31,31,59
+entity.Superweapon,23,10,253
+entity.Superweapon.ArtData,0,0,94
+entity.SuperweaponFight,59,31,936
+entity.SuperweaponFight.Ally,0,0,15
+entity.SuperweaponFight.Attack,0,0,4
+entity.SuperweaponFight.Beam,0,0,9
+entity.SuperweaponFight.Blast,0,0,4
+entity.SuperweaponFight.Bomb,0,0,5
+entity.SuperweaponFight.Drone,0,0,10
+entity.SuperweaponFight.Kind,0,0,1
+entity.SuperweaponFight.Pickup,0,0,7
+entity.SuperweaponFight.PlayerShot,0,0,17
+entity.SuperweaponFight.PowerUp,0,0,7
+entity.SuperweaponFight.Shot,0,0,8
+entity.SuperweaponFight.SlowWave,1,1,11
+entity.TempestQueen,147,138,456
+entity.TempestQueen.Mob,4,4,14
+item.ItemAPI,8,7,52
+item.ItemAPI.ActivationMode,4,4,5
+item.ItemAPI.Bounds,1,1,9
+item.ItemAPI.DropRule,2,2,37
+item.ItemAPI.DropSource,0,0,1
+item.ItemAPI.DropView,0,0,11
+item.ItemAPI.DurationKind,4,4,5
+item.ItemAPI.EffectEndReason,0,0,1
+item.ItemAPI.EffectKind,0,0,3
+item.ItemAPI.EffectView,1,1,17
+item.ItemAPI.EventType,1,1,7
+item.ItemAPI.GrantCheck,0,0,15
+item.ItemAPI.GrantCheckStatus,0,0,1
+item.ItemAPI.GrantFailure,0,0,5
+item.ItemAPI.GrantRequest,0,0,13
+item.ItemAPI.GrantResult,0,0,30
+item.ItemAPI.GrantSource,0,0,1
+item.ItemAPI.GrantStatus,0,0,1
+item.ItemAPI.GrantTiming,0,0,1
+item.ItemAPI.ItemEvent,0,0,20
+item.ItemAPI.ItemInfo,9,8,46
+item.ItemAPI.LevelRules,0,0,25
+item.ItemAPI.Modifiers,9,9,47
+item.ItemAPI.PendingGrantView,0,0,9
+item.ItemAPI.PlayerSnapshot,0,0,8
+item.ItemAPI.UseResult,0,0,4
+item.ItemAPI.View,1,1,12
+item.ItemBalance,16,16,178
+item.ItemDefinitions,28,28,308
+item.ItemDropSystem,40,37,175
+item.ItemDropSystem.DroppedItem,0,0,19
+item.ItemDropSystem.Frame,1,1,8
+item.ItemEffectSystem,52,47,203
+item.ItemEffectSystem.Applied,0,0,11
+item.ItemEffectSystem.Ended,0,0,10
+item.ItemEffectSystem.Hit,0,0,7
+item.ItemEffectSystem.RunningEffect,6,6,33
+item.ItemIcons,16,16,43
+item.ItemInventory,16,16,58
+item.ItemManager,35,21,280
+item.ItemManager.Acquisition,0,0,8
+item.ItemSystem,90,77,486
+screen.AchievementsScreen,146,138,396
+screen.BlackHoleScene,92,92,171
+screen.BossWarningAlarm,1,1,16
+screen.BossWarningOverlay,21,17,132
+screen.CashOutScreen,68,64,151
+screen.ChallengeMenuScreen,68,63,217
+screen.ChallengeMenuScreen.Option,6,6,17
+screen.ChallengeResultScreen,87,85,193
+screen.ConverterScreen,86,74,423
+screen.ConverterScreen.Focus,4,4,9
+screen.EndlessCardSelectionScreen,42,16,551
+screen.EndlessCardSelectionScreen.CardPose,0,0,13
+screen.EndlessSummaryScreen,60,56,158
+screen.GameScreen,754,480,"3,257"
+screen.GameScreen.PauseOption,16,16,36
+screen.HighScoreScreen,50,49,134
+screen.ItemsScreen,69,64,370
+screen.ItemsScreen.Focus,4,4,9
+screen.KeyPresses,50,46,109
+screen.LevelRewardScreen,32,32,90
+screen.MenuBackground,54,54,104
+screen.MenuItem,2,1,25
+screen.Planet,36,36,99
+screen.PlayScreen,89,87,275
+screen.PlayScreen.Mode,10,10,34
+screen.ProfileMenuPanel,7,2,408
+screen.ProfileMenuPanel.Choice,0,0,10
+screen.RewardBoxes,49,48,112
+screen.RewardBoxes.Box,11,11,25
+screen.ScoreScreen,30,23,155
+screen.Screen,48,48,98
+screen.SettingsScreen,87,78,260
+screen.ShardBar,55,55,92
+screen.ShardSpaceScreen,59,53,212
+screen.ShipSelectScreen,199,181,"1,089"
+screen.ShipSelectScreen.Focus,5,5,11
+screen.ShipSelectScreen.Section,10,10,23
+screen.ShopIcons,20,20,54
+screen.ShopScreen,217,197,978
+screen.ShopScreen.Entry,9,9,21
+screen.ShopScreen.Tab,9,9,23
+screen.SkillTreeScreen,80,71,428
+screen.Starfield,67,61,181
+screen.StoryBossEntrance,10,5,111
+screen.StoryBossVictory,9,5,179
+screen.StoryLevelCompleteScreen,7,3,200
+screen.StoryLevelCompleteScreen.Results,1,1,24
+screen.StoryLevelIntro,7,3,125
+screen.StoryMenuPanel,35,13,591
+screen.StoryMenuPanel.Choice,0,0,15
+screen.StoryOptionsPanel,4,2,290
+screen.StoryOptionsPanel.Choice,0,0,6
+screen.StoryOptionsPanel.Page,0,0,1
+screen.StoryTutorialScreen,139,103,662
+screen.StoryTutorialScreen.Drone,1,1,36
+screen.StoryTutorialScreen.Pickup,1,1,7
+screen.StoryTutorialScreen.Step,1,1,2
+screen.SuperweaponInterference,7,2,74
+screen.SuperweaponPreview,8,7,176
+screen.SuperweaponSequence,9,6,245
+screen.SuperweaponSequence.Burst,0,0,1
+screen.SuperweaponSequence.Phase,0,0,1
+screen.SuperweaponSequence.Tile,0,0,1
+screen.TitleScreen,100,86,467
+screen.TutorialScreen,5,1,158
+screen.TutorialScreen.Step,0,0,1
+shop.Currency,15,15,26
+shop.NightMarket,33,32,59
+shop.ShapeSkin,37,37,93
+shop.ShopCatalog,108,95,266
+shop.ShopCategory,31,31,45
+shop.ShopItem,74,74,148
+shop.Skin,69,68,145
+shop.Skin.Effect,5,5,11
+skilltree.NodeState,8,8,13
+skilltree.SaveFile,35,35,92
+skilltree.ShardConverter,51,49,97
+skilltree.ShardType,39,38,100
+skilltree.ShardWallet,89,88,190
+skilltree.SkillArmor,69,67,125
+skilltree.SkillBranch,14,14,37
+skilltree.SkillCapstones,90,89,181
+skilltree.SkillEffects,37,37,76
+skilltree.SkillNode,48,48,104
+skilltree.SkillSalvage,39,39,65
+skilltree.SkillShots,89,88,183
+skilltree.SkillStat,11,11,17
+skilltree.SkillTreeCatalog,44,42,216
+skilltree.SkillTreeCatalog.Draft,1,1,16
+skilltree.SkillTreeProgress,117,105,403
+skilltree.SkillTreeProgress.Unlock,6,6,13
+story.Dialogue,1,0,42
+story.Dialogue.DialogueType,0,0,4
+story.DialogueManager,5,0,36
+story.NameEntryPanel,9,5,240
+story.NameEntryPanel.NameLimitFilter,0,0,14
+story.StoryData,2,0,83
+story.StoryEmotions,21,8,67
+story.StoryFont,7,6,39
+story.StoryMusic,42,38,189
+story.StoryMusic.Playback,2,0,143
+story.StoryPanel,133,17,838
+story.StoryPortraits,52,10,287
+
+Interface,CLOC,JLOC,LOC,NCLOC
+endless.EndlessCardSelection.SelectionOpener,5,5,9,4
+engine.DailyChallenge.RewardHandler,11,11,14,3
+engine.EndlessMode.LevelClearedListener,12,12,15,3
+engine.EndlessMode.RunEndedListener,10,10,13,3
+engine.GameEvents.Listener,9,9,12,3
+engine.WeeklyChallenge.RewardHandler,10,10,13,3
+engine.soundEngine.AudioBackend,53,53,66,13
+entity.Boss,67,67,97,30
+item.ItemAPI.LifePort,2,2,6,4
+item.ItemSystem.GameHooks,1,1,6,5
+shop.ShopListener,36,36,44,8
+
+Package,CLOC,CLOC(rec),JLOC,JLOC(rec),LOC,LOC(rec),LOCp,LOCp(rec),LOCt,LOCt(rec),NCLOC,NCLOCp,NCLOCp(rec),NCLOCt
+,0,"1,552",n/a,"12,121","1,336","51,726","1,336","51,726",0,0,"1,336","1,336","50,401",0
+endless,0,0,108,108,659,659,659,659,0,0,659,659,659,0
+engine,0,481,"5,181","5,501","16,667","17,466","16,667","17,466",0,0,"16,273","16,273","17,070",0
+engine.soundEngine,0,2,320,320,799,799,799,799,0,0,797,797,797,0
+entity,0,270,"2,348","2,348","10,024","10,024","10,024","10,024",0,0,"9,794","9,794","9,794",0
+item,0,37,306,306,"2,319","2,319","2,319","2,319",0,0,"2,300","2,300","2,300",0
+screen,0,537,"2,616","2,616","15,018","15,018","15,018","15,018",0,0,"14,562","14,562","14,562",0
+shop,0,15,393,393,864,864,864,864,0,0,849,849,849,0
+skilltree,0,22,765,765,"1,993","1,993","1,993","1,993",0,0,"1,973","1,973","1,973",0
+story,0,190,84,84,"2,047","2,047","2,047","2,047",0,0,"1,858","1,858","1,858",0
+
+Module,JLOC,L(CSS),L(Groovy),L(HTML),L(J),L(JS),L(KT),L(XML),LOC,LOCp,LOCt,NCLOC,NCLOCp,NCLOCt
+SpaceInvaderGoG,"12,121",0,0,0,"50,390",0,0,0,"51,726","51,726",0,"38,280","38,280",0
+
+FileType,LOC,NCLOC
+Java,"50,390","36,944"
+Markdown,"1,336","1,336"
+
+Project,CLOC,JLOC,L(CSS),L(Groovy),L(HTML),L(J),L(JS),L(KT),L(XML),LOC,LOCp,LOCt,NCLOC,NCLOCp,NCLOCt
+project,"13,673","12,121",0,0,0,"50,390",0,0,0,"51,726","51,726",0,"38,280","38,280",0
+
