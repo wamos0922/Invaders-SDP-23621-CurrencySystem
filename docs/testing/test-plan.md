@@ -1,6 +1,8 @@
 # Test Plan
 
-Written before the playthrough, for the 8 Dec evaluation. Results will be recorded in `test-report.md` (GOG-154).
+Written before the playthrough, for the 8 Dec evaluation. Results are recorded in [test-report.md](test-report.md) (GOG-154).
+
+*Updated 7 Dec 2026: filled in the owners and the tested commit, and replaced the "no JUnit test yet" notes with the real status. The criteria in section 4 were not changed.*
 
 ## 1. What is tested
 
@@ -8,31 +10,32 @@ Written before the playthrough, for the 8 Dec evaluation. Results will be record
 |---|---|---|---|
 | Enemies (Act 2-4, two-hit, AI commander/warship) | Asyrafuddin, Nik Ammar | Act2/3/4EnemyTest, TwoHitEnemyTest (skipped in CI), AICommanderTest, AIWarshipTest | Yes |
 | Bosses (mid, final, Ring Dreadnought, Tempest Queen, nerfs) | Asyrafuddin, Nik Ammar | FinalBossAttackTest, RingDreadnoughtTest, TempestQueenTest, BossNerfTest | Yes, see [boss-testing.md](../boss-testing.md) |
-| Endless mode | Zarith Imran, Asyrafuddin | Endless\*Test (waves, bosses, enemies, achievements, run summary) | Yes |
-| Shard Space | Ikhwan | ShardSpace\*Test, ShardWalletTest, ShardConverterTest | Yes |
-| Skill tree | Ikhwan | Skill\*Test | Yes |
-| Story mode | Muizzuddin, Wafi | Story\*Test | Yes, see [tutorial-testing.md](../tutorial-testing.md) |
-| Superweapon | Muizzuddin | Superweapon\*Test | Yes |
-| Challenges and rewards | Zarith Imran, Ikhwan | Daily/Weekly/ChallengeRewards/LevelRewards tests | Yes, see [progression-testing.md](../progression-testing.md) |
-| Items, loadout, profile | <<name>> | ItemLoadoutTest, ProfileIsolationTest, EffectIntegrationTest (skipped in CI) | Yes |
-| Economy and currency (coins, night market, save file, difficulty) | <<name>> | None yet | Yes |
+| Endless mode | Zarith Imran, Asyrafuddin | Endless\*Test (waves, bosses, enemies, achievements, run summary), EndlessHighScoreRegressionTest (JUnit) | Yes |
+| Shard Space | Ikhwan | ShardSpace\*Test, ShardWalletTest, ShardConverterTest, ShardSpaceClearRegressionTest (JUnit) | Yes |
+| Skill tree | Ikhwan | Skill\*Test, SkillTreeUnlockRegressionTest (JUnit) | Yes |
+| Story mode | Muizzuddin, Wafi | Story\*Test, StoryReplay/StoryReplayResults/StorySfx regression tests (JUnit) | Yes, see [tutorial-testing.md](../tutorial-testing.md) |
+| Superweapon | Muizzuddin | Superweapon\*Test, four Superweapon regression tests (JUnit) | Yes |
+| Challenges and rewards | Zarith Imran, Ikhwan | Daily/Weekly/ChallengeRewards/LevelRewards tests, five reward and challenge regression tests (JUnit) | Yes, see [progression-testing.md](../progression-testing.md) |
+| Items, loadout, profile | Muizzuddin | ItemLoadoutTest, ProfileIsolationTest, EffectIntegrationTest (skipped in CI), Item and Restart regression tests, ProfileDeletionRegressionTest (JUnit) | Yes |
+| Economy and currency (coins, night market, save file, difficulty) | Wafi, Asyrafuddin, Aqil, Ikhwan | StaminaManagerTest, plus six JUnit regression tests for the shop, wallet and diamond saves (Shop\*, Unbanked, MeteorDiamondHud, MagnetCurrency) | Yes |
+| Game flow and menus (pause, restart, game over, menus) | Muizzuddin, Wafi | Menu\*Test, PlayScreenTest, HighScoreBoardTest, plus four JUnit regression tests (GameOver, QuitToMenu, VictoryRestart, GameScreenListener) | Yes |
 
-Tests in the subfolders `tests/endless`, `tests/engine`, `tests/item` and `tests/screen` belong to the matching feature area.
+Tests in the subfolders `tests/endless`, `tests/engine`, `tests/entity`, `tests/item`, `tests/screen`, `tests/skilltree` and `tests/story` belong to the matching feature area. The full list by area is in the test report, section 3.3.
 
 ## 2. How it is tested
 
 1. **Unit tests**: two kinds live in `tests/` and both run in GitHub Actions (`.github/workflows/ci.yml`) on every PR.
    - *Existing tests*: plain Java programs with their own `main()` and `check()` helper. CI compiles them with `javac -cp "bin:lib/*" -d bin-tests $(find tests -name '*.java')` and runs each one with `java -cp bin-tests:bin:res <ClassName>`.
-   - *JUnit tests* (JUnit 5, library added to the project): used only for bugs and their fixes, see section 3. CI runs them in a separate step, and plain-Java tests skip JUnit files.
+   - *JUnit tests* (JUnit 5, library added to the project in `lib/`): used only for bugs and their fixes, see section 3. CI runs them in a separate step, and plain-Java tests skip JUnit files.
 2. **PR reviews**: every PR needs at least one approving review from a teammate before merging to `main`. Review links are collected in the test report.
-3. **Static analysis (GOG-68)**: SpotBugs is run before and after fixes. The most serious findings are fixed, and the summary goes in the test report.
-4. **Playthrough**: the team plays the game built from a pinned `main` commit (`<<commit>>`) and checks every feature area above. Each bug found becomes a Jira subtask (GOG-\*).
+3. **Static analysis (GOG-68)**: SpotBugs is run before and after fixes, and once more on the final code. The most serious findings are fixed, and the summary goes in the test report.
+4. **Playthrough**: the team plays the game built from a pinned `main` commit (`545e58f`) and checks every feature area above. Each bug found becomes a Jira subtask (GOG-\*).
 
 ## 3. JUnit tests for bug fixes
 
 JUnit tests are written only for bugs and their fixes. We do not add them for features that are already merged and passing their tests.
 
-- Until the first JUnit test is added to `tests/`, the JUnit step in CI is skipped.
+- JUnit was set up on 4 Dec 2026 (commit `3cc6a06`). There are now 29 JUnit test classes (222 tests), one or two per bug, all named `...RegressionTest` except `SuperweaponProjectileAppearanceTest`. The list is in the test report, section 3.5.
 - Drawing, sound and menu bugs that need a window or audio are checked in the playthrough instead.
 
 ### Rules for setUp and tearDown
